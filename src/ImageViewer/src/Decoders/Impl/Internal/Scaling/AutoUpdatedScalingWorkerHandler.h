@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2017-2019 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2017-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `ImageViewer' program.
 
@@ -20,9 +20,9 @@
 #if !defined(AUTO_UPDATED_SCALING_WORKER_HANDLER_H_INCLUDED)
 #define AUTO_UPDATED_SCALING_WORKER_HANDLER_H_INCLUDED
 
-#include "AbstractScalingWorkerHandler.h"
-
 #include "Utils/Global.h"
+
+#include "AbstractScalingWorkerHandler.h"
 
 class QGraphicsItem;
 

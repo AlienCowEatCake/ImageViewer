@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2024-2025 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2024-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `ImageViewer' program.
 
@@ -20,12 +20,12 @@
 #if !defined(DATA_PROCESSING_H_INCLUDED)
 #define DATA_PROCESSING_H_INCLUDED
 
+#include "Utils/Global.h"
+
 #include <cassert>
 #include <cstring>
 
 #include <QRgb>
-
-#include "Utils/Global.h"
 
 namespace DataProcessing {
 

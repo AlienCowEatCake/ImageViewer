@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2018-2021 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2018-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `ImageViewer' program.
 
@@ -20,11 +20,10 @@
 #if !defined(IMAGEDATA_H_INCLUDED)
 #define IMAGEDATA_H_INCLUDED
 
-#include <QtGlobal>
+#include "Utils/Global.h"
+
 #include <QString>
 #include <QSize>
-
-#include "Utils/Global.h"
 
 #include "../../IImageData.h"
 

@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2019 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2019-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `ImageViewer' program.
 
@@ -20,9 +20,9 @@
 #if !defined(ABSTRACT_PROGRESSIVE_IMAGE_PROVIDER_H_INCLUDED)
 #define ABSTRACT_PROGRESSIVE_IMAGE_PROVIDER_H_INCLUDED
 
-#include <QObject>
-
 #include "Utils/Global.h"
+
+#include <QObject>
 
 class QImage;
 class QSize;

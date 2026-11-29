@@ -24,6 +24,12 @@
 
 #include <QtGlobal>
 
+#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
+#   if !defined (Q_OS_MACOS) && defined (Q_OS_MAC)
+#       define Q_OS_MACOS
+#   endif
+#endif
+
 #if (QT_VERSION < QT_VERSION_CHECK(4, 6, 0))
 
 static inline bool qFuzzyIsNull(double d)

@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2018-2025 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2018-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `QtUtils' library.
 
@@ -20,11 +20,12 @@
 #if !defined (QTUTILS_THEMEMANAGER_H_INCLUDED)
 #define QTUTILS_THEMEMANAGER_H_INCLUDED
 
+#include "Global.h"
+
 #include <QObject>
 #include <QString>
 #include <QStringList>
 
-#include "Global.h"
 #include "ScopedPointer.h"
 
 class QMenu;

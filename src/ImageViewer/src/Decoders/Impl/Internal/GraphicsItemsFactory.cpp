@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2017-2024 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2017-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `ImageViewer' program.
 
@@ -23,8 +23,6 @@
 #include <QGraphicsProxyWidget>
 #include <QImage>
 #include <QPixmap>
-
-#include "Utils/Global.h"
 
 #include "Animation/IAnimationProvider.h"
 #include "Animation/AnimationWidget.h"

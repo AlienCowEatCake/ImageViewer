@@ -20,10 +20,11 @@
 #if !defined(IMAGEVIEWERWIDGET_H_INCLUDED)
 #define IMAGEVIEWERWIDGET_H_INCLUDED
 
+#include "Utils/Global.h"
+
 #include <QGraphicsView>
 #include <QImage>
 
-#include "Utils/Global.h"
 #include "Utils/ScopedPointer.h"
 
 class QGraphicsItem;

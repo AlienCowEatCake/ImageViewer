@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2019-2024 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2019-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `ImageViewer' program.
 
@@ -27,8 +27,6 @@
 #if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0)) || defined (QT_CORE5COMPAT_LIB)
 #include <QTextCodec>
 #endif
-
-#include "Utils/Global.h"
 
 QString XmlStreamReader::getEncoding(const QByteArray &data)
 {

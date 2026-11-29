@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2018-2020 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2018-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `ImageViewer' program.
 
@@ -19,6 +19,8 @@
 
 #if !defined(DECODER_LIBRARY_UTILS_H_INCLUDED)
 #define DECODER_LIBRARY_UTILS_H_INCLUDED
+
+#include "Utils/Global.h"
 
 #include <QStringList>
 

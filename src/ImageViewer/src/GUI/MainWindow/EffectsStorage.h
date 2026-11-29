@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2018-2024 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2018-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `ImageViewer' program.
 
@@ -20,10 +20,10 @@
 #if !defined(EFFECTS_STORAGE_H_INCLUDED)
 #define EFFECTS_STORAGE_H_INCLUDED
 
+#include "Utils/Global.h"
+
 #include <QObject>
 #include <QHash>
-
-#include "Utils/Global.h"
 
 #include "../UIState.h"
 

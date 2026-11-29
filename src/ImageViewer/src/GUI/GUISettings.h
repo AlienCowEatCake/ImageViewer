@@ -20,12 +20,13 @@
 #if !defined(GUISETTINGS_H_INCLUDED)
 #define GUISETTINGS_H_INCLUDED
 
+#include "Utils/Global.h"
+
 #include <QObject>
 #include <QString>
 #include <QColor>
 #include <QByteArray>
 
-#include "Utils/Global.h"
 #include "Utils/ScopedPointer.h"
 
 #include "MainWindow/ImageViewerWidget.h"

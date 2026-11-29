@@ -20,6 +20,8 @@
 #if !defined (FILEMANAGER_P_H_INCLUDED)
 #define FILEMANAGER_P_H_INCLUDED
 
+#include "Utils/Global.h"
+
 #include <QAtomicInt>
 #include <QFileSystemWatcher>
 #include <QMutex>
@@ -34,8 +36,6 @@
 #include <QTime>
 typedef QTime QElapsedTimer;
 #endif
-
-#include "Utils/Global.h"
 
 class FilesScanner : public QThread
 {

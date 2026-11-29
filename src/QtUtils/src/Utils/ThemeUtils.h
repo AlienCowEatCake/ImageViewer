@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2011-2025 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2011-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `QtUtils' library.
 
@@ -19,6 +19,8 @@
 
 #if !defined (QTUTILS_THEMEUTILS_H_INCLUDED)
 #define QTUTILS_THEMEUTILS_H_INCLUDED
+
+#include "Global.h"
 
 #include <QIcon>
 #include <QImage>

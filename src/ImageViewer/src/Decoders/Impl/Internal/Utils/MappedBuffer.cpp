@@ -26,7 +26,6 @@
 #include <QByteArray>
 #include <QString>
 
-#include "Utils/Global.h"
 #include "Utils/Logging.h"
 
 #include "XmlStreamReader.h"

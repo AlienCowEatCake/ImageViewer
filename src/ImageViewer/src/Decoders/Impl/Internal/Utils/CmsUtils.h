@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2017-2024 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2017-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `ImageViewer' program.
 
@@ -20,8 +20,9 @@
 #if !defined(DECODER_CMSUTILS_H_INCLUDED)
 #define DECODER_CMSUTILS_H_INCLUDED
 
+#include "Utils/Global.h"
+
 #include <cstddef>
-#include <QtGlobal>
 
 #include "Utils/ScopedPointer.h"
 

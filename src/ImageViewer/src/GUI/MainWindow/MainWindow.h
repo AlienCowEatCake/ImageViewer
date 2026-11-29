@@ -20,10 +20,11 @@
 #if !defined(MAINWINDOW_H_INCLUDED)
 #define MAINWINDOW_H_INCLUDED
 
+#include "Utils/Global.h"
+
 #include <QMainWindow>
 #include <QStringList>
 
-#include "Utils/Global.h"
 #include "Utils/ScopedPointer.h"
 
 #include "ImageViewerWidget.h"

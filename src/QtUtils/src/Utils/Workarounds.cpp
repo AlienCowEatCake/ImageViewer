@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2011-2025 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2011-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `QtUtils' library.
 
@@ -34,7 +34,7 @@
 
 #if defined (Q_OS_WIN)
 #include <windows.h>
-#elif defined (Q_OS_MAC)
+#elif defined (Q_OS_MACOS)
 #include <crt_externs.h>
 #define environ (*_NSGetEnviron())
 #else
@@ -181,7 +181,7 @@ void HighDPIFix()
 /// @return true - X11 forwarding over SSH is active, false - otherwise
 bool IsRemoteSession()
 {
-#if defined (Q_OS_UNIX) && !defined (Q_OS_MAC)
+#if defined (Q_OS_UNIX) && !defined (Q_OS_MACOS)
     if(getenv("SSH_CLIENT") || getenv("SSH_TTY") || getenv("SSH_CONNECTION"))
         return true;
 #endif
@@ -191,7 +191,7 @@ bool IsRemoteSession()
 /// @brief Override unsupported QT_QPA_PLATFORMTHEME and QT_STYLE_OVERRIDE
 void StyleFix()
 {
-#if (defined (Q_OS_UNIX) && !defined (Q_OS_MAC) && QT_VERSION >= QT_VERSION_CHECK(5, 0, 0) && QT_VERSION < QT_VERSION_CHECK(5, 7, 0))
+#if (defined (Q_OS_UNIX) && !defined (Q_OS_MACOS) && QT_VERSION >= QT_VERSION_CHECK(5, 0, 0) && QT_VERSION < QT_VERSION_CHECK(5, 7, 0))
     // Well, "gtk" style was renamed to "gtk2" in Qt 5.7. This will result in
     // broken styles under following conditions:
     //  1. Application was built with Qt 5.6 or earlier

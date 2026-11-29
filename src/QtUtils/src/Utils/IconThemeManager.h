@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2024-2025 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2024-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `QtUtils' library.
 
@@ -20,21 +20,22 @@
 #if !defined (QTUTILS_ICONTHEMEMANAGER_H_INCLUDED)
 #define QTUTILS_ICONTHEMEMANAGER_H_INCLUDED
 
+#include "Global.h"
+
 #include <QString>
 #include <QStringList>
 #include <QObject>
 
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
 #include <AvailabilityMacros.h>
 #endif
 
-#include "Global.h"
 #include "ScopedPointer.h"
 #include "ThemeUtils.h"
 
 #if (defined (Q_OS_WIN) || \
-    (defined (Q_OS_MAC) && defined (MAC_OS_X_VERSION_MAX_ALLOWED) && (MAC_OS_X_VERSION_MAX_ALLOWED >= 110000)) || \
-    (!defined (Q_OS_WIN) && !defined (Q_OS_MAC) && (QT_VERSION >= QT_VERSION_CHECK(4, 6, 0))) || \
+    (defined (Q_OS_MACOS) && defined (MAC_OS_X_VERSION_MAX_ALLOWED) && (MAC_OS_X_VERSION_MAX_ALLOWED >= 110000)) || \
+    (!defined (Q_OS_WIN) && !defined (Q_OS_MACOS) && (QT_VERSION >= QT_VERSION_CHECK(4, 6, 0))) || \
     (QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)))
 #define QTUTILS_ICONTHEMEMANAGER_SUPPORTS_SYSTEM_THEME
 #endif

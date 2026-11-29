@@ -48,8 +48,6 @@ typedef QMatrix TransformMatrix;
 #include <QPinchGesture>
 #endif
 
-#include "Utils/Global.h"
-
 #include "Decoders/GraphicsItemFeatures/IGrabImage.h"
 #include "Decoders/GraphicsItemFeatures/ITransformationMode.h"
 

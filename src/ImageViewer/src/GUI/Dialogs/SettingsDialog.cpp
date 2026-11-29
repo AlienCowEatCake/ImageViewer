@@ -158,7 +158,7 @@ struct SettingsDialog::Impl
     {
         /// @todo Let's write unified cross-platform ColorDialog someday!
 #if (QT_VERSION >= QT_VERSION_CHECK(4, 5, 0))
-    #if !defined (Q_OS_MAC)
+    #if !defined (Q_OS_MACOS)
         Q_UNUSED(slot);
         QColorDialog dialog(settingsDialog);
         dialog.setOption(QColorDialog::ShowAlphaChannel, true);

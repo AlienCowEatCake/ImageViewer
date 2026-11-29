@@ -399,7 +399,7 @@ void MainWindow::switchFullScreenMode()
     if(toFullScreenMode)
         m_impl->geometryHelper.saveGeometry();
 
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
     WindowUtils::ToggleFullScreenMode(this);
 #else
     if(toFullScreenMode)

@@ -17,6 +17,8 @@
    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "Utils/Global.h"
+
 #include <QtPlugin>
 #include <QIcon>
 #include <QImageReader>
@@ -29,7 +31,6 @@
 #endif
 
 #include "Utils/Application.h"
-#include "Utils/Global.h"
 #include "Utils/IconThemeManager.h"
 #include "Utils/InfoUtils.h"
 #include "Utils/LocalizationManager.h"
@@ -67,7 +68,7 @@ int main(int argc, char *argv[])
     app.setOrganizationName(QString::fromLatin1("AlienCowEatCake"));
     app.setApplicationName(QString::fromLatin1("Image Viewer"));
     app.setApplicationVersion(QString::fromLatin1("1.9.2"));
-#if !defined (Q_OS_MAC)
+#if !defined (Q_OS_MACOS)
 #if !defined (Q_OS_WIN) && (QT_VERSION >= QT_VERSION_CHECK(5, 7, 0))
     app.setDesktopFileName(QString::fromLatin1("com.github.aliencoweatcake.imageviewer"));
 #endif

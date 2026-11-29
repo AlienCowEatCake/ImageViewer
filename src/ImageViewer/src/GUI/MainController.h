@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2017-2023 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2017-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `ImageViewer' program.
 
@@ -20,10 +20,11 @@
 #if !defined (MAIN_CONTROLLER_H_INCLUDED)
 #define MAIN_CONTROLLER_H_INCLUDED
 
+#include "Utils/Global.h"
+
 #include <QObject>
 #include <QStringList>
 
-#include "Utils/Global.h"
 #include "Utils/ScopedPointer.h"
 
 #include "FileManager.h"

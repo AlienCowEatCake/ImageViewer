@@ -20,12 +20,13 @@
 #if !defined(ABSTRACT_SCALING_WORKER_H_INCLUDED)
 #define ABSTRACT_SCALING_WORKER_H_INCLUDED
 
+#include "Utils/Global.h"
+
 #include <QObject>
 #include <QImage>
 #include <QAtomicInt>
 #include <QMutex>
 
-#include "Utils/Global.h"
 #include "Utils/ScopedPointer.h"
 
 class AbstractScalingWorker : public QObject

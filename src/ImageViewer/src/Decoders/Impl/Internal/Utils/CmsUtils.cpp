@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2017-2024 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2017-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `ImageViewer' program.
 
@@ -52,7 +52,6 @@
 #include <QColorSpace>
 #endif
 
-#include "Utils/Global.h"
 #include "Utils/IsOneOf.h"
 #include "Utils/Logging.h"
 
@@ -673,7 +672,7 @@ static QString defaultCmykProfilePath()
         if(!profilePlaces.contains(place, Qt::CaseInsensitive))
             profilePlaces.append(place);
     }
-#elif defined (Q_OS_MAC)
+#elif defined (Q_OS_MACOS)
     // It looks like "Generic CMYK Profile.icc" is default CMYK profile for macOS
     cmykProfiles.insert(0, QString::fromLatin1("Generic CMYK Profile.icc"));
     const QStringList profilePlaces = QStringList()

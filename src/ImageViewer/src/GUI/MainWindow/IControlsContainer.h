@@ -20,9 +20,9 @@
 #if !defined(I_CONTROLS_CONTAINER_H_INCLUDED)
 #define I_CONTROLS_CONTAINER_H_INCLUDED
 
-#include <QObject>
-
 #include "Utils/Global.h"
+
+#include <QObject>
 
 /*
 

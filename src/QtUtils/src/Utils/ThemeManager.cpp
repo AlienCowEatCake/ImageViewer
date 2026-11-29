@@ -36,7 +36,6 @@
 #include <QColor>
 #include <QTextDocument>
 
-#include "Global.h"
 #include "SettingsWrapper.h"
 #include "SignalBlocker.h"
 #include "ThemeUtils.h"

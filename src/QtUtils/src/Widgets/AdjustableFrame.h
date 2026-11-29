@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2017-2025 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2017-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `QtUtils' library.
 
@@ -20,9 +20,9 @@
 #if !defined (QTUTILS_ADJUSTABLE_FRAME_H_INCLUDED)
 #define QTUTILS_ADJUSTABLE_FRAME_H_INCLUDED
 
-#include <QFrame>
-
 #include "Utils/Global.h"
+
+#include <QFrame>
 
 /// @brief Wrapper around QFrame which give access to associated layout
 /// parameters from QSS styles.

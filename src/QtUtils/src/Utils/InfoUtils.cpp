@@ -25,8 +25,6 @@
 #include <QString>
 #include <QSysInfo>
 
-#include "Global.h"
-
 #if defined (Q_OS_WIN)
 #include <windows.h>
 #include <lm.h>
@@ -55,7 +53,7 @@
 #include <AppFileInfo.h>
 #include <FindDirectory.h>
 #include <Path.h>
-#elif !defined (Q_OS_MAC)
+#elif !defined (Q_OS_MACOS)
 #include <sys/utsname.h>
 #else
 #include <errno.h>
@@ -513,7 +511,7 @@ Version GetCurrentWinVersion()
 
 namespace InfoUtils {
 
-#if !defined (Q_OS_MAC)
+#if !defined (Q_OS_MACOS)
 
 /// @brief Check current macOS version
 bool MacVersionGreatOrEqual(const int major, const int minor, const int patch)
@@ -902,7 +900,7 @@ QString GetSystemDescription()
     return result;
 }
 
-#elif !defined (Q_OS_MAC)
+#elif !defined (Q_OS_MACOS)
 
 /// @brief Get human-readable info about system
 QString GetSystemDescription()
@@ -974,7 +972,7 @@ QString GetCompilerDescription()
     if(!target.isEmpty())
     {
         QString extraInfo = QString::fromLatin1(QSysInfo::ByteOrder == QSysInfo::BigEndian ? "BE" : "LE");
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
         const int translated = processIsTranslated();
         if(translated > 0)
             extraInfo = QString::fromLatin1("Rosetta, ") + extraInfo;

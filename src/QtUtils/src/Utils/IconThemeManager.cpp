@@ -31,7 +31,7 @@
 
 #include "SettingsWrapper.h"
 #include "SignalBlocker.h"
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
 #include "ThemeUtils_mac.h"
 #endif
 
@@ -266,14 +266,14 @@ QIcon IconThemeManager::GetIcon(ThemeUtils::IconTypes type, bool fallbackRequire
     }
 
     const ThemeData *currentTheme = m_impl->currentTheme();
-#if defined (Q_OS_MAC) || defined (Q_OS_WIN)
+#if defined (Q_OS_MACOS) || defined (Q_OS_WIN)
     if(currentTheme && currentTheme->themeId == SYSTEM_THEME_ID)
     {
         QList<QImage> iconImages;
         const QList<int> iconSizes = ThemeUtils::GetDefaultIconSizes();
         for(QList<int>::ConstIterator it = iconSizes.begin(); it != iconSizes.end(); ++it)
         {
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
             QImage image = ThemeUtils::GetMacSystemImage(type, QSize(*it, *it));
 #elif defined (Q_OS_WIN)
             QImage image = ThemeUtils::GetWinSystemImage(type, QSize(*it, *it));

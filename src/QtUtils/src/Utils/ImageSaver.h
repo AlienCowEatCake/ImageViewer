@@ -1,6 +1,6 @@
 /*
    Copyright (C) 2011-2017, Andrei V. Kurochkin <kurochkin.andrei.v@yandex.ru>
-                 2011-2019, Peter S. Zhigalov <peter.zhigalov@gmail.com>
+                 2011-2026, Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `QtUtils' library.
 
@@ -21,10 +21,10 @@
 #if !defined (QTUTILS_IMAGESAVER_H_INCLUDED)
 #define QTUTILS_IMAGESAVER_H_INCLUDED
 
+#include "Global.h"
+
 #include <QWidget>
 #include <QString>
-
-#include "Global.h"
 
 class QImage;
 

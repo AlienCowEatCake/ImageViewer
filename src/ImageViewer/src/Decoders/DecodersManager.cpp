@@ -32,7 +32,6 @@
 typedef QTime QElapsedTimer;
 #endif
 
-#include "Utils/Global.h"
 #include "Utils/Logging.h"
 #include "Utils/SettingsWrapper.h"
 

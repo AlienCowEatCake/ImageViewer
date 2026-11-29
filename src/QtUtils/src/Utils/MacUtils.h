@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2025 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `QtUtils' library.
 
@@ -20,9 +20,9 @@
 #if !defined (QTUTILS_MACUTILS_H_INCLUDED)
 #define QTUTILS_MACUTILS_H_INCLUDED
 
-#include <QtGlobal>
+#include "Global.h"
 
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
 
 #include "MacUtils_mac.h"
 

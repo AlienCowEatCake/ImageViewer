@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2024-2025 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2024-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `QtUtils' library.
 
@@ -28,7 +28,6 @@
 
 #include <QString>
 
-#include "Global.h"
 #include "InfoUtils.h"
 #include "ObjectiveCUtils.h"
 

@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2019-2024 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2019-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `ImageViewer' program.
 
@@ -21,6 +21,7 @@
 #define IMAGE_METADATA_H_INCLUDED
 
 #include "Utils/Global.h"
+
 #include "Utils/ScopedPointer.h"
 
 #include "../../IImageMetaData.h"

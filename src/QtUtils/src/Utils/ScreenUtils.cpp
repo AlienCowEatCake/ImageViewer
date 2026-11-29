@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2019 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2019-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `QtUtils' library.
 
@@ -19,7 +19,6 @@
 
 #include "ScreenUtils.h"
 
-#include <QtGlobal>
 #include <QRect>
 
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))

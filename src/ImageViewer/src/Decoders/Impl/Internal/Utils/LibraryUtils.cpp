@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2018-2025 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2018-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `ImageViewer' program.
 
@@ -28,7 +28,6 @@
 #include <QTextStream>
 #include <QByteArray>
 
-#include "Utils/Global.h"
 #include "Utils/Logging.h"
 
 #if defined (Q_OS_LINUX)
@@ -153,7 +152,7 @@ private:
 
 #endif
 
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
 
 #include <CoreFoundation/CoreFoundation.h>
 #include "Utils/CFTypePtr.h"
@@ -315,7 +314,7 @@ bool LoadQLibrary(QLibrary &library, const QStringList &names)
 {
 #if defined (Q_OS_LINUX) || defined (Q_OS_HAIKU)
     static const QString libExtensionFilter = QString::fromLatin1("*.so*");
-#elif defined (Q_OS_MAC)
+#elif defined (Q_OS_MACOS)
     static const QString libExtensionFilter = QString::fromLatin1("*.dylib*");
 #elif defined (Q_OS_WIN)
     static const QString libExtensionFilter = QString::fromLatin1("*.dll");
@@ -332,7 +331,7 @@ bool LoadQLibrary(QLibrary &library, const QStringList &names)
         if(library.load())
             break;
         LOG_DEBUG() << LOGGING_CTX << "Error:" << library.errorString();
-#if defined (Q_OS_LINUX) || defined (Q_OS_MAC) || defined (Q_OS_WIN) || defined (Q_OS_HAIKU)
+#if defined (Q_OS_LINUX) || defined (Q_OS_MACOS) || defined (Q_OS_WIN) || defined (Q_OS_HAIKU)
         LOG_DEBUG() << LOGGING_CTX << "Loading" << *it << "from standard directories ...";
         static const QStringList standardLibDirs = StandardLibraryPathProvider().getPaths();
         for(QStringList::ConstIterator dIt = standardLibDirs.constBegin(), dItEnd = standardLibDirs.constEnd(); dIt != dItEnd; ++dIt)

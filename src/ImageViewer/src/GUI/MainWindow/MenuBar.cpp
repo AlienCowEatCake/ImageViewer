@@ -56,7 +56,7 @@ struct MenuBar::Impl : public ControlsContainerEmitter
     ActionsEventFilter *actionsEventFilter;
 
     QMenu * const contextMenu;
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
     QMenu * const dockMenu;
 #endif
     QMenu * const menuFile;
@@ -103,7 +103,7 @@ struct MenuBar::Impl : public ControlsContainerEmitter
         , menuActionsFallbackIconRequired(false)
         , actionsEventFilter(new ActionsEventFilter(parent))
         , CONSTRUCT_OBJECT(contextMenu, QMenu, (parent))
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
         , CONSTRUCT_OBJECT(dockMenu, QMenu, (parent))
 #endif
         , CONSTRUCT_OBJECT(menuFile, QMenu, (menubar))
@@ -180,7 +180,7 @@ struct MenuBar::Impl : public ControlsContainerEmitter
 #endif
         menuFile->addSeparator();
         menuFile->addAction(actionPreferences);
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
         actionPreferences->setShortcuts(QList<QKeySequence>() << (Qt::CTRL | Qt::Key_Comma) << createAnyModifierShortcuts(Qt::Key_P, 0, (QList<QKeySequence>() << QKeySequence::Print)));
 #else
         actionPreferences->setShortcuts(QList<QKeySequence>() << createAnyModifierShortcuts(Qt::Key_P, 0, (QList<QKeySequence>() << QKeySequence::Print)) << (Qt::CTRL | Qt::Key_Comma));
@@ -199,7 +199,7 @@ struct MenuBar::Impl : public ControlsContainerEmitter
         actionCopy->setShortcuts(QList<QKeySequence>() << (Qt::CTRL | Qt::Key_C));
         actionCopy->setMenuRole(QAction::NoRole);
         menuEdit->addAction(actionCopyPath);
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
         actionCopyPath->setShortcuts(QList<QKeySequence>() << (Qt::CTRL | Qt::ALT | Qt::Key_C) << (Qt::CTRL | Qt::SHIFT | Qt::Key_C));
 #else
         actionCopyPath->setShortcuts(QList<QKeySequence>() << (Qt::CTRL | Qt::SHIFT | Qt::Key_C) << (Qt::CTRL | Qt::ALT | Qt::Key_C));
@@ -220,7 +220,7 @@ struct MenuBar::Impl : public ControlsContainerEmitter
         actionFlipVertical->setMenuRole(QAction::NoRole);
         menuEdit->addSeparator();
         menuEdit->addAction(actionDeleteFile);
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
         actionDeleteFile->setShortcuts(QList<QKeySequence>() << Qt::Key_Backspace << Qt::Key_Delete);
 #else
         actionDeleteFile->setShortcuts(QList<QKeySequence>() << Qt::Key_Delete/* << Qt::Key_Backspace*/);
@@ -249,7 +249,7 @@ struct MenuBar::Impl : public ControlsContainerEmitter
         actionZoomOriginalSize->setCheckable(true);
         menuView->addSeparator();
         menuView->addAction(actionZoomFullScreen);
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
         actionZoomFullScreen->setShortcuts(QList<QKeySequence>() << (Qt::CTRL | Qt::META | Qt::Key_F) << Qt::Key_F11);
 #else
         actionZoomFullScreen->setShortcuts(QList<QKeySequence>() << Qt::Key_F11 << (Qt::CTRL | Qt::META | Qt::Key_F));
@@ -257,7 +257,7 @@ struct MenuBar::Impl : public ControlsContainerEmitter
         actionZoomFullScreen->setMenuRole(QAction::NoRole);
         actionZoomFullScreen->setCheckable(true);
         menuView->addSeparator();
-#if !defined (Q_OS_MAC)
+#if !defined (Q_OS_MACOS)
         menuView->addAction(actionShowMenuBar);
         actionShowMenuBar->setShortcuts(createAnyModifierShortcuts(Qt::Key_M));
 #endif
@@ -294,7 +294,7 @@ struct MenuBar::Impl : public ControlsContainerEmitter
         contextMenu->addMenu(menuView);
         contextMenu->addMenu(menuHelp);
 
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
         MenuUtils::DisableDictationMenuItem();
         MenuUtils::DisableCharacterPaletteMenuItem();
         MenuUtils::DisableShowTabBarMenuItem();

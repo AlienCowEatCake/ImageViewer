@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2017-2025 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2017-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `QtUtils' library.
 
@@ -20,8 +20,11 @@
 #if !defined (QTUTILS_LOCALIZATION_MANAGER_H_INCLUDED)
 #define QTUTILS_LOCALIZATION_MANAGER_H_INCLUDED
 
+#include "Global.h"
+
 #include <QObject>
 #include <QStringList>
+
 #include "ScopedPointer.h"
 
 class QMenu;

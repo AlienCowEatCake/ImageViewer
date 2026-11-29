@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2017-2024 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2017-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `ImageViewer' program.
 
@@ -20,13 +20,13 @@
 #if !defined(MOVIE_ANIMATION_PROVIDER_H_INCLUDED)
 #define MOVIE_ANIMATION_PROVIDER_H_INCLUDED
 
+#include "Utils/Global.h"
+
 #include <QImage>
 #include <QPixmap>
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 14, 0))
 #include <QColorSpace>
 #endif
-
-#include "Utils/Global.h"
 
 #include "IAnimationProvider.h"
 #include "../Utils/CmsUtils.h"

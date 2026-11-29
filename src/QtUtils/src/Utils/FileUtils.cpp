@@ -35,7 +35,6 @@
 #include <QProcess>
 #include <QStringList>
 
-#include "Global.h"
 #include "Logging.h"
 
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 15, 0))
@@ -97,7 +96,7 @@ static bool SupportsMoveToTrash()
 
 } // namespace MoveToTrashInternal
 
-#elif defined (Q_OS_MAC)
+#elif defined (Q_OS_MACOS)
 
 #include "Workarounds/BeginExcludeOpenTransport.h"
 #include <CoreServices/CoreServices.h>

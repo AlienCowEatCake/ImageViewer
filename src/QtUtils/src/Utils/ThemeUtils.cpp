@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2011-2025 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2011-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `QtUtils' library.
 
@@ -43,7 +43,6 @@
 #include <windows.h>
 #endif
 
-#include "Global.h"
 #include "InfoUtils.h"
 #include "Logging.h"
 
@@ -207,7 +206,7 @@ bool WidgetHasDarkTheme(const QWidget *widget)
 {
     assert(widget);
     QPalette palette = widget->palette();
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
     /// @note Palette is broken for QToolBar on macOS
     if(qobject_cast<const QToolBar*>(widget))
         palette = qApp->palette();
@@ -215,7 +214,7 @@ bool WidgetHasDarkTheme(const QWidget *widget)
     return IsDarkTheme(palette, widget->backgroundRole(), widget->foregroundRole());
 }
 
-#if !defined (Q_OS_MAC)
+#if !defined (Q_OS_MACOS)
 /// @brief Check if system theme is dark or not
 bool SystemHasDarkTheme()
 {

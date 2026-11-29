@@ -176,7 +176,7 @@ QtToolBar::QtToolBar(QWidget *parent)
     : QToolBar(parent)
     , m_impl(new Impl(this))
 {
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
     QStyle *style = Q_NULLPTR;
     if(QStyleFactory::keys().contains(QString::fromLatin1("Fusion"), Qt::CaseInsensitive))
          style = QStyleFactory::create(QString::fromLatin1("Fusion"));

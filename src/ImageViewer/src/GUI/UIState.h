@@ -20,7 +20,8 @@
 #if !defined(UI_STATE_H_INCLUDED)
 #define UI_STATE_H_INCLUDED
 
-#include <QtGlobal>
+#include "Utils/Global.h"
+
 #include <QString>
 
 #include "Utils/SharedPointer.h"

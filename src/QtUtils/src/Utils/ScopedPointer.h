@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2011-2017 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2011-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `QtUtils' library.
 
@@ -20,7 +20,7 @@
 #if !defined (QTUTILS_SCOPEDPOINTER_H_INCLUDED)
 #define QTUTILS_SCOPEDPOINTER_H_INCLUDED
 
-#include <QtGlobal>
+#include "Global.h"
 
 #if (QT_VERSION >= QT_VERSION_CHECK(4, 6, 0))
 

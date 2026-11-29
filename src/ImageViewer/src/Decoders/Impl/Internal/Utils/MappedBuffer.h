@@ -20,6 +20,8 @@
 #if !defined(DECODER_MAPPED_BUFFER_H_INCLUDED)
 #define DECODER_MAPPED_BUFFER_H_INCLUDED
 
+#include "Utils/Global.h"
+
 #include <QFlags>
 
 #include "Utils/ScopedPointer.h"

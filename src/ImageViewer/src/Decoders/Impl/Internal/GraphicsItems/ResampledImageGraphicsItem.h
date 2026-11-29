@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2017-2019 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2017-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `ImageViewer' program.
 
@@ -20,11 +20,12 @@
 #if !defined(RESAMPLED_IMAGE_GRAPHICS_ITEM_H_INCLUDED)
 #define RESAMPLED_IMAGE_GRAPHICS_ITEM_H_INCLUDED
 
+#include "Utils/Global.h"
+
 #include <QGraphicsItem>
 #include <QImage>
 #include <QPixmap>
 
-#include "Utils/Global.h"
 #include "Utils/ScopedPointer.h"
 
 #include "../../../GraphicsItemFeatures/IGrabImage.h"

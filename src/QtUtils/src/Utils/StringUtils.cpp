@@ -28,8 +28,6 @@
 #include <QCollator>
 #endif
 
-#include "Global.h"
-
 #if defined (Q_OS_WIN)
 #include <Windows.h>
 #endif
@@ -85,7 +83,7 @@ private:
 } // namespace
 #endif
 
-#if !defined (Q_OS_MAC) && (QT_VERSION >= QT_VERSION_CHECK(5, 2, 0))
+#if !defined (Q_OS_MACOS) && (QT_VERSION >= QT_VERSION_CHECK(5, 2, 0))
 namespace {
 
 class QCollatorHelper
@@ -130,7 +128,7 @@ private:
 } // namespace
 #endif
 
-#if !defined (Q_OS_MAC)
+#if !defined (Q_OS_MACOS)
 bool PlatformNumericLessThan(const QString &s1, const QString &s2)
 {
 #if defined (Q_OS_WIN)

@@ -31,7 +31,6 @@
 #include <QImage>
 #include <QSize>
 
-#include "Global.h"
 #include "InfoUtils.h"
 #include "ObjectiveCUtils.h"
 

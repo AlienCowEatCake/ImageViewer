@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2017 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2017-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `ImageViewer' program.
 
@@ -19,6 +19,8 @@
 
 #if !defined(ISCALEDIMAGEPROVIDER_H_INCLUDED)
 #define ISCALEDIMAGEPROVIDER_H_INCLUDED
+
+#include "Utils/Global.h"
 
 #include <QRectF>
 #include <QImage>

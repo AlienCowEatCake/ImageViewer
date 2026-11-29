@@ -29,7 +29,6 @@
 
 #include <QString>
 
-#include "Global.h"
 #include "ObjectiveCUtils.h"
 
 namespace InfoUtils {

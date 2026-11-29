@@ -1,5 +1,5 @@
 /*
-   Copyright (C) 2011-2025 Peter S. Zhigalov <peter.zhigalov@gmail.com>
+   Copyright (C) 2011-2026 Peter S. Zhigalov <peter.zhigalov@gmail.com>
 
    This file is part of the `QtUtils' library.
 
@@ -24,8 +24,6 @@
 #include <QApplication>
 #include <QDir>
 #include <QColor>
-
-#include "Global.h"
 
 namespace SettingsEncoder {
 
@@ -282,7 +280,7 @@ QVariant Decode(const QString &data)
 
 } // namespace SettingsEncoder
 
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
 
 namespace NativeSettingsStorage {
 
@@ -307,7 +305,7 @@ QVariant value(const QString &group, const QString &key, const QVariant &default
 
 namespace {
 
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
 
 /// @brief Settings storage for macOS implemented via NSUserDefaults.
 /// @note It was introduced because QSettings is too buggy on older Qt versions.
@@ -398,7 +396,7 @@ private:
     {
         if(!m_settings)
         {
-#if defined (Q_OS_MAC)
+#if defined (Q_OS_MACOS)
             const QSettings::Format format = QSettings::IniFormat;
             const QString organizationName = QApplication::organizationName();
             const QString applicationName = QApplication::applicationName();
