@@ -141,5 +141,11 @@ find "${INSTALL_PATH}/${APPNAME}.app/Contents/PlugIns"       -name '*.dylib'    
 sign "${INSTALL_PATH}/${APPNAME}.app"
 notarize "${INSTALL_PATH}/${APPNAME}.app" "$(plutil -extract CFBundleIdentifier xml1 -o - "${INSTALL_PATH}/${APPNAME}.app/Contents/Info.plist" | sed -n 's|.*<string>\(.*\)<\/string>.*|\1|p')"
 
-hdiutil create -format UDBZ -fs HFS+ -srcfolder "${INSTALL_PATH}" -volname "${APPNAME}" "${ARTIFACTS_PATH}/${DMGNAME}.dmg"
+OS_VER="${OSTYPE/\.*/}"
+OS_VER="${OS_VER:6}"
+if [ "${OS_VER}" -ge 26 ] ; then
+    diskutil image create from "${INSTALL_PATH}" --format ULFO --volumeName "${APPNAME}" "${ARTIFACTS_PATH}/${DMGNAME}.dmg"
+else
+    hdiutil create -format ULFO -fs APFS -srcfolder "${INSTALL_PATH}" -volname "${APPNAME}" "${ARTIFACTS_PATH}/${DMGNAME}.dmg"
+fi
 sign "${ARTIFACTS_PATH}/${DMGNAME}.dmg"
