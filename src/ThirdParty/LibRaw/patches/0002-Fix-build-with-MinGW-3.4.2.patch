@@ -1,6 +1,6 @@
-From 6fa7533e1edcd5c96a93465895b2ad69f04d89d2 Mon Sep 17 00:00:00 2001
+From f0f1d7a15bae6ec81e508da9ba218ef0671970d2 Mon Sep 17 00:00:00 2001
 From: Peter Zhigalov <peter.zhigalov@gmail.com>
-Date: Sun, 28 Nov 2021 20:18:16 +0700
+Date: Sun, 6 Dec 2026 12:33:42 +0700
 Subject: [PATCH 2/3] Fix build with MinGW 3.4.2
 
 ---
@@ -27,13 +27,13 @@ Subject: [PATCH 2/3] Fix build with MinGW 3.4.2
  20 files changed, 63 insertions(+), 52 deletions(-)
 
 diff --git a/internal/losslessjpeg.h b/internal/losslessjpeg.h
-index eced82b3..eafa7447 100644
+index 47f33234..273690bc 100644
 --- a/internal/losslessjpeg.h
 +++ b/internal/losslessjpeg.h
-@@ -133,7 +133,7 @@ struct BitPumpJpeg : public BitPump
- 
+@@ -134,7 +134,7 @@ struct BitPumpJpeg : public BitPump
  
  const uint32_t LIBRAW_DECODE_CACHE_BITS = 13;
+ const uint32_t LIBRAW_DECODE_CACHE_MASK = (1<< LIBRAW_DECODE_CACHE_BITS)-1;
 -const uint64_t LIBRAW_CACHE_PRESENT_FLAG = 0x100000000L;
 +const uint64_t LIBRAW_CACHE_PRESENT_FLAG = 0x100000000ULL;
  
@@ -53,7 +53,7 @@ index 6bcc8a70..e6a92028 100644
      }
      bool contains(INT64 _fpos, INT64& contains)
 diff --git a/src/decoders/crx.cpp b/src/decoders/crx.cpp
-index ac8cc145..0a17e7b4 100644
+index cb8523f1..a9f29323 100644
 --- a/src/decoders/crx.cpp
 +++ b/src/decoders/crx.cpp
 @@ -39,7 +39,9 @@ it under the terms of the one of two licenses as you choose:
@@ -195,10 +195,10 @@ index 17dfed69..5fe88efd 100644
    }
  }
 diff --git a/src/decoders/dng.cpp b/src/decoders/dng.cpp
-index 59805513..d4aee38d 100644
+index a5d7244e..9d560bd0 100644
 --- a/src/decoders/dng.cpp
 +++ b/src/decoders/dng.cpp
-@@ -264,7 +264,7 @@ void LibRaw::lossy_dng_load_raw()
+@@ -267,7 +267,7 @@ void LibRaw::lossy_dng_load_raw()
      try
      {
        JSAMPLE *buffer_array[1];
@@ -324,7 +324,7 @@ index 27ff87d6..413a20fc 100644
    ~buffered_bitpump_t()
    {
 diff --git a/src/decoders/pana8.cpp b/src/decoders/pana8.cpp
-index 3343d749..9918eef6 100644
+index be1c398d..15d1096f 100644
 --- a/src/decoders/pana8.cpp
 +++ b/src/decoders/pana8.cpp
 @@ -86,7 +86,7 @@ void pana8_bufio_t::refill(uint32_t newoffset)
@@ -424,7 +424,7 @@ index 81638a9f..9afa554f 100644
    HuffTable &h1 = dhts[sof.components[0].dc_tbl];
    HuffTable &h2 = dhts[sof.components[1].dc_tbl];
 diff --git a/src/libraw_datastream.cpp b/src/libraw_datastream.cpp
-index 992d3a3d..78fb85b0 100644
+index 319ae374..b76d9e64 100644
 --- a/src/libraw_datastream.cpp
 +++ b/src/libraw_datastream.cpp
 @@ -841,7 +841,7 @@ int LibRaw_bigfile_buffered_datastream::read(void *data, size_t size, size_t nme
@@ -542,10 +542,10 @@ index 2bbc4a12..d6d14237 100644
  }
  checked_buffer_t::checked_buffer_t(short ord, unsigned char *dd, int ss) : _order(ord), _data(dd), _len(ss) {}
 diff --git a/src/write/file_write.cpp b/src/write/file_write.cpp
-index ce8672c5..aa0ecbac 100644
+index a4d1a6c7..7169439a 100644
 --- a/src/write/file_write.cpp
 +++ b/src/write/file_write.cpp
-@@ -183,7 +183,7 @@ void LibRaw::write_ppm_tiff()
+@@ -210,7 +210,7 @@ void LibRaw::write_ppm_tiff()
              SWAP(height, width);
  
          std::vector<uchar> ppm(width * colors * output_bps / 8);
@@ -554,7 +554,7 @@ index ce8672c5..aa0ecbac 100644
          if (output_tiff)
          {
              tiff_head(&th, 1);
-@@ -233,7 +233,7 @@ void LibRaw::write_ppm_tiff()
+@@ -260,7 +260,7 @@ void LibRaw::write_ppm_tiff()
                      FORCC ppm2[col * colors + c] = curve[image[soff][c]];
              if (output_bps == 16 && !output_tiff && htons(0x55aa) != 0x55aa)
                  libraw_swab(ppm2, width * colors * 2);
@@ -564,5 +564,5 @@ index ce8672c5..aa0ecbac 100644
      }
      catch (...)
 -- 
-2.55.0
+2.56.1
 
