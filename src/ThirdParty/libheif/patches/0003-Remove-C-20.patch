@@ -1,4 +1,4 @@
-From c800798ac86ad4657c9c1e6785bdc2799d8228af Mon Sep 17 00:00:00 2001
+From f33ebc502e5a92b55b9b5d758bb21ed000ad072b Mon Sep 17 00:00:00 2001
 From: Peter Zhigalov <peter.zhigalov@gmail.com>
 Date: Sat, 23 Nov 2024 20:17:00 +0700
 Subject: [PATCH 3/4] Remove C++20
@@ -19,12 +19,13 @@ Subject: [PATCH 3/4] Remove C++20
  libheif/image-items/image_item.cc             |  4 +-
  libheif/image-items/overlay.cc                |  2 +-
  libheif/image-items/tiled.cc                  |  8 +-
+ libheif/image/pixelimage.cc                   | 16 +++-
  libheif/nclx.h                                |  4 +-
  libheif/security_limits.cc                    | 76 ++++++++++++++-----
- 17 files changed, 123 insertions(+), 72 deletions(-)
+ 18 files changed, 135 insertions(+), 76 deletions(-)
 
 diff --git a/heifio/decoder_raw.cc b/heifio/decoder_raw.cc
-index a2ed77ae..836b4388 100644
+index 047fb12c..762dd8e2 100644
 --- a/heifio/decoder_raw.cc
 +++ b/heifio/decoder_raw.cc
 @@ -27,13 +27,21 @@
@@ -115,10 +116,10 @@ index ec6a02ea..bd8ab46e 100644
  
  
 diff --git a/libheif/codecs/avc_boxes.cc b/libheif/codecs/avc_boxes.cc
-index 00654964..6b79dc58 100644
+index 89bd4562..d808ff9c 100644
 --- a/libheif/codecs/avc_boxes.cc
 +++ b/libheif/codecs/avc_boxes.cc
-@@ -377,7 +377,8 @@ Error parse_sps_for_avcC_configuration(const uint8_t* sps, size_t size,
+@@ -376,7 +376,8 @@ Error parse_sps_for_avcC_configuration(const uint8_t* sps, size_t size,
    uint32_t value;
    if (!reader.get_uvlc(&value)) { return invalidUVLC; } // SPS ID
  
@@ -209,7 +210,7 @@ index c3951f2c..758eb96d 100644
  #include <cstring>
  #include <vector>
 diff --git a/libheif/codecs/uncompressed/unc_decoder_legacybase.cc b/libheif/codecs/uncompressed/unc_decoder_legacybase.cc
-index a33a494d..bf8337ae 100644
+index e2558d31..dfaa930f 100644
 --- a/libheif/codecs/uncompressed/unc_decoder_legacybase.cc
 +++ b/libheif/codecs/uncompressed/unc_decoder_legacybase.cc
 @@ -24,12 +24,6 @@
@@ -301,7 +302,7 @@ index 5d7128e1..121896cb 100644
        for (uint32_t x = 0; x < width; x++) {
          const auto& offsets = neighbor_offsets[(y % ph) * pw + (x % pw)];
 diff --git a/libheif/context.cc b/libheif/context.cc
-index 04e6566b..bbf2dbf2 100644
+index be37a1b7..7e29a36a 100644
 --- a/libheif/context.cc
 +++ b/libheif/context.cc
 @@ -352,7 +352,7 @@ std::shared_ptr<const ImageItem> HeifContext::get_primary_image(bool return_erro
@@ -313,7 +314,7 @@ index 04e6566b..bbf2dbf2 100644
  }
  
  
-@@ -1455,7 +1455,7 @@ Result<heif_item_id> HeifContext::find_first_coded_image_id(heif_item_id id) con
+@@ -1439,7 +1439,7 @@ Result<heif_item_id> HeifContext::find_first_coded_image_id(heif_item_id id) con
        id = image_references[0];
      }
      else {
@@ -322,7 +323,7 @@ index 04e6566b..bbf2dbf2 100644
          std::stringstream sstr;
          sstr << "Image item " << id << " referenced, but it does not exist\n";
  
-@@ -1481,7 +1481,7 @@ Result<std::shared_ptr<HeifPixelImage>> HeifContext::decode_image(heif_item_id I
+@@ -1465,7 +1465,7 @@ Result<std::shared_ptr<HeifPixelImage>> HeifContext::decode_image(heif_item_id I
                                                                    std::set<heif_item_id> processed_ids) const
  {
    std::shared_ptr<ImageItem> imgitem;
@@ -332,10 +333,10 @@ index 04e6566b..bbf2dbf2 100644
    }
  
 diff --git a/libheif/image-items/grid.cc b/libheif/image-items/grid.cc
-index c7c3a7a5..57293ae5 100644
+index 9815c471..6eed4650 100644
 --- a/libheif/image-items/grid.cc
 +++ b/libheif/image-items/grid.cc
-@@ -212,7 +212,7 @@ Result<std::shared_ptr<HeifPixelImage>> ImageItem_Grid::decode_compressed_image(
+@@ -214,7 +214,7 @@ Result<std::shared_ptr<HeifPixelImage>> ImageItem_Grid::decode_compressed_image(
                                                                                  bool decode_tile_only, uint32_t tile_x0, uint32_t tile_y0,
                                                                                  DecodeTraversalState decode_state) const
  {
@@ -345,7 +346,7 @@ index c7c3a7a5..57293ae5 100644
                   heif_suberror_Unspecified,
                   "'iref' has cyclic references"};
 diff --git a/libheif/image-items/iden.cc b/libheif/image-items/iden.cc
-index a031a6bf..9b549950 100644
+index cc884b36..01f0c9f5 100644
 --- a/libheif/image-items/iden.cc
 +++ b/libheif/image-items/iden.cc
 @@ -39,7 +39,7 @@ Result<std::shared_ptr<HeifPixelImage>> ImageItem_iden::decode_compressed_image(
@@ -358,10 +359,10 @@ index a031a6bf..9b549950 100644
                   heif_suberror_Unspecified,
                   "'iref' has cyclic references"};
 diff --git a/libheif/image-items/image_item.cc b/libheif/image-items/image_item.cc
-index d0b75292..5af82e17 100644
+index 97bc8040..37e74a94 100644
 --- a/libheif/image-items/image_item.cc
 +++ b/libheif/image-items/image_item.cc
-@@ -1137,7 +1137,7 @@ Result<std::shared_ptr<HeifPixelImage>> ImageItem::decode_image(const heif_decod
+@@ -1213,7 +1213,7 @@ Result<std::shared_ptr<HeifPixelImage>> ImageItem::decode_image(const heif_decod
    // as a cheap in-decode backstop, and the same applies to the equivalent checks
    // in decode_compressed_image() and in grid/overlay/iden. We may remove them in
    // the future once verify_decodable() is the sole cycle guard.
@@ -370,7 +371,7 @@ index d0b75292..5af82e17 100644
      return Error{heif_error_Invalid_input,
                   heif_suberror_Unspecified,
                   "'iref' has cyclic references"};
-@@ -1523,7 +1523,7 @@ Result<std::shared_ptr<HeifPixelImage>> ImageItem::decode_compressed_image(const
+@@ -1664,7 +1664,7 @@ Result<std::shared_ptr<HeifPixelImage>> ImageItem::decode_compressed_image(const
                                                                             bool decode_tile_only, uint32_t tile_x0, uint32_t tile_y0,
                                                                             DecodeTraversalState decode_state) const
  {
@@ -380,10 +381,10 @@ index d0b75292..5af82e17 100644
                   heif_suberror_Unspecified,
                   "'iref' has cyclic references"};
 diff --git a/libheif/image-items/overlay.cc b/libheif/image-items/overlay.cc
-index ece7bc27..7d40424e 100644
+index c30ac3d8..309bcf61 100644
 --- a/libheif/image-items/overlay.cc
 +++ b/libheif/image-items/overlay.cc
-@@ -302,7 +302,7 @@ Result<std::shared_ptr<HeifPixelImage>> ImageItem_Overlay::decode_compressed_ima
+@@ -310,7 +310,7 @@ void ImageItem_Overlay::get_coded_image_size(uint32_t& w, uint32_t& h) const
  Result<std::shared_ptr<HeifPixelImage>> ImageItem_Overlay::decode_overlay_image(const heif_decoding_options& options,
                                                                                  DecodeTraversalState decode_state) const
  {
@@ -393,10 +394,10 @@ index ece7bc27..7d40424e 100644
                   heif_suberror_Unspecified,
                   "'iref' has cyclic references"};
 diff --git a/libheif/image-items/tiled.cc b/libheif/image-items/tiled.cc
-index 3e4e8a40..9cc5bd87 100644
+index 65e5fa33..457c1e5b 100644
 --- a/libheif/image-items/tiled.cc
 +++ b/libheif/image-items/tiled.cc
-@@ -665,10 +665,10 @@ Error ImageItem_Tiled::initialize_decoder()
+@@ -661,10 +661,10 @@ Error ImageItem_Tiled::initialize_decoder()
          }
        }
      }
@@ -409,7 +410,7 @@ index 3e4e8a40..9cc5bd87 100644
  #endif
  
      m_tile_item->set_properties(props);
-@@ -692,10 +692,10 @@ Error ImageItem_Tiled::initialize_decoder()
+@@ -688,10 +688,10 @@ Error ImageItem_Tiled::initialize_decoder()
          }
        }
      }
@@ -422,8 +423,59 @@ index 3e4e8a40..9cc5bd87 100644
  #endif
  
      bool have_ispe = false;
+diff --git a/libheif/image/pixelimage.cc b/libheif/image/pixelimage.cc
+index 0ed8e6f2..a3c737d5 100644
+--- a/libheif/image/pixelimage.cc
++++ b/libheif/image/pixelimage.cc
+@@ -23,7 +23,6 @@
+ #include "common_utils.h"
+ #include "security_limits.h"
+ 
+-#include <bit>
+ #include <cassert>
+ #include <cstdlib>
+ #include <cstring>
+@@ -38,6 +37,15 @@
+ #include "codecs/uncompressed/unc_types.h"
+ 
+ 
++#include <QtGlobal>
++static constexpr int std_endian_big     = 4321;
++static constexpr int std_endian_little  = 1234;
++#if defined(Q_BYTE_ORDER) && (Q_BYTE_ORDER == Q_BIG_ENDIAN)
++static constexpr int std_endian_native  = std_endian_big;
++#else
++static constexpr int std_endian_native  = std_endian_little;
++#endif
++
+ heif_chroma chroma_from_subsampling(int h, int v)
+ {
+   if (h == 2 && v == 2) {
+@@ -1156,11 +1164,11 @@ Error HeifPixelImage::check_sample_value_ranges() const
+ 
+   if (m_chroma == heif_chroma_interleaved_RRGGBB_BE ||
+       m_chroma == heif_chroma_interleaved_RRGGBBAA_BE) {
+-    swapped_byte_order = (std::endian::native != std::endian::big);
++    swapped_byte_order = (std_endian_native != std_endian_big);
+   }
+   else if (m_chroma == heif_chroma_interleaved_RRGGBB_LE ||
+            m_chroma == heif_chroma_interleaved_RRGGBBAA_LE) {
+-    swapped_byte_order = (std::endian::native != std::endian::little);
++    swapped_byte_order = (std_endian_native != std_endian_little);
+   }
+ 
+   for (const auto& component : m_storage) {
+@@ -1820,7 +1828,7 @@ void HeifPixelImage::ComponentStorage::rotate_ccw(int angle_degrees,
+   // columns and rows at the edges that do not fill a tile are left to the loop below.
+   uint32_t w8 = 0;
+   uint32_t h8 = 0;
+-  if constexpr (sizeof(T) == 1 && std::endian::native == std::endian::little) {
++  if constexpr (sizeof(T) == 1 && std_endian_native == std_endian_little) {
+     w8 = w & ~7U;
+     h8 = h & ~7U;
+     for (uint32_t y0 = 0; y0 < w8; y0 = block_end(y0, w8)) {
 diff --git a/libheif/nclx.h b/libheif/nclx.h
-index 1192cd79..6c25aaee 100644
+index 451f846d..580cd6ac 100644
 --- a/libheif/nclx.h
 +++ b/libheif/nclx.h
 @@ -125,9 +125,9 @@ struct nclx_profile
@@ -439,7 +491,7 @@ index 1192cd79..6c25aaee 100644
    static nclx_profile undefined() { return {}; }
  
 diff --git a/libheif/security_limits.cc b/libheif/security_limits.cc
-index 53c6703a..4f0c4bd2 100644
+index 1bbd7146..e3758eae 100644
 --- a/libheif/security_limits.cc
 +++ b/libheif/security_limits.cc
 @@ -26,50 +26,84 @@
@@ -549,5 +601,5 @@ index 53c6703a..4f0c4bd2 100644
  
  
 -- 
-2.55.0
+2.56.1
 
