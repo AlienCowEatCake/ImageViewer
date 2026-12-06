@@ -10,7 +10,7 @@ QT -= core gui
 CONFIG -= warn_on
 CONFIG += exceptions_off rtti_off warn_off
 
-THIRDPARTY_BROTLI_PATH = $${PWD}/brotli-1.2.0
+THIRDPARTY_BROTLI_PATH = $${PWD}/brotli-1.2.1
 THIRDPARTY_BROTLI_CONFIG_PATH = $${PWD}/config
 
 include(../../Features.pri)
