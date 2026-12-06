@@ -65,7 +65,7 @@ FRAMEWORKS_PATH="${APPNAME}.app/Contents/Frameworks"
 for unused_framework in QtPdf.framework QtQml.framework QtQmlModels.framework QtQuick.framework QtVirtualKeyboard.framework QtVirtualKeyboardQml.framework QtQmlMeta.framework QtQmlWorkerScript.framework QtOpenGL.framework ; do
     rm -rf "${FRAMEWORKS_PATH}/${unused_framework}"
 done
-/usr/bin/python3 "${SOURCE_PATH}/buildscripts/helpers/dylibresolver.py" "${APPNAME}.app" "${RESVG_PATH}" "${QT_PATH}/lib"
+/usr/bin/python3 -B -u "${SOURCE_PATH}/buildscripts/helpers/dylibresolver.py" "${APPNAME}.app" "${RESVG_PATH}" "${QT_PATH}/lib"
 TRANSLATIONS_PATH="${RES_PATH}/translations"
 mkdir -p "${TRANSLATIONS_PATH}"
 for lang in $(find "${RES_PATH}" -name '*.lproj' | sed 's|.*/|| ; s|\..*||') ; do
@@ -128,7 +128,7 @@ function sign() {
 }
 function notarize() {
     if [ -z "${NO_SIGN+x}" -a -z "${ADHOC_SIGN+x}" ] ; then
-        /usr/bin/python3 "${SOURCE_PATH}/buildscripts/helpers/MacNotarizer.py" \
+        /usr/bin/python3 -B -u "${SOURCE_PATH}/buildscripts/helpers/MacNotarizer.py" \
             --application "${1}" \
             --primary-bundle-id "${2}" \
             --username "${NOTARIZE_USERNAME}" \

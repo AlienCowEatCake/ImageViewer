@@ -87,7 +87,7 @@ for subdir in codecs iconengines imageformats ; do
         cp -a "${QT_PLUGINS_PATH}/${subdir}" "${PLUGINS_PATH}/"
     fi
 done
-/usr/bin/python "${SOURCE_PATH}/buildscripts/helpers/dylibresolver.py" "${APPNAME}.app" "${QT_FRAMEWORKS_PATH}"
+/usr/bin/python -u "${SOURCE_PATH}/buildscripts/helpers/dylibresolver.py" "${APPNAME}.app" "${QT_FRAMEWORKS_PATH}"
 TRANSLATIONS_PATH="${RES_PATH}/translations"
 mkdir -p "${TRANSLATIONS_PATH}"
 for lang in $(find "${RES_PATH}" -name '*.lproj' | sed 's|.*/|| ; s|\..*||') ; do

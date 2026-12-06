@@ -51,7 +51,7 @@ for iconengines_plugin in libqsvgicon.dylib ; do
     cp -a "${QTPLUGINS_PATH}/iconengines/${iconengines_plugin}" "${PLUGINS_PATH}/iconengines/"
 done
 arch -x86_64 ${CMD_DEPLOY} "${APPNAME}.app" -verbose=2
-/usr/bin/python3 "${SOURCE_PATH}/buildscripts/helpers/dylibresolver.py" "${APPNAME}.app" "${QT_PATH}/lib"
+/usr/bin/python3 -B -u "${SOURCE_PATH}/buildscripts/helpers/dylibresolver.py" "${APPNAME}.app" "${QT_PATH}/lib"
 TRANSLATIONS_PATH="${RES_PATH}/translations"
 mkdir -p "${TRANSLATIONS_PATH}"
 for lang in $(find "${RES_PATH}" -name '*.lproj' | sed 's|.*/|| ; s|\..*||') ; do
@@ -125,7 +125,7 @@ function sign() {
 }
 function notarize() {
     if [ -z "${NO_SIGN+x}" -a -z "${ADHOC_SIGN+x}" ] ; then
-        /usr/bin/python3 "${SOURCE_PATH}/buildscripts/helpers/MacNotarizer.py" \
+        /usr/bin/python3 -B -u "${SOURCE_PATH}/buildscripts/helpers/MacNotarizer.py" \
             --application "${1}" \
             --primary-bundle-id "${2}" \
             --username "${NOTARIZE_USERNAME}" \

@@ -47,7 +47,7 @@ cp -a "${SOURCE_PATH}/${ICON_PATH}" "${RES_PATH}/icon.icns"
 cp -a "${SOURCE_PATH}/${SCRIPT_PATH}" "${RES_PATH}/"
 ${CMD_DEPLOY} "${APPNAME}.app" -verbose=2
 find "${APPNAME}.app/Contents" -type f -name '*.prl' -delete
-/usr/bin/python "${SOURCE_PATH}/buildscripts/helpers/dylibresolver.py" "${APPNAME}.app" "${QT_FRAMEWORKS_PATH}"
+/usr/bin/python -u "${SOURCE_PATH}/buildscripts/helpers/dylibresolver.py" "${APPNAME}.app" "${QT_FRAMEWORKS_PATH}"
 TRANSLATIONS_PATH="${RES_PATH}/translations"
 mkdir -p "${TRANSLATIONS_PATH}"
 for lang in $(find "${RES_PATH}" -name '*.lproj' | sed 's|.*/|| ; s|\..*||') ; do
