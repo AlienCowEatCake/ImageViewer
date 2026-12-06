@@ -10,7 +10,7 @@ QT -= core gui
 CONFIG -= warn_on
 CONFIG += warn_off
 
-THIRDPARTY_VVDEC_PATH = $${PWD}/vvdec-3.2.0
+THIRDPARTY_VVDEC_PATH = $${PWD}/vvdec-3.3.0
 THIRDPARTY_VVDEC_CONFIG_PATH = $${PWD}/config
 
 include(../../Features.pri)
@@ -29,7 +29,7 @@ INCLUDEPATH = \
 
 # cmake DCMAKE_BUILD_TYPE=Release -DVVDEC_ENABLE_X86_SIMD=OFF -DVVDEC_ENABLE_ARM_SIMD=OFF -DVVDEC_ENABLE_LOONGARCH64_LSX_SIMD=OFF ..
 
-# find ./source/Lib/ -name '*.cpp' | grep -E -v '/(x86|arm)/' | grep -E -v '_(sse|avx)' | grep -v '/wasm_' | LANG=C sort | sed 's|^\.|    $${THIRDPARTY_VVDEC_PATH}| ; s|$| \\|'
+# find ./source/Lib/ -name '*.cpp' | grep -E -v '/(x86|arm)/' | grep -E -v '_(sse|avx|neon)' | grep -v '/wasm_' | LANG=C sort | sed 's|^\.|    $${THIRDPARTY_VVDEC_PATH}| ; s|$| \\|'
 SOURCES += \
     $${THIRDPARTY_VVDEC_PATH}/source/Lib/CommonLib/AdaptiveLoopFilter.cpp \
     $${THIRDPARTY_VVDEC_PATH}/source/Lib/CommonLib/BitStream.cpp \
@@ -164,6 +164,7 @@ HEADERS += \
     $${THIRDPARTY_VVDEC_PATH}/source/Lib/DecoderLib/VLCReader.h \
     $${THIRDPARTY_VVDEC_PATH}/source/Lib/FilmGrain/FilmGrain.h \
     $${THIRDPARTY_VVDEC_PATH}/source/Lib/FilmGrain/FilmGrainImpl.h \
+    $${THIRDPARTY_VVDEC_PATH}/source/Lib/FilmGrain/FilmGrainImplARM.h \
     $${THIRDPARTY_VVDEC_PATH}/source/Lib/FilmGrain/FilmGrainImplX86.h \
     $${THIRDPARTY_VVDEC_PATH}/source/Lib/FilmGrain/FilmGrainImpl_X86_SIMD.h \
     $${THIRDPARTY_VVDEC_PATH}/source/Lib/Utilities/ThreadPool.h \
