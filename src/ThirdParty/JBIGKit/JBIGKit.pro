@@ -10,7 +10,7 @@ QT -= core gui
 CONFIG -= warn_on
 CONFIG += exceptions_off rtti_off warn_off
 
-THIRDPARTY_JBIGKIT_PATH = $${PWD}/jbigkit-2.1
+THIRDPARTY_JBIGKIT_PATH = $${PWD}/jbigkit-2.2
 
 include(../../Features.pri)
 include(../CommonSettings.pri)

@@ -9,7 +9,7 @@ include($${PWD}/../../Features.pri)
 
     !system_jbigkit {
 
-        THIRDPARTY_JBIGKIT_PATH = $${PWD}/jbigkit-2.1
+        THIRDPARTY_JBIGKIT_PATH = $${PWD}/jbigkit-2.2
 
         INCLUDEPATH += $${THIRDPARTY_JBIGKIT_PATH}/libjbig
         DEPENDPATH += $${THIRDPARTY_JBIGKIT_PATH}/libjbig
