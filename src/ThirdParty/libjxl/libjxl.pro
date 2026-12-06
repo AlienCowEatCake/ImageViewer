@@ -10,7 +10,7 @@ QT -= core gui
 CONFIG -= warn_on
 CONFIG += warn_off
 
-THIRDPARTY_LIBJXL_PATH = $${PWD}/libjxl-0.12.0
+THIRDPARTY_LIBJXL_PATH = $${PWD}/libjxl-0.13.0
 THIRDPARTY_LIBJXL_CONFIG_PATH = $${PWD}/config
 
 include(../../Features.pri)
