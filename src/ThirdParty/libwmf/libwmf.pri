@@ -9,11 +9,13 @@ include($${PWD}/../../Features.pri)
 
     !system_libwmf {
 
-        THIRDPARTY_LIBWMF_PATH = $${PWD}/libwmf-a916f30
+        THIRDPARTY_LIBWMF_PATH = $${PWD}/libwmf-907b305
 
         INCLUDEPATH += $${THIRDPARTY_LIBWMF_PATH}/include $${THIRDPARTY_LIBWMF_PATH}
         DEPENDPATH += $${THIRDPARTY_LIBWMF_PATH}/include $${THIRDPARTY_LIBWMF_PATH}
         TR_EXCLUDE += $${THIRDPARTY_LIBWMF_PATH}/*
+
+        DEFINES += LIBWMF_STATIC
 
         OUT_LIB_TARGET = tp_libwmf
         OUT_LIB_DIR = $${OUT_PWD}/../ThirdParty/libwmf
