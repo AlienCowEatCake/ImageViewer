@@ -11,9 +11,6 @@ EXTRA_LIBS=""
 if [ "${MSYSTEM}" == "UCRT64" ] ; then
     MSYSTEM_PKG_PREFIX="${MSYSTEM_PKG_PREFIX}-ucrt-x86_64"
     EXTRA_LIBS="-Wl,--no-as-needed -Wl,--start-group"
-elif [ "${MSYSTEM}" == "MINGW64" ] ; then
-    MSYSTEM_PKG_PREFIX="${MSYSTEM_PKG_PREFIX}-x86_64"
-    EXTRA_LIBS="-Wl,--no-as-needed -Wl,--start-group"
 elif [ "${MSYSTEM}" == "CLANG64" ] ; then
     MSYSTEM_PKG_PREFIX="${MSYSTEM_PKG_PREFIX}-clang-x86_64"
 elif [ "${MSYSTEM}" == "CLANGARM64" ] ; then
@@ -26,6 +23,7 @@ pacman -S --needed --noconfirm \
     base-devel \
     zip \
     ${MSYSTEM_PKG_PREFIX}-toolchain \
+    ${MSYSTEM_PKG_PREFIX}-tools \
     ${MSYSTEM_PKG_PREFIX}-qt6-static
 
 cd "$(dirname $0)"/..

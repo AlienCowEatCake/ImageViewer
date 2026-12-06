@@ -22,12 +22,6 @@ if [ "${MSYSTEM}" == "UCRT64" ] ; then
     CRT_ARCH="x64"
     WIX_ARCH="x64"
     RESVG_TARGET="x86_64-pc-windows-msvc"
-elif [ "${MSYSTEM}" == "MINGW64" ] ; then
-    MSYSTEM_PKG_PREFIX="${MSYSTEM_PKG_PREFIX}-x86_64"
-    VCVARS_ARCH="x64"
-    CRT_ARCH="x64"
-    WIX_ARCH="x64"
-    RESVG_TARGET="x86_64-pc-windows-msvc"
 elif [ "${MSYSTEM}" == "CLANG64" ] ; then
     MSYSTEM_PKG_PREFIX="${MSYSTEM_PKG_PREFIX}-clang-x86_64"
     VCVARS_ARCH="x64"
@@ -48,6 +42,8 @@ pacman -S --needed --noconfirm \
     base-devel \
     zip \
     ${MSYSTEM_PKG_PREFIX}-toolchain \
+    ${MSYSTEM_PKG_PREFIX}-tools \
+    ${MSYSTEM_PKG_PREFIX}-pkg-config \
     ${MSYSTEM_PKG_PREFIX}-openssl \
     ${MSYSTEM_PKG_PREFIX}-qt6-tools \
     ${MSYSTEM_PKG_PREFIX}-qt6-base \
@@ -133,10 +129,10 @@ find "${DIST_PREFIX}/imageformats" -type f \( -name 'kimg_*.dll' -o -name 'qjp2.
 find "${DIST_PREFIX}/platforms" -type f \( -name 'qdirect2d.dll' -o -name 'qminimal.dll' -o -name 'qoffscreen.dll' \) -delete
 copyDlls "$(cygpath -w "${MSYSTEM_PREFIX}/bin")"
 stripAll
-CRT_ROOT="$(cygpath -w "$(getCRTPath)")"
+CRT_ROOT="$(getCRTPath)"
 # @todo HACK: avoid Bad address error after native cmd calling
 echo
-copyDlls "${CRT_ROOT}"
+copyDlls "$(cygpath -w "${CRT_ROOT}")"
 zip -9r "../${DIST_PREFIX}.zip" "${DIST_PREFIX}"
 rm -rf "build_msi"
 mv "${DIST_PREFIX}" "build_msi"
