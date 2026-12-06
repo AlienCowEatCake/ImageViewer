@@ -1820,7 +1820,7 @@ void HeifPixelImage::ComponentStorage::rotate_ccw(int angle_degrees,
 
   // End of the block that starts at `start` in a dimension of `size` samples. `start + block`
   // would wrap for sizes close to 2^32 (reachable with the security limits disabled).
-  auto block_end = [](uint32_t start, uint32_t size) {
+  auto block_end = [block](uint32_t start, uint32_t size) {
     return size - start > block ? start + block : size;
   };
 

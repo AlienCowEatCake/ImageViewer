@@ -1,0 +1,36 @@
+From b30b1549341f9629aa1ffbcee84a50f745d001fa Mon Sep 17 00:00:00 2001
+From: Peter Zhigalov <peter.zhigalov@gmail.com>
+Date: Sun, 6 Dec 2026 18:15:13 +0700
+Subject: [PATCH 5/5] Fix MSVC 2022 build
+
+libheif\image\pixelimage.cc(1824): error C3493: 'block' cannot be implicitly captured because no default capture mode has been specified
+libheif\image\pixelimage.cc(1824): note: the template instantiation context (the oldest one first) is
+libheif\image\pixelimage.cc(1739): note: see reference to function template instantiation 'void HeifPixelImage::ComponentStorage::rotate_ccw<uint8_t>(int,HeifPixelImage::ComponentStorage &) const' being compiled
+libheif\image\pixelimage.cc(1834): error C2064: term does not evaluate to a function taking 2 arguments
+libheif\image\pixelimage.cc(1835): error C2064: term does not evaluate to a function taking 2 arguments
+libheif\image\pixelimage.cc(1836): error C2064: term does not evaluate to a function taking 2 arguments
+libheif\image\pixelimage.cc(1837): error C2064: term does not evaluate to a function taking 2 arguments
+libheif\image\pixelimage.cc(1863): error C2064: term does not evaluate to a function taking 2 arguments
+libheif\image\pixelimage.cc(1864): error C2064: term does not evaluate to a function taking 2 arguments
+libheif\image\pixelimage.cc(1865): error C2064: term does not evaluate to a function taking 2 arguments
+libheif\image\pixelimage.cc(1866): error C2064: term does not evaluate to a function taking 2 arguments
+---
+ libheif/image/pixelimage.cc | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/libheif/image/pixelimage.cc b/libheif/image/pixelimage.cc
+index a3c737d5..c81ce4f1 100644
+--- a/libheif/image/pixelimage.cc
++++ b/libheif/image/pixelimage.cc
+@@ -1820,7 +1820,7 @@ void HeifPixelImage::ComponentStorage::rotate_ccw(int angle_degrees,
+ 
+   // End of the block that starts at `start` in a dimension of `size` samples. `start + block`
+   // would wrap for sizes close to 2^32 (reachable with the security limits disabled).
+-  auto block_end = [](uint32_t start, uint32_t size) {
++  auto block_end = [block](uint32_t start, uint32_t size) {
+     return size - start > block ? start + block : size;
+   };
+ 
+-- 
+2.47.3
+
