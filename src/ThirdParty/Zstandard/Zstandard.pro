@@ -10,7 +10,7 @@ QT -= core gui
 CONFIG -= warn_on
 CONFIG += exceptions_off rtti_off warn_off
 
-THIRDPARTY_ZSTD_PATH = $${PWD}/zstd-1.5.7
+THIRDPARTY_ZSTD_PATH = $${PWD}/zstd-1.6.0
 
 include(../../Features.pri)
 include(../CommonSettings.pri)
@@ -71,6 +71,7 @@ HEADERS += \
     $${THIRDPARTY_ZSTD_PATH}/lib/common/allocations.h \
     $${THIRDPARTY_ZSTD_PATH}/lib/common/bits.h \
     $${THIRDPARTY_ZSTD_PATH}/lib/common/bitstream.h \
+    $${THIRDPARTY_ZSTD_PATH}/lib/common/bmi2.h \
     $${THIRDPARTY_ZSTD_PATH}/lib/common/compiler.h \
     $${THIRDPARTY_ZSTD_PATH}/lib/common/cpu.h \
     $${THIRDPARTY_ZSTD_PATH}/lib/common/debug.h \
