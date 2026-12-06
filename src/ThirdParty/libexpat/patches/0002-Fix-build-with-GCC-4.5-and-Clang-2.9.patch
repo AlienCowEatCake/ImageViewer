@@ -1,4 +1,4 @@
-From 938d3fa8c757bb73852ced84cda5dd06f4b34509 Mon Sep 17 00:00:00 2001
+From 5a657601f759105fe63871ec4c7ea0fd910ce8fc Mon Sep 17 00:00:00 2001
 From: Peter Zhigalov <peter.zhigalov@gmail.com>
 Date: Fri, 25 Sep 2026 01:12:12 +0700
 Subject: [PATCH 2/2] Fix build with GCC < 4.5 and Clang < 2.9
@@ -8,7 +8,7 @@ Subject: [PATCH 2/2] Fix build with GCC < 4.5 and Clang < 2.9
  1 file changed, 6 insertions(+), 1 deletion(-)
 
 diff --git a/expat/lib/expat_external.h b/expat/lib/expat_external.h
-index cf80f960..dbed8299 100644
+index 66be69ce..29f66281 100644
 --- a/expat/lib/expat_external.h
 +++ b/expat/lib/expat_external.h
 @@ -128,9 +128,14 @@
@@ -28,5 +28,5 @@ index cf80f960..dbed8299 100644
  #    define XML_ATTR_DEPRECATED(message) __declspec(deprecated(message))
  #  else
 -- 
-2.47.3
+2.56.1
 

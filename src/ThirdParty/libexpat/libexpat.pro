@@ -10,7 +10,7 @@ TARGET = tp_libexpat
 CONFIG -= warn_on
 CONFIG += exceptions_off rtti_off warn_off
 
-THIRDPARTY_LIBEXPAT_PATH = $${PWD}/expat-2.8.5
+THIRDPARTY_LIBEXPAT_PATH = $${PWD}/expat-2.11.0
 THIRDPARTY_LIBEXPAT_CONFIG_PATH = $${PWD}/config
 
 include(../../Features.pri)
@@ -37,7 +37,7 @@ DEFINES += XML_POOR_ENTROPY XML_STATIC
 
 # find ./lib -name '*.c' | grep -v '/random_' | LANG=C sort | sed 's|^\.|    $${THIRDPARTY_LIBEXPAT_PATH}| ; s|$| \\|'
 SOURCES += \
-\ #    $${THIRDPARTY_LIBEXPAT_PATH}/lib/xcsinc.c \
+    $${THIRDPARTY_LIBEXPAT_PATH}/lib/xcs.c \
     $${THIRDPARTY_LIBEXPAT_PATH}/lib/xmlparse.c \
     $${THIRDPARTY_LIBEXPAT_PATH}/lib/xmlrole.c \
     $${THIRDPARTY_LIBEXPAT_PATH}/lib/xmltok.c \
@@ -48,6 +48,7 @@ SOURCES += \
 HEADERS += \
     $${THIRDPARTY_LIBEXPAT_PATH}/lib/ascii.h \
     $${THIRDPARTY_LIBEXPAT_PATH}/lib/asciitab.h \
+    $${THIRDPARTY_LIBEXPAT_PATH}/lib/entities.h \
     $${THIRDPARTY_LIBEXPAT_PATH}/lib/expat.h \
     $${THIRDPARTY_LIBEXPAT_PATH}/lib/expat_external.h \
     $${THIRDPARTY_LIBEXPAT_PATH}/lib/fallthrough.h \
@@ -66,6 +67,7 @@ HEADERS += \
     $${THIRDPARTY_LIBEXPAT_PATH}/lib/siphash.h \
     $${THIRDPARTY_LIBEXPAT_PATH}/lib/utf8tab.h \
     $${THIRDPARTY_LIBEXPAT_PATH}/lib/winconfig.h \
+    $${THIRDPARTY_LIBEXPAT_PATH}/lib/xcs.h \
     $${THIRDPARTY_LIBEXPAT_PATH}/lib/xmlrole.h \
     $${THIRDPARTY_LIBEXPAT_PATH}/lib/xmltok.h \
     $${THIRDPARTY_LIBEXPAT_PATH}/lib/xmltok_impl.h \
