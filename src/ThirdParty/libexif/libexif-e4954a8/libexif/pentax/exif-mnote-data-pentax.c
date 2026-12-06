@@ -29,8 +29,7 @@
 
 #include <libexif/exif-byte-order.h>
 #include <libexif/exif-utils.h>
-
-#define CHECKOVERFLOW(offset,datasize,structsize) (( (offset) >= (datasize)) || ((structsize) > (datasize)) || ((offset) > (datasize) - (structsize) ))
+#include <libexif/exif-system.h>
 
 static void
 exif_mnote_data_pentax_clear (ExifMnoteDataPentax *n)
@@ -101,6 +100,7 @@ exif_mnote_data_pentax_save (ExifMnoteData *ne,
 		*buf = exif_mem_alloc (ne->mem, *buf_size);
 		if (!*buf) {
 			EXIF_LOG_NO_MEMORY(ne->log, "ExifMnoteDataPentax", *buf_size);
+			*buf_size = 0;
 			return;
 		}
 		/* Write the magic header */
@@ -114,6 +114,7 @@ exif_mnote_data_pentax_save (ExifMnoteData *ne,
 		*buf = exif_mem_alloc (ne->mem, *buf_size);
 		if (!*buf) {
 			EXIF_LOG_NO_MEMORY(ne->log, "ExifMnoteDataPentax", *buf_size);
+			*buf_size = 0;
 			return;
 		}
 
@@ -130,6 +131,7 @@ exif_mnote_data_pentax_save (ExifMnoteData *ne,
 		*buf = exif_mem_alloc (ne->mem, *buf_size);
 		if (!*buf) {
 			EXIF_LOG_NO_MEMORY(ne->log, "ExifMnoteDataPentax", *buf_size);
+			*buf_size = 0;
 			return;
 		}
 
@@ -146,12 +148,14 @@ exif_mnote_data_pentax_save (ExifMnoteData *ne,
 		*buf = exif_mem_alloc (ne->mem, *buf_size);
 		if (!*buf) {
 			EXIF_LOG_NO_MEMORY(ne->log, "ExifMnoteDataPentax", *buf_size);
+			*buf_size = 0;
 			return;
 		}
 		break;
 
 	default:
 		/* internal error */
+		*buf_size = 0;
 		return;
 	}
 
@@ -219,7 +223,7 @@ exif_mnote_data_pentax_load (ExifMnoteData *en,
 		const unsigned char *buf, unsigned int buf_size)
 {
 	ExifMnoteDataPentax *n = (ExifMnoteDataPentax *) en;
-	size_t i, tcount, o, datao, base = 0;
+	size_t i, tcount, o, datao, base = 0, copied_size = 0;
 	ExifShort c;
 
 	if (!n) return;
@@ -230,7 +234,7 @@ exif_mnote_data_pentax_load (ExifMnoteData *en,
 		return;
 	}
 	datao = 6 + n->offset;
-	if (CHECKOVERFLOW(datao, buf_size, 8)) {
+	if (exif_check_overflow (datao, buf_size, 8)) {
 		exif_log (en->log, EXIF_LOG_CODE_CORRUPT_DATA,
 			  "ExifMnoteDataPentax", "Short MakerNote");
 		return;
@@ -293,7 +297,7 @@ exif_mnote_data_pentax_load (ExifMnoteData *en,
 		size_t s;
 
 		memset(&n->entries[tcount], 0, sizeof(MnotePentaxEntry));
-		if (CHECKOVERFLOW(o,buf_size,12)) {
+		if (exif_check_overflow (o,buf_size,12)) {
 			exif_log (en->log, EXIF_LOG_CODE_CORRUPT_DATA,
 				  "ExifMnoteDataPentax", "Short MakerNote");
 			break;
@@ -310,9 +314,8 @@ exif_mnote_data_pentax_load (ExifMnoteData *en,
 
 		/* Check if we overflow the multiplication. Use buf_size as the max size for integer overflow detection,
 		 * we will check the buffer sizes closer later. */
-		if (	exif_format_get_size (n->entries[tcount].format) &&
-			buf_size / exif_format_get_size (n->entries[tcount].format) < n->entries[tcount].components
-		) {
+		if (exif_check_mul_overflow (exif_format_get_size (n->entries[tcount].format),
+				n->entries[tcount].components, buf_size, &s)) {
 			exif_log (en->log, EXIF_LOG_CODE_CORRUPT_DATA,
 				  "ExifMnoteDataPentax", "Tag size overflow detected (%u * %lu)", exif_format_get_size (n->entries[tcount].format), n->entries[tcount].components);
 			break;
@@ -321,8 +324,6 @@ exif_mnote_data_pentax_load (ExifMnoteData *en,
 		 * Size? If bigger than 4 bytes, the actual data is not
 		 * in the entry but somewhere else (offset).
 		 */
-		s = exif_format_get_size (n->entries[tcount].format) *
-                                      n->entries[tcount].components;
 		n->entries[tcount].size = s;
 		if (s) {
 			size_t dataofs = o + 8;
@@ -330,11 +331,17 @@ exif_mnote_data_pentax_load (ExifMnoteData *en,
 				/* The data in this case is merely a pointer */
 			   	dataofs = exif_get_long (buf + dataofs, n->order) + 6;
 
-			if (CHECKOVERFLOW(dataofs, buf_size, s)) {
+			if (exif_check_overflow (dataofs, buf_size, s)) {
 				exif_log (en->log, EXIF_LOG_CODE_DEBUG,
 						  "ExifMnoteDataPentax", "Tag data past end "
 					  "of buffer (%u > %u)", (unsigned)(dataofs + s), buf_size);
 				continue;
+			}
+			if (s > buf_size - copied_size) {
+				exif_log (en->log, EXIF_LOG_CODE_CORRUPT_DATA,
+						  "ExifMnoteDataPentax",
+						  "MakerNote data exceeds input size");
+				break;
 			}
 
 			n->entries[tcount].data = exif_mem_alloc (en->mem, s);
@@ -343,6 +350,7 @@ exif_mnote_data_pentax_load (ExifMnoteData *en,
 				continue;
 			}
 			memcpy (n->entries[tcount].data, buf + dataofs, s);
+			copied_size += s;
 		}
 
 		/* Tag was successfully parsed */

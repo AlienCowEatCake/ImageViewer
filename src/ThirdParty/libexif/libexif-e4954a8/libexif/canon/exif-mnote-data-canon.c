@@ -31,8 +31,7 @@
 #include <libexif/exif-byte-order.h>
 #include <libexif/exif-utils.h>
 #include <libexif/exif-data.h>
-
-#define CHECKOVERFLOW(offset,datasize,structsize) (( (offset) >= (datasize)) || ((structsize) > (datasize)) || ((offset) > (datasize) - (structsize) ))
+#include <libexif/exif-system.h>
 
 /* Total size limit to prevent abuse by DoS */
 #define FAILSAFE_SIZE_MAX 1000000L
@@ -141,6 +140,7 @@ exif_mnote_data_canon_save (ExifMnoteData *ne,
 	*buf = exif_mem_alloc (ne->mem, sizeof (char) * *buf_size);
 	if (!*buf) {
 		EXIF_LOG_NO_MEMORY(ne->log, "ExifMnoteCanon", *buf_size);
+		*buf_size = 0;
 		return;
 	}
 
@@ -210,7 +210,7 @@ exif_mnote_data_canon_load (ExifMnoteData *ne,
 {
 	ExifMnoteDataCanon *n = (ExifMnoteDataCanon *) ne;
 	ExifShort c;
-	size_t i, tcount, o, datao;
+	size_t i, tcount, o, datao, copied_size = 0;
 	long failsafe_size = 0;
 
 	if (!n) return;
@@ -220,7 +220,7 @@ exif_mnote_data_canon_load (ExifMnoteData *ne,
 			  "ExifMnoteCanon", "Short MakerNote");
 		return;
 	}
-	if (CHECKOVERFLOW(n->offset, buf_size, 8)) {
+	if (exif_check_overflow (n->offset, buf_size, 8)) {
 		exif_log (ne->log, EXIF_LOG_CODE_CORRUPT_DATA,
 			  "ExifMnoteCanon", "Short MakerNote");
 		return;
@@ -254,7 +254,7 @@ exif_mnote_data_canon_load (ExifMnoteData *ne,
 		size_t s;
 
 		memset(&n->entries[tcount], 0, sizeof(MnoteCanonEntry));
-		if (CHECKOVERFLOW(o,buf_size,12)) {
+		if (exif_check_overflow (o,buf_size,12)) {
 			exif_log (ne->log, EXIF_LOG_CODE_CORRUPT_DATA,
 				"ExifMnoteCanon", "Short MakerNote");
 			break;
@@ -271,9 +271,8 @@ exif_mnote_data_canon_load (ExifMnoteData *ne,
 
 		/* Check if we overflow the multiplication. Use buf_size as the max size for integer overflow detection,
 		 * we will check the buffer sizes closer later. */
-		if (	exif_format_get_size (n->entries[tcount].format) &&
-			buf_size / exif_format_get_size (n->entries[tcount].format) < n->entries[tcount].components
-		) {
+		if (exif_check_mul_overflow (exif_format_get_size (n->entries[tcount].format),
+				n->entries[tcount].components, buf_size, &s)) {
 			exif_log (ne->log, EXIF_LOG_CODE_CORRUPT_DATA,
 				  "ExifMnoteCanon", "Tag size overflow detected (%u * %lu)", exif_format_get_size (n->entries[tcount].format), n->entries[tcount].components);
 			continue;
@@ -283,8 +282,6 @@ exif_mnote_data_canon_load (ExifMnoteData *ne,
 		 * Size? If bigger than 4 bytes, the actual data is not
 		 * in the entry but somewhere else (offset).
 		 */
-		s = exif_format_get_size (n->entries[tcount].format) * 
-								  n->entries[tcount].components;
 		n->entries[tcount].size = s;
 		if (!s) {
 			exif_log (ne->log, EXIF_LOG_CODE_CORRUPT_DATA,
@@ -296,12 +293,18 @@ exif_mnote_data_canon_load (ExifMnoteData *ne,
 			size_t dataofs = o + 8;
 			if (s > 4) dataofs = exif_get_long (buf + dataofs, n->order) + 6;
 
-			if (CHECKOVERFLOW(dataofs, buf_size, s)) {
+			if (exif_check_overflow (dataofs, buf_size, s)) {
 				exif_log (ne->log, EXIF_LOG_CODE_DEBUG,
 					"ExifMnoteCanon",
 					"Tag data past end of buffer (%u > %u)",
 					(unsigned)(dataofs + s), buf_size);
 				continue;
+			}
+			if (s > buf_size - copied_size) {
+				exif_log (ne->log, EXIF_LOG_CODE_CORRUPT_DATA,
+					"ExifMnoteCanon",
+					"MakerNote data exceeds input size");
+				break;
 			}
 
 			n->entries[tcount].data = exif_mem_alloc (ne->mem, s);
@@ -310,6 +313,7 @@ exif_mnote_data_canon_load (ExifMnoteData *ne,
 				continue;
 			}
 			memcpy (n->entries[tcount].data, buf + dataofs, s);
+			copied_size += s;
 		}
 
 		/* Track the size of decoded tag data. A malicious file could

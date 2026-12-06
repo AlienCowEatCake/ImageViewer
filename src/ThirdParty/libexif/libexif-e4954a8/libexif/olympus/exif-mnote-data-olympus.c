@@ -29,6 +29,7 @@
 
 #include <libexif/exif-utils.h>
 #include <libexif/exif-data.h>
+#include <libexif/exif-system.h>
 
 /* Uncomment this to fix a problem with Sanyo MakerNotes. It's probably best
  * not to in most cases because it seems to only affect the thumbnail tag
@@ -36,8 +37,6 @@
  * problems with other software that expects the broken form.
  */
 /*#define EXIF_OVERCOME_SANYO_OFFSET_BUG */
-
-#define CHECKOVERFLOW(offset,datasize,structsize) (( (offset) >= (datasize)) || ((structsize) > (datasize)) || ((offset) > (datasize) - (structsize) ))
 
 static enum OlympusVersion
 exif_mnote_data_olympus_identify_variant (const unsigned char *buf,
@@ -120,6 +119,7 @@ exif_mnote_data_olympus_save (ExifMnoteData *ne,
 		*buf = exif_mem_alloc (ne->mem, *buf_size);
 		if (!*buf) {
 			EXIF_LOG_NO_MEMORY(ne->log, "ExifMnoteDataOlympus", *buf_size);
+			*buf_size = 0;
 			return;
 		}
 
@@ -135,6 +135,7 @@ exif_mnote_data_olympus_save (ExifMnoteData *ne,
 		*buf = exif_mem_alloc (ne->mem, *buf_size);
 		if (!*buf) {
 			EXIF_LOG_NO_MEMORY(ne->log, "ExifMnoteDataOlympus", *buf_size);
+			*buf_size = 0;
 			return;
 		}
 
@@ -165,6 +166,7 @@ exif_mnote_data_olympus_save (ExifMnoteData *ne,
 		*buf = exif_mem_alloc (ne->mem, *buf_size);
 		if (!*buf) {
 			EXIF_LOG_NO_MEMORY(ne->log, "ExifMnoteDataOlympus", *buf_size);
+			*buf_size = 0;
 			return;
 		}
 
@@ -187,6 +189,7 @@ exif_mnote_data_olympus_save (ExifMnoteData *ne,
 		break;
 
 	default:
+		*buf_size = 0;
 		return;
 	}
 
@@ -242,7 +245,7 @@ exif_mnote_data_olympus_load (ExifMnoteData *en,
 {
 	ExifMnoteDataOlympus *n = (ExifMnoteDataOlympus *) en;
 	ExifShort c;
-	size_t i, tcount, o, o2, datao = 6, base = 0;
+	size_t i, tcount, o, o2, datao = 6, base = 0, copied_size = 0;
 
 	if (!n) return;
 
@@ -252,7 +255,7 @@ exif_mnote_data_olympus_load (ExifMnoteData *en,
 		return;
 	}
 	o2 = 6 + n->offset; /* Start of interesting data */
-	if (CHECKOVERFLOW(o2,buf_size,10)) {
+	if (exif_check_overflow (o2,buf_size,10)) {
 		exif_log (en->log, EXIF_LOG_CODE_CORRUPT_DATA,
 			  "ExifMnoteDataOlympus", "Short MakerNote");
 		return;
@@ -307,7 +310,7 @@ exif_mnote_data_olympus_load (ExifMnoteData *en,
 		/* Olympus S760, S770 */
 		datao = o2;
 		o2 += 8;
-		if (CHECKOVERFLOW(o2,buf_size,4)) return;
+		if (exif_check_overflow (o2,buf_size,4)) return;
 		exif_log (en->log, EXIF_LOG_CODE_DEBUG, "ExifMnoteDataOlympus",
 			"Parsing Olympus maker note v2 (0x%02x, %02x, %02x, %02x)...",
 			buf[o2 + 0], buf[o2 + 1], buf[o2 + 2], buf[o2 + 3]);
@@ -348,7 +351,7 @@ exif_mnote_data_olympus_load (ExifMnoteData *en,
 
 	case nikonV2:
 		o2 += 6;
-		if (CHECKOVERFLOW(o2,buf_size,12)) return;
+		if (exif_check_overflow (o2,buf_size,12)) return;
 		exif_log (en->log, EXIF_LOG_CODE_DEBUG, "ExifMnoteDataOlympus",
 			"Parsing Nikon maker note v2 (0x%02x, %02x, %02x, "
 			"%02x, %02x, %02x, %02x, %02x)...",
@@ -386,7 +389,7 @@ exif_mnote_data_olympus_load (ExifMnoteData *en,
 		o2 += 2;
 
 		/* Go to where the number of entries is. */
-		if (CHECKOVERFLOW(o2,buf_size,exif_get_long (buf + o2, n->order))) return;
+		if (exif_check_overflow (o2,buf_size,exif_get_long (buf + o2, n->order))) return;
 		o2 = datao + exif_get_long (buf + o2, n->order);
 		break;
 
@@ -407,7 +410,7 @@ exif_mnote_data_olympus_load (ExifMnoteData *en,
 	}
 
 	/* Sanity check the offset */
-	if (CHECKOVERFLOW(o2,buf_size,2)) {
+	if (exif_check_overflow (o2,buf_size,2)) {
 		exif_log (en->log, EXIF_LOG_CODE_CORRUPT_DATA,
 			  "ExifMnoteOlympus", "Short MakerNote");
 		return;
@@ -439,7 +442,7 @@ exif_mnote_data_olympus_load (ExifMnoteData *en,
 	for (i = c, o = o2; i; --i, o += 12) {
 		size_t s;
 		memset(&n->entries[tcount], 0, sizeof(MnoteOlympusEntry));
-		if (CHECKOVERFLOW(o, buf_size, 12)) {
+		if (exif_check_overflow (o, buf_size, 12)) {
 			exif_log (en->log, EXIF_LOG_CODE_CORRUPT_DATA,
 				  "ExifMnoteOlympus", "Short MakerNote");
 			break;
@@ -462,9 +465,8 @@ exif_mnote_data_olympus_load (ExifMnoteData *en,
 
 	    /* Check if we overflow the multiplication. Use buf_size as the max size for integer overflow detection,
 	     * we will check the buffer sizes closer later. */
-	    if (exif_format_get_size (n->entries[tcount].format) &&
-		buf_size / exif_format_get_size (n->entries[tcount].format) < n->entries[tcount].components
-	    ) {
+	    if (exif_check_mul_overflow (exif_format_get_size (n->entries[tcount].format),
+			n->entries[tcount].components, buf_size, &s)) {
 		exif_log (en->log, EXIF_LOG_CODE_CORRUPT_DATA, "ExifMnoteOlympus", "Tag size overflow detected (%u * %lu)", exif_format_get_size (n->entries[tcount].format), n->entries[tcount].components);
 		continue;
 	    }
@@ -472,8 +474,6 @@ exif_mnote_data_olympus_load (ExifMnoteData *en,
 	     * Size? If bigger than 4 bytes, the actual data is not
 	     * in the entry but somewhere else (offset).
 	     */
-	    s = exif_format_get_size (n->entries[tcount].format) *
-		   			 n->entries[tcount].components;
 		n->entries[tcount].size = s;
 		if (s) {
 			size_t dataofs = o + 8;
@@ -495,12 +495,18 @@ exif_mnote_data_olympus_load (ExifMnoteData *en,
 			    }
 #endif
 			}
-			if (CHECKOVERFLOW(dataofs, buf_size, s)) {
+			if (exif_check_overflow (dataofs, buf_size, s)) {
 				exif_log (en->log, EXIF_LOG_CODE_DEBUG,
 					  "ExifMnoteOlympus",
 					  "Tag data past end of buffer (%u > %u)",
 					  (unsigned)(dataofs + s), buf_size);
 				continue;
+			}
+			if (s > buf_size - copied_size) {
+				exif_log (en->log, EXIF_LOG_CODE_CORRUPT_DATA,
+						  "ExifMnoteOlympus",
+						  "MakerNote data exceeds input size");
+				break;
 			}
 
 			n->entries[tcount].data = exif_mem_alloc (en->mem, s);
@@ -509,6 +515,7 @@ exif_mnote_data_olympus_load (ExifMnoteData *en,
 				continue;
 			}
 			memcpy (n->entries[tcount].data, buf + dataofs, s);
+			copied_size += s;
 		}
 
 		/* Tag was successfully parsed */
