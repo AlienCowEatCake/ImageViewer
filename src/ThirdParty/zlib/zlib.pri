@@ -9,7 +9,7 @@ include($${PWD}/../../Features.pri)
 
     !system_zlib {
 
-        THIRDPARTY_ZLIB_PATH = $${PWD}/zlib-1.3.2
+        THIRDPARTY_ZLIB_PATH = $${PWD}/zlib-1.4
 
         INCLUDEPATH += $${THIRDPARTY_ZLIB_PATH}
         DEPENDPATH += $${THIRDPARTY_ZLIB_PATH}
@@ -45,7 +45,7 @@ include($${PWD}/../../Features.pri)
     } else {
 
         disable_pkgconfig {
-            *msvc*: LIBS += zdll.lib
+            *msvc*: LIBS += libz.lib
             else: LIBS += -lz
         } else {
             packagesExist(zlib) {
