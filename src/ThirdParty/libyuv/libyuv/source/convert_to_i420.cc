@@ -16,167 +16,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "libyuv/cpu_id.h"
 #include "libyuv/planar_functions.h"
-#include "libyuv/row.h"
 #include "libyuv/video_common.h"
 
 #ifdef __cplusplus
 namespace libyuv {
 extern "C" {
 #endif
-
-static void HalfRow_C(const uint8_t* src_uv,
-                      ptrdiff_t src_uv_stride,
-                      uint8_t* dst_uv,
-                      int width) {
-  int x;
-  for (x = 0; x < width; ++x) {
-    dst_uv[x] = (src_uv[x] + src_uv[src_uv_stride + x] + 1) >> 1;
-  }
-}
-
-static int NV16ToI420(const uint8_t* src_y,
-                      int src_stride_y,
-                      const uint8_t* src_uv,
-                      int src_stride_uv,
-                      uint8_t* dst_y,
-                      int dst_stride_y,
-                      uint8_t* dst_u,
-                      int dst_stride_u,
-                      uint8_t* dst_v,
-                      int dst_stride_v,
-                      int width,
-                      int height) {
-  int y;
-  int halfwidth = (width + 1) >> 1;
-  int halfheight = (height + 1) >> 1;
-  void (*SplitUVRow)(const uint8_t* src_uv, uint8_t* dst_u, uint8_t* dst_v,
-                     int width) = SplitUVRow_C;
-  if ((!src_y && dst_y) || !src_uv || !dst_u || !dst_v || width <= 0 ||
-      height == 0 || height == INT_MIN) {
-    return -1;
-  }
-  if (height < 0) {
-    height = -height;
-    halfheight = (height + 1) >> 1;
-    src_y = src_y + (ptrdiff_t)(height - 1) * src_stride_y;
-    src_uv = src_uv + (ptrdiff_t)(height - 1) * src_stride_uv;
-    src_stride_y = -src_stride_y;
-    src_stride_uv = -src_stride_uv;
-  }
-  if (dst_y) {
-    CopyPlane(src_y, src_stride_y, dst_y, dst_stride_y, width, height);
-  }
-#if defined(HAS_SPLITUVROW_SSE2)
-  if (TestCpuFlag(kCpuHasSSE2)) {
-    SplitUVRow = SplitUVRow_Any_SSE2;
-    if (IS_ALIGNED(halfwidth, 16)) {
-      SplitUVRow = SplitUVRow_SSE2;
-    }
-  }
-#endif
-#if defined(HAS_SPLITUVROW_AVX2)
-  if (TestCpuFlag(kCpuHasAVX2)) {
-    SplitUVRow = SplitUVRow_Any_AVX2;
-    if (IS_ALIGNED(halfwidth, 32)) {
-      SplitUVRow = SplitUVRow_AVX2;
-    }
-  }
-#endif
-#if defined(HAS_SPLITUVROW_NEON)
-  if (TestCpuFlag(kCpuHasNEON)) {
-    SplitUVRow = SplitUVRow_Any_NEON;
-    if (IS_ALIGNED(halfwidth, 16)) {
-      SplitUVRow = SplitUVRow_NEON;
-    }
-  }
-#endif
-
-  align_buffer_64(row_uv, halfwidth * 2);
-  if (!row_uv) {
-    return 1;
-  }
-  for (y = 0; y < halfheight; ++y) {
-    if (y * 2 + 1 < height) {
-      HalfRow_C(src_uv, src_stride_uv, row_uv, halfwidth * 2);
-    } else {
-      memcpy(row_uv, src_uv, (size_t)halfwidth * 2);
-    }
-    SplitUVRow(row_uv, dst_u, dst_v, halfwidth);
-    src_uv += (ptrdiff_t)src_stride_uv * 2;
-    dst_u += dst_stride_u;
-    dst_v += dst_stride_v;
-  }
-  free_aligned_buffer_64(row_uv);
-  return 0;
-}
-
-static int NV24ToI420(const uint8_t* src_y,
-                      int src_stride_y,
-                      const uint8_t* src_uv,
-                      int src_stride_uv,
-                      uint8_t* dst_y,
-                      int dst_stride_y,
-                      uint8_t* dst_u,
-                      int dst_stride_u,
-                      uint8_t* dst_v,
-                      int dst_stride_v,
-                      int width,
-                      int height) {
-  int x, y;
-  int halfwidth = (width + 1) >> 1;
-  int halfheight = (height + 1) >> 1;
-  if ((!src_y && dst_y) || !src_uv || !dst_u || !dst_v || width <= 0 ||
-      height == 0 || height == INT_MIN) {
-    return -1;
-  }
-  if (height < 0) {
-    height = -height;
-    halfheight = (height + 1) >> 1;
-    src_y = src_y + (ptrdiff_t)(height - 1) * src_stride_y;
-    src_uv = src_uv + (ptrdiff_t)(height - 1) * src_stride_uv;
-    src_stride_y = -src_stride_y;
-    src_stride_uv = -src_stride_uv;
-  }
-  if (dst_y) {
-    CopyPlane(src_y, src_stride_y, dst_y, dst_stride_y, width, height);
-  }
-
-  align_buffer_64(row_uv, width * 2);
-  if (!row_uv) {
-    return 1;
-  }
-  for (y = 0; y < halfheight; ++y) {
-    if (y * 2 + 1 < height) {
-      HalfRow_C(src_uv, src_stride_uv, row_uv, width * 2);
-    } else {
-      memcpy(row_uv, src_uv, (size_t)width * 2);
-    }
-    for (x = 0; x < halfwidth - 1; ++x) {
-      dst_u[x] = (row_uv[x * 4 + 0] + row_uv[x * 4 + 2] + 1) >> 1;
-      dst_v[x] = (row_uv[x * 4 + 1] + row_uv[x * 4 + 3] + 1) >> 1;
-    }
-    if (width & 1) {
-      dst_u[halfwidth - 1] = row_uv[(halfwidth - 1) * 4 + 0];
-      dst_v[halfwidth - 1] = row_uv[(halfwidth - 1) * 4 + 1];
-    } else {
-      dst_u[halfwidth - 1] =
-          (row_uv[(halfwidth - 1) * 4 + 0] + row_uv[(halfwidth - 1) * 4 + 2] +
-           1) >>
-          1;
-      dst_v[halfwidth - 1] =
-          (row_uv[(halfwidth - 1) * 4 + 1] + row_uv[(halfwidth - 1) * 4 + 3] +
-           1) >>
-          1;
-    }
-    src_uv += (ptrdiff_t)src_stride_uv * 2;
-    dst_u += dst_stride_u;
-    dst_v += dst_stride_v;
-  }
-  free_aligned_buffer_64(row_uv);
-  return 0;
-}
 
 // Convert camera sample to I420 with cropping, rotation and vertical flip.
 // src_width is used for source stride computation
@@ -219,10 +65,9 @@ int ConvertToI420(const uint8_t* sample,
   const uint8_t* src;
   const uint8_t* src_uv;
   int r = 0;
-  int need_buf =
-      (rotation && format != FOURCC_I420 && format != FOURCC_NV12 &&
-       format != FOURCC_NV21 && format != FOURCC_YV12) ||
-      dst_y == sample;
+  int need_buf = (rotation && format != FOURCC_I420 && format != FOURCC_NV12 &&
+                  format != FOURCC_NV21 && format != FOURCC_YV12) ||
+                 dst_y == sample;
   uint8_t* tmp_y = dst_y;
   uint8_t* tmp_u = dst_u;
   uint8_t* tmp_v = dst_v;
@@ -260,26 +105,18 @@ int ConvertToI420(const uint8_t* sample,
 
   switch (format) {
     // Single plane formats
-    case FOURCC_YUY2: {  // TODO(fbarchard): Find better odd crop fix.
-      uint8_t* u = (crop_x & 1) ? dst_v : dst_u;
-      uint8_t* v = (crop_x & 1) ? dst_u : dst_v;
-      int stride_u = (crop_x & 1) ? dst_stride_v : dst_stride_u;
-      int stride_v = (crop_x & 1) ? dst_stride_u : dst_stride_v;
-      src = sample + ((ptrdiff_t)aligned_src_width * crop_y + crop_x) * 2;
-      r = YUY2ToI420(src, aligned_src_width * 2, dst_y, dst_stride_y, u,
-                     stride_u, v, stride_v, crop_width, inv_crop_height);
+    case FOURCC_YUY2:
+      src = sample + ((ptrdiff_t)aligned_src_width * crop_y + (crop_x & ~1)) * 2;
+      r = YUY2ToI420(src, aligned_src_width * 2, dst_y, dst_stride_y, dst_u,
+                     dst_stride_u, dst_v, dst_stride_v, crop_width,
+                     inv_crop_height);
       break;
-    }
-    case FOURCC_UYVY: {
-      uint8_t* u = (crop_x & 1) ? dst_v : dst_u;
-      uint8_t* v = (crop_x & 1) ? dst_u : dst_v;
-      int stride_u = (crop_x & 1) ? dst_stride_v : dst_stride_u;
-      int stride_v = (crop_x & 1) ? dst_stride_u : dst_stride_v;
-      src = sample + ((ptrdiff_t)aligned_src_width * crop_y + crop_x) * 2;
-      r = UYVYToI420(src, aligned_src_width * 2, dst_y, dst_stride_y, u,
-                     stride_u, v, stride_v, crop_width, inv_crop_height);
+    case FOURCC_UYVY:
+      src = sample + ((ptrdiff_t)aligned_src_width * crop_y + (crop_x & ~1)) * 2;
+      r = UYVYToI420(src, aligned_src_width * 2, dst_y, dst_stride_y, dst_u,
+                     dst_stride_u, dst_v, dst_stride_v, crop_width,
+                     inv_crop_height);
       break;
-    }
     case FOURCC_RGBP:
       src = sample + ((ptrdiff_t)src_width * crop_y + crop_x) * 2;
       r = RGB565ToI420(src, src_width * 2, dst_y, dst_stride_y, dst_u,
@@ -334,7 +171,18 @@ int ConvertToI420(const uint8_t* sample,
                      dst_stride_u, dst_v, dst_stride_v, crop_width,
                      inv_crop_height);
       break;
-    // TODO(fbarchard): Add AR30 and AB30
+    case FOURCC_AR30:
+      src = sample + ((ptrdiff_t)src_width * crop_y + crop_x) * 4;
+      r = AR30ToI420(src, src_width * 4, dst_y, dst_stride_y, dst_u,
+                     dst_stride_u, dst_v, dst_stride_v, crop_width,
+                     inv_crop_height);
+      break;
+    case FOURCC_AB30:
+      src = sample + ((ptrdiff_t)src_width * crop_y + crop_x) * 4;
+      r = AB30ToI420(src, src_width * 4, dst_y, dst_stride_y, dst_u,
+                     dst_stride_u, dst_v, dst_stride_v, crop_width,
+                     inv_crop_height);
+      break;
     case FOURCC_I400:
       src = sample + (ptrdiff_t)src_width * crop_y + crop_x;
       r = I400ToI420(src, src_width, dst_y, dst_stride_y, dst_u, dst_stride_u,
@@ -362,22 +210,56 @@ int ConvertToI420(const uint8_t* sample,
       break;
     case FOURCC_NV16:
       src = sample + ((ptrdiff_t)src_width * crop_y + crop_x);
-      src_uv = sample + ((ptrdiff_t)aligned_src_width * abs_src_height) +
-               ((ptrdiff_t)crop_y * aligned_src_width) +
-               ((crop_x / 2) * 2);
+      src_uv = sample + ((ptrdiff_t)src_width * abs_src_height) +
+               ((ptrdiff_t)crop_y * aligned_src_width) + ((crop_x / 2) * 2);
       r = NV16ToI420(src, src_width, src_uv, aligned_src_width, dst_y,
                      dst_stride_y, dst_u, dst_stride_u, dst_v, dst_stride_v,
                      crop_width, inv_crop_height);
       break;
     case FOURCC_NV24:
       src = sample + ((ptrdiff_t)src_width * crop_y + crop_x);
-      src_uv = sample + ((ptrdiff_t)aligned_src_width * abs_src_height) +
-               ((ptrdiff_t)crop_y * aligned_src_width * 2) +
-               (crop_x * 2);
-      r = NV24ToI420(src, src_width, src_uv, aligned_src_width * 2, dst_y,
+      src_uv = sample + ((ptrdiff_t)src_width * abs_src_height) +
+               ((ptrdiff_t)crop_y * src_width * 2) + (crop_x * 2);
+      r = NV24ToI420(src, src_width, src_uv, src_width * 2, dst_y, dst_stride_y,
+                     dst_u, dst_stride_u, dst_v, dst_stride_v, crop_width,
+                     inv_crop_height);
+      break;
+    case FOURCC_P010: {
+      const uint16_t* src16 = (const uint16_t*)sample;
+      const uint16_t* src_y16 =
+          src16 + ((ptrdiff_t)src_width * crop_y + crop_x);
+      const uint16_t* src_uv16 =
+          src16 + ((ptrdiff_t)src_width * abs_src_height) +
+          ((ptrdiff_t)(crop_y / 2) * aligned_src_width) + ((crop_x / 2) * 2);
+      r = P010ToI420(src_y16, src_width, src_uv16, aligned_src_width, dst_y,
                      dst_stride_y, dst_u, dst_stride_u, dst_v, dst_stride_v,
                      crop_width, inv_crop_height);
       break;
+    }
+    case FOURCC_P210: {
+      const uint16_t* src16 = (const uint16_t*)sample;
+      const uint16_t* src_y16 =
+          src16 + ((ptrdiff_t)src_width * crop_y + crop_x);
+      const uint16_t* src_uv16 =
+          src16 + ((ptrdiff_t)src_width * abs_src_height) +
+          ((ptrdiff_t)crop_y * aligned_src_width) + ((crop_x / 2) * 2);
+      r = P210ToI420(src_y16, src_width, src_uv16, aligned_src_width, dst_y,
+                     dst_stride_y, dst_u, dst_stride_u, dst_v, dst_stride_v,
+                     crop_width, inv_crop_height);
+      break;
+    }
+    case FOURCC_P410: {
+      const uint16_t* src16 = (const uint16_t*)sample;
+      const uint16_t* src_y16 =
+          src16 + ((ptrdiff_t)src_width * crop_y + crop_x);
+      const uint16_t* src_uv16 =
+          src16 + ((ptrdiff_t)src_width * abs_src_height) +
+          ((ptrdiff_t)crop_y * src_width * 2) + crop_x * 2;
+      r = P410ToI420(src_y16, src_width, src_uv16, src_width * 2, dst_y,
+                     dst_stride_y, dst_u, dst_stride_u, dst_v, dst_stride_v,
+                     crop_width, inv_crop_height);
+      break;
+    }
     // Triplanar formats
     case FOURCC_I420:
     case FOURCC_YV12: {

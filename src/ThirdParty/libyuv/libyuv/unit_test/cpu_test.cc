@@ -163,6 +163,26 @@ TEST_F(LibYUVBaseTest, TestCpuHas) {
   }
 #endif  // defined(__loongarch__)
 
+#if defined(__wasm__)
+  int has_wasm = TestCpuFlag(kCpuHasWASM);
+  if (has_wasm) {
+    int has_wasm_simd = TestCpuFlag(kCpuHasWASMSIMD);
+    int has_relaxed_simd = TestCpuFlag(kCpuHasRELAXEDSIMD);
+    printf("Has WASM 0x%x\n", has_wasm);
+    printf("Has WASM SIMD 0x%x\n", has_wasm_simd);
+    printf("Has RELAXED SIMD 0x%x\n", has_relaxed_simd);
+  }
+#endif  // defined(__wasm__)
+
+#if defined(__hexagon__)
+  int has_hexagon = TestCpuFlag(kCpuHasHexagon);
+  if (has_hexagon) {
+    int has_hvx = TestCpuFlag(kCpuHasHVX);
+    printf("Has Hexagon 0x%x\n", has_hexagon);
+    printf("Has HVX 0x%x\n", has_hvx);
+  }
+#endif  // defined(__hexagon__)
+
 #if defined(__i386__) || defined(__x86_64__) || defined(_M_IX86) || \
     defined(_M_X64)
   int has_x86 = TestCpuFlag(kCpuHasX86);
@@ -189,6 +209,7 @@ TEST_F(LibYUVBaseTest, TestCpuHas) {
     int has_avxvnniint8 = TestCpuFlag(kCpuHasAVXVNNIINT8);
     int has_amxint8 = TestCpuFlag(kCpuHasAMXINT8);
     int has_avx512bmm = TestCpuFlag(kCpuHasAVX512BMM);
+    int has_acev1 = TestCpuFlag(kCpuHasACEV1);
     printf("Has X86 0x%x\n", has_x86);
     printf("Has SSE2 0x%x\n", has_sse2);
     printf("Has SSSE3 0x%x\n", has_ssse3);
@@ -212,6 +233,7 @@ TEST_F(LibYUVBaseTest, TestCpuHas) {
     printf("Has AVXVNNIINT8 0x%x\n", has_avxvnniint8);
     printf("Has AMXINT8 0x%x\n", has_amxint8);
     printf("Has AVX512BMM 0x%x\n", has_avx512bmm);
+    printf("Has ACEV1 0x%x\n", has_acev1);
   }
 #endif  // defined(__i386__) || defined(__x86_64__) || defined(_M_IX86) ||
         // defined(_M_X64)
@@ -287,6 +309,36 @@ TEST_F(LibYUVBaseTest, TestCompilerMacros) {
 #endif
 #ifdef __loongarch__
   printf("__loongarch__ %d\n", __loongarch__);
+#endif
+#ifdef __loongarch_lp64
+  printf("__loongarch_lp64 %d\n", __loongarch_lp64);
+#endif
+#ifdef __loongarch_sx
+  printf("__loongarch_sx %d\n", __loongarch_sx);
+#endif
+#ifdef __loongarch_asx
+  printf("__loongarch_asx %d\n", __loongarch_asx);
+#endif
+#ifdef __wasm__
+  printf("__wasm__ %d\n", __wasm__);
+#endif
+#ifdef __wasm_simd128__
+  printf("__wasm_simd128__ %d\n", __wasm_simd128__);
+#endif
+#ifdef __wasm_relaxed_simd__
+  printf("__wasm_relaxed_simd__ %d\n", __wasm_relaxed_simd__);
+#endif
+#ifdef __hexagon__
+  printf("__hexagon__ %d\n", __hexagon__);
+#endif
+#ifdef __HVX__
+  printf("__HVX__ %d\n", __HVX__);
+#endif
+#ifdef __HVX_ARCH__
+  printf("__HVX_ARCH__ %d\n", __HVX_ARCH__);
+#endif
+#ifdef __HVX_LENGTH__
+  printf("__HVX_LENGTH__ %d\n", __HVX_LENGTH__);
 #endif
 #ifdef _WIN32
   printf("_WIN32 %d\n", _WIN32);
@@ -416,6 +468,15 @@ TEST_F(LibYUVBaseTest, MAYBE_TestSetCpuFlags) {
   ASSERT_EQ(cpu_flags, TestCpuFlag(-1));
 
   cpu_flags = kCpuHasX86 | kCpuInitialized;
+  SetCpuFlags(cpu_flags);
+  ASSERT_EQ(cpu_flags, TestCpuFlag(-1));
+
+  cpu_flags = kCpuHasLOONGARCH | kCpuHasLSX | kCpuHasLASX | kCpuInitialized;
+  SetCpuFlags(cpu_flags);
+  ASSERT_EQ(cpu_flags, TestCpuFlag(-1));
+
+  cpu_flags =
+      kCpuHasWASM | kCpuHasWASMSIMD | kCpuHasRELAXEDSIMD | kCpuInitialized;
   SetCpuFlags(cpu_flags);
   ASSERT_EQ(cpu_flags, TestCpuFlag(-1));
 

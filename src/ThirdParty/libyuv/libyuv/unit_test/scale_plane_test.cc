@@ -19,9 +19,20 @@
 #include "../unit_test/unit_test.h"
 #include "libyuv/cpu_id.h"
 #include "libyuv/scale.h"
+#include "libyuv/scale_uv.h"
 
 #ifdef ENABLE_ROW_TESTS
 #include "libyuv/scale_row.h"  // For ScaleRowDown2Box_Odd_C
+#endif
+
+#if defined(__has_feature)
+#if __has_feature(memory_sanitizer)
+#include <sanitizer/msan_interface.h>
+#define MSAN_POISON(ptr, size) __msan_allocated_memory(ptr, size)
+#endif
+#endif
+#ifndef MSAN_POISON
+#define MSAN_POISON(ptr, size)
 #endif
 
 #define STRINGIZE(line) #line
@@ -256,6 +267,13 @@ TEST_F(LibYUVScaleTest, TestScaleRowDown2Box_16) {
     } else {
       ScaleRowDown2Box_16_C(&orig_pixels[0], 2560, &dst_pixels_opt[0], 1280);
     }
+#elif defined(HAS_SCALEROWDOWN2_16_AVX2)
+    int has_avx2 = TestCpuFlag(kCpuHasAVX2);
+    if (has_avx2) {
+      ScaleRowDown2Box_16_AVX2(&orig_pixels[0], 2560, &dst_pixels_opt[0], 1280);
+    } else {
+      ScaleRowDown2Box_16_C(&orig_pixels[0], 2560, &dst_pixels_opt[0], 1280);
+    }
 #else
     ScaleRowDown2Box_16_C(&orig_pixels[0], 2560, &dst_pixels_opt[0], 1280);
 #endif
@@ -339,14 +357,14 @@ static int TestPlaneFilter_16(int src_width,
 #define DX(x, nom, denom) static_cast<int>(((Abs(x) / nom + 1) / 2) * nom * 2)
 #define SX(x, nom, denom) static_cast<int>(((x / nom + 1) / 2) * denom * 2)
 
-#define TEST_FACTOR1(name, filter, nom, denom, max_diff)                       \
-  TEST_F(LibYUVScaleTest, DISABLED_##ScalePlaneDownBy##name##_##filter##_16) { \
-    int diff = TestPlaneFilter_16(                                             \
-        SX(benchmark_width_, nom, denom), SX(benchmark_height_, nom, denom),   \
-        DX(benchmark_width_, nom, denom), DX(benchmark_height_, nom, denom),   \
-        kFilter##filter, benchmark_iterations_, disable_cpu_flags_,            \
-        benchmark_cpu_info_);                                                  \
-    ASSERT_LE(diff, max_diff);                                                 \
+#define TEST_FACTOR1(name, filter, nom, denom, max_diff)                     \
+  TEST_F(LibYUVScaleTest, ScalePlaneDownBy##name##_##filter##_16) {          \
+    int diff = TestPlaneFilter_16(                                           \
+        SX(benchmark_width_, nom, denom), SX(benchmark_height_, nom, denom), \
+        DX(benchmark_width_, nom, denom), DX(benchmark_height_, nom, denom), \
+        kFilter##filter, benchmark_iterations_, disable_cpu_flags_,          \
+        benchmark_cpu_info_);                                                \
+    ASSERT_LE(diff, max_diff);                                               \
   }
 
 // Test a scale factor with all 4 filters.  Expect unfiltered to be exact, but
@@ -514,6 +532,35 @@ TEST_F(LibYUVScaleTest, PlaneTestRotate_Box) {
   free_aligned_buffer_page_end(dest_c_pixels);
   free_aligned_buffer_page_end(dest_opt_pixels);
   free_aligned_buffer_page_end(orig_pixels);
+}
+
+TEST_F(LibYUVScaleTest, ScalePlaneBox_Any) {
+  const int kDstW = 29;
+  const int kDstH = 3;
+  const int kSrcH = 9;
+  for (int src_w : {87, 174, 73, 155}) {
+    const int kSrcSize = src_w * kSrcH;
+    const int kDstSize = kDstW * kDstH;
+    align_buffer_page_end(src_pixels, kSrcSize);
+    align_buffer_page_end(dst_c_pixels, kDstSize);
+    align_buffer_page_end(dst_opt_pixels, kDstSize);
+    MemRandomize(src_pixels, kSrcSize);
+    MSAN_POISON(dst_opt_pixels, kDstSize);
+
+    MaskCpuFlags(disable_cpu_flags_);
+    ScalePlane(src_pixels, src_w, src_w, kSrcH, dst_c_pixels, kDstW, kDstW,
+               kDstH, kFilterBox);
+    MaskCpuFlags(benchmark_cpu_info_);
+    ScalePlane(src_pixels, src_w, src_w, kSrcH, dst_opt_pixels, kDstW, kDstW,
+               kDstH, kFilterBox);
+
+    for (int i = 0; i < kDstSize; ++i) {
+      ASSERT_EQ(dst_c_pixels[i], dst_opt_pixels[i]);
+    }
+    free_aligned_buffer_page_end(dst_opt_pixels);
+    free_aligned_buffer_page_end(dst_c_pixels);
+    free_aligned_buffer_page_end(src_pixels);
+  }
 }
 
 TEST_F(LibYUVScaleTest, PlaneTest1_Box) {
@@ -804,5 +851,69 @@ TEST_F(LibYUVScaleTest, ScalePlane_12_InvalidInputs) {
   EXPECT_EQ(-1, ScalePlane_12(src, 4, 32769, 4, dst, 4, 4, 4, kFilterNone));
   EXPECT_EQ(-1, ScalePlane_12(src, 4, 4, -32769, dst, 4, 4, 4, kFilterNone));
 }
+
+TEST_F(LibYUVScaleTest, ScalePlaneOversizeHeight) {
+  const int kSrcWidth = 4;
+  const int kSrcHeight = 32768;
+  uint8_t* src = new uint8_t[kSrcWidth * kSrcHeight];
+  memset(src, 0, kSrcWidth * kSrcHeight);
+  uint8_t dst[4 * 2] = {};
+
+  for (int dst_w : {4, 2}) {
+    for (int dst_h : {1, 2}) {
+      for (FilterMode f :
+           {kFilterNone, kFilterLinear, kFilterBilinear, kFilterBox}) {
+        EXPECT_EQ(0, ScalePlane(src, kSrcWidth, kSrcWidth, kSrcHeight, dst,
+                                dst_w, dst_w, dst_h, f));
+        EXPECT_EQ(0, ScalePlane(src, kSrcWidth, kSrcWidth, -kSrcHeight, dst,
+                                dst_w, dst_w, dst_h, f));
+      }
+    }
+  }
+  delete[] src;
+}
+
+TEST_F(LibYUVScaleTest, ScalePlaneBoxMaxSrcHeight) {
+  const int kSrcWidth = 4;
+  const int kSrcHeight = 32768;
+  uint8_t* src = new uint8_t[kSrcWidth * kSrcHeight];
+  memset(src, 0, kSrcWidth * kSrcHeight);
+  uint8_t dst[2 * 4] = {};
+
+  EXPECT_EQ(0, ScalePlane(src, kSrcWidth, kSrcWidth, kSrcHeight, dst, 2, 2, 4,
+                          kFilterBox));
+  delete[] src;
+}
+
+#if defined(__LP64__) || defined(_WIN64)
+TEST_F(LibYUVScaleTest, ScaleLargeImageOver2GB) {
+  const int kSrcWidth = 4;
+  const int kSrcHeight = 32768;
+  const int kSrcStride = 131072;  // 32768 * 131072 = 4 GB (> INT_MAX)
+  const size_t kSrcSize = (size_t)kSrcStride * kSrcHeight;
+  uint8_t* src = static_cast<uint8_t*>(calloc(1, kSrcSize));
+  if (!src) {
+    GTEST_SKIP() << "could not allocate " << kSrcSize << " bytes";
+  }
+  uint8_t dst[8 * 4 * 4] = {};
+
+  for (FilterMode f :
+       {kFilterNone, kFilterLinear, kFilterBilinear, kFilterBox}) {
+    EXPECT_EQ(
+        0, ScalePlane(src, kSrcStride, kSrcWidth, kSrcHeight, dst, 4, 4, 2, f));
+    EXPECT_EQ(0, ScalePlane(src, kSrcStride, kSrcWidth, -kSrcHeight, dst, 4, 4,
+                            2, f));
+    EXPECT_EQ(
+        0, ScalePlane(src, kSrcStride, kSrcWidth, kSrcHeight, dst, 8, 8, 2, f));
+    EXPECT_EQ(0, UVScale(src, kSrcStride, kSrcWidth, kSrcHeight, dst, 4 * 2, 4,
+                         2, f));
+    EXPECT_EQ(0, UVScale(src, kSrcStride, kSrcWidth, -kSrcHeight, dst, 4 * 2, 4,
+                         2, f));
+    EXPECT_EQ(0, UVScale(src, kSrcStride, kSrcWidth, kSrcHeight, dst, 8 * 2, 8,
+                         2, f));
+  }
+  free(src);
+}
+#endif
 
 }  // namespace libyuv

@@ -142,7 +142,7 @@ int ARGBToRAW(const uint8_t* src_argb,
               int width,
               int height);
 
-// Convert ARGB To RGB565.
+// Convert ARGB To RGB565. Deprecated.
 LIBYUV_API
 int ARGBToRGB565(const uint8_t* src_argb,
                  int src_stride_argb,
@@ -151,7 +151,7 @@ int ARGBToRGB565(const uint8_t* src_argb,
                  int width,
                  int height);
 
-// Convert ARGB To RGB565 with 4x4 dither matrix (16 bytes).
+// Convert ARGB To RGB565 with 4x4 dither matrix (16 bytes). Deprecated.
 // Values in dither matrix from 0 to 7 recommended.
 // The order of the dither matrix is first byte is upper left.
 // TODO(fbarchard): Consider pointer to 2d array for dither4x4.
@@ -165,7 +165,7 @@ int ARGBToRGB565Dither(const uint8_t* src_argb,
                        int width,
                        int height);
 
-// Convert ARGB To ARGB1555.
+// Convert ARGB To ARGB1555. Deprecated.
 LIBYUV_API
 int ARGBToARGB1555(const uint8_t* src_argb,
                    int src_stride_argb,
@@ -174,7 +174,7 @@ int ARGBToARGB1555(const uint8_t* src_argb,
                    int width,
                    int height);
 
-// Convert ARGB To ARGB4444.
+// Convert ARGB To ARGB4444. Deprecated.
 LIBYUV_API
 int ARGBToARGB4444(const uint8_t* src_argb,
                    int src_stride_argb,
@@ -196,7 +196,8 @@ int ARGBToI444(const uint8_t* src_argb,
                int width,
                int height);
 
-// ARGB to I444 with matrix. See ArgbConstants at the top of this file for usage.
+// ARGB to I444 with matrix. See ArgbConstants at the top of this file for
+// usage.
 LIBYUV_API
 int ARGBToI444Matrix(const uint8_t* src_argb,
                      int src_stride_argb,
@@ -260,7 +261,8 @@ int ABGRToI422(const uint8_t* src_abgr,
                int width,
                int height);
 
-// ARGB to I422 with matrix. See ArgbConstants at the top of this file for usage.
+// ARGB to I422 with matrix. See ArgbConstants at the top of this file for
+// usage.
 LIBYUV_API
 int ARGBToI422Matrix(const uint8_t* src_argb,
                      int src_stride_argb,
@@ -388,15 +390,6 @@ int ARGBToI400(const uint8_t* src_argb,
                int width,
                int height);
 
-// Convert ARGB to G. (Reverse of J400toARGB, which replicates G back to ARGB)
-LIBYUV_API
-int ARGBToG(const uint8_t* src_argb,
-            int src_stride_argb,
-            uint8_t* dst_g,
-            int dst_stride_g,
-            int width,
-            int height);
-
 // Convert ARGB To NV12.
 LIBYUV_API
 int ARGBToNV12(const uint8_t* src_argb,
@@ -408,7 +401,8 @@ int ARGBToNV12(const uint8_t* src_argb,
                int width,
                int height);
 
-// ARGB to NV12 with matrix. See ArgbConstants at the top of this file for usage.
+// ARGB to NV12 with matrix. See ArgbConstants at the top of this file for
+// usage.
 LIBYUV_API
 int ARGBToNV12Matrix(const uint8_t* src_argb,
                      int src_stride_argb,
@@ -431,7 +425,8 @@ int ARGBToNV16(const uint8_t* src_argb,
                int width,
                int height);
 
-// ARGB to NV16 with matrix. See ArgbConstants at the top of this file for usage.
+// ARGB to NV16 with matrix. See ArgbConstants at the top of this file for
+// usage.
 LIBYUV_API
 int ARGBToNV16Matrix(const uint8_t* src_argb,
                      int src_stride_argb,
@@ -454,7 +449,8 @@ int ARGBToNV24(const uint8_t* src_argb,
                int width,
                int height);
 
-// ARGB to NV24 with matrix. See ArgbConstants at the top of this file for usage.
+// ARGB to NV24 with matrix. See ArgbConstants at the top of this file for
+// usage.
 LIBYUV_API
 int ARGBToNV24Matrix(const uint8_t* src_argb,
                      int src_stride_argb,
@@ -466,7 +462,8 @@ int ARGBToNV24Matrix(const uint8_t* src_argb,
                      int width,
                      int height);
 
-// ARGB to NV21 with matrix. See ArgbConstants at the top of this file for usage.
+// ARGB to NV21 with matrix. See ArgbConstants at the top of this file for
+// usage.
 LIBYUV_API
 int ARGBToNV21Matrix(const uint8_t* src_argb,
                      int src_stride_argb,
@@ -488,6 +485,78 @@ int ARGBToNV21(const uint8_t* src_argb,
                int dst_stride_vu,
                int width,
                int height);
+
+// Convert ARGB To P010.
+LIBYUV_API
+int ARGBToP010(const uint8_t* src_argb,
+               int src_stride_argb,
+               uint16_t* dst_y,
+               int dst_stride_y,
+               uint16_t* dst_uv,
+               int dst_stride_uv,
+               int width,
+               int height);
+
+// ARGB to P010 with matrix. See ArgbConstants at the top of this file for
+// usage.
+LIBYUV_API
+int ARGBToP010Matrix(const uint8_t* src_argb,
+                     int src_stride_argb,
+                     uint16_t* dst_y,
+                     int dst_stride_y,
+                     uint16_t* dst_uv,
+                     int dst_stride_uv,
+                     const struct ArgbConstants* argbconstants,
+                     int width,
+                     int height);
+
+// Convert ARGB To P210.
+LIBYUV_API
+int ARGBToP210(const uint8_t* src_argb,
+               int src_stride_argb,
+               uint16_t* dst_y,
+               int dst_stride_y,
+               uint16_t* dst_uv,
+               int dst_stride_uv,
+               int width,
+               int height);
+
+// ARGB to P210 with matrix. See ArgbConstants at the top of this file for
+// usage.
+LIBYUV_API
+int ARGBToP210Matrix(const uint8_t* src_argb,
+                     int src_stride_argb,
+                     uint16_t* dst_y,
+                     int dst_stride_y,
+                     uint16_t* dst_uv,
+                     int dst_stride_uv,
+                     const struct ArgbConstants* argbconstants,
+                     int width,
+                     int height);
+
+// Convert ARGB To P410.
+LIBYUV_API
+int ARGBToP410(const uint8_t* src_argb,
+               int src_stride_argb,
+               uint16_t* dst_y,
+               int dst_stride_y,
+               uint16_t* dst_uv,
+               int dst_stride_uv,
+               int width,
+               int height);
+
+// ARGB to P410 with matrix. See ArgbConstants at the top of this file for
+// usage.
+LIBYUV_API
+int ARGBToP410Matrix(const uint8_t* src_argb,
+                     int src_stride_argb,
+                     uint16_t* dst_y,
+                     int dst_stride_y,
+                     uint16_t* dst_uv,
+                     int dst_stride_uv,
+                     const struct ArgbConstants* argbconstants,
+                     int width,
+                     int height);
 
 // Convert ABGR To NV12.
 LIBYUV_API
@@ -528,18 +597,6 @@ int ARGBToUYVY(const uint8_t* src_argb,
                int dst_stride_uyvy,
                int width,
                int height);
-
-// RAW to NV21 with Matrix
-LIBYUV_API
-int RGBToNV21Matrix(const uint8_t* src_raw,
-                    int src_stride_raw,
-                    uint8_t* dst_y,
-                    int dst_stride_y,
-                    uint8_t* dst_vu,
-                    int dst_stride_vu,
-                    const struct ArgbConstants* argbconstants,
-                    int width,
-                    int height);
 
 // RAW to NV21
 LIBYUV_API

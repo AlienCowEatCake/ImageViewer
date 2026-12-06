@@ -14,9 +14,9 @@
 
 #ifdef __linux__
 #include <ctype.h>
-#include <sys/utsname.h>
-#include <signal.h>
 #include <setjmp.h>
+#include <signal.h>
+#include <sys/utsname.h>
 #endif
 
 #include "libyuv/cpu_id.h"
@@ -42,7 +42,7 @@ static void KernelVersion(int* version) {
 }
 #endif
 
-#ifdef __linux__
+#if defined(__linux__) && (defined(__i386__) || defined(__x86_64__))
 static sigjmp_buf vdpphps_jmpbuf;
 static void vdpphps_sigill_handler(int sig) {
   (void)sig;
@@ -136,6 +136,32 @@ int main(int argc, const char* argv[]) {
   }
 #endif  // defined(__loongarch__)
 
+#if defined(__wasm__)
+  int has_wasm = TestCpuFlag(kCpuHasWASM);
+  if (has_wasm) {
+    int has_wasm_simd = TestCpuFlag(kCpuHasWASMSIMD);
+    int has_relaxed_simd = TestCpuFlag(kCpuHasRELAXEDSIMD);
+    printf("Has WASM 0x%x\n", has_wasm);
+    printf("Has WASM SIMD 0x%x\n", has_wasm_simd);
+    printf("Has RELAXED SIMD 0x%x\n", has_relaxed_simd);
+  }
+#endif  // defined(__wasm__)
+
+#if defined(__hexagon__)
+  int has_hexagon = TestCpuFlag(kCpuHasHexagon);
+  if (has_hexagon) {
+    int has_hvx = TestCpuFlag(kCpuHasHVX);
+    printf("Has Hexagon 0x%x\n", has_hexagon);
+    printf("Has HVX 0x%x\n", has_hvx);
+#if defined(__HVX_ARCH__)
+    printf("HVX arch: v%d\n", __HVX_ARCH__);
+#endif
+#if defined(__HVX_LENGTH__)
+    printf("HVX vector length: %d bytes\n", __HVX_LENGTH__);
+#endif
+  }
+#endif  // defined(__hexagon__)
+
 #if defined(__i386__) || defined(__x86_64__) || defined(_M_IX86) || \
     defined(_M_X64)
   int has_x86 = TestCpuFlag(kCpuHasX86);
@@ -193,6 +219,7 @@ int main(int argc, const char* argv[]) {
     int has_avxvnniint8 = TestCpuFlag(kCpuHasAVXVNNIINT8);
     int has_amxint8 = TestCpuFlag(kCpuHasAMXINT8);
     int has_avx512bmm = TestCpuFlag(kCpuHasAVX512BMM);
+    int has_acev1 = TestCpuFlag(kCpuHasACEV1);
     printf("Has X86 0x%x\n", has_x86);
     printf("Has SSE2 0x%x\n", has_sse2);
     printf("Has SSSE3 0x%x\n", has_ssse3);
@@ -216,6 +243,7 @@ int main(int argc, const char* argv[]) {
     printf("Has AVXVNNIINT8 0x%x\n", has_avxvnniint8);
     printf("Has AMXINT8 0x%x\n", has_amxint8);
     printf("Has AVX512BMM 0x%x\n", has_avx512bmm);
+    printf("Has ACEV1 0x%x\n", has_acev1);
 
 #ifdef __linux__
     // Test VDPPHPS instruction
@@ -230,7 +258,10 @@ int main(int argc, const char* argv[]) {
 
       if (sigsetjmp(vdpphps_jmpbuf, 1) == 0) {
         // VDPPHPS xmm0, xmm0, xmm0
-        __asm__ volatile(".byte 0x62, 0xf2, 0x7c, 0x08, 0x52, 0xc0" : : : "xmm0");
+        __asm__ volatile(".byte 0x62, 0xf2, 0x7c, 0x08, 0x52, 0xc0"
+                         :
+                         :
+                         : "xmm0");
         printf("Works!\n");
       } else {
         printf("Crashed (SIGILL)!\n");

@@ -52,15 +52,17 @@ void Convert16To8Plane(const uint16_t* src_y,
                        int height);
 
 // Convert 8 bit Y to 10/12/16 bit.
-// "bits" accepts bit depths (10, 12, 16) or legacy scale values (1024, 4096, 65536).
+// "bits" accepts bit depths (10, 12, 16) or legacy scale values (1024, 4096,
+// 65536).
 LIBYUV_API
-void Convert8To16Plane(const uint8_t* src_y,
-                       int src_stride_y,
-                       uint16_t* dst_y,
-                       int dst_stride_y,
-                       int bits,  // 10, 12, 16 bits (or 1024, 4096, 65536 scale)
-                       int width,
-                       int height);
+void Convert8To16Plane(
+    const uint8_t* src_y,
+    int src_stride_y,
+    uint16_t* dst_y,
+    int dst_stride_y,
+    int bits,  // 10, 12, 16 bits (or 1024, 4096, 65536 scale)
+    int width,
+    int height);
 
 LIBYUV_API
 void Convert8To8Plane(const uint8_t* src_y,
@@ -586,6 +588,11 @@ int ARGBMirror(const uint8_t* src_argb,
                int width,
                int height);
 
+// AR30 and AB30 mirror. Mirroring moves whole 4 byte pixels, so these use
+// the ARGB mirror row functions.
+#define AR30Mirror ARGBMirror
+#define AB30Mirror ARGBMirror
+
 // Alias
 #define RGB24ToRGB24Mirror RGB24Mirror
 
@@ -606,6 +613,15 @@ void MirrorPlane(const uint8_t* src_y,
                  int dst_stride_y,
                  int width,
                  int height);
+
+// Mirror a plane of 16-bit data.
+LIBYUV_API
+void MirrorPlane_16(const uint16_t* src_y,
+                    int src_stride_y,
+                    uint16_t* dst_y,
+                    int dst_stride_y,
+                    int width,
+                    int height);
 
 // Mirror a plane of UV data.
 LIBYUV_API
@@ -844,6 +860,18 @@ int ARGBBlend(const uint8_t* src_argb0,
               int width,
               int height);
 
+// Alpha Blend unattenuated ARGB images and store to destination.
+// Source and destination are not pre-multiplied by alpha.
+LIBYUV_API
+int ARGBAlphaBlend(const uint8_t* src_argb0,
+                   int src_stride_argb0,
+                   const uint8_t* src_argb1,
+                   int src_stride_argb1,
+                   uint8_t* dst_argb,
+                   int dst_stride_argb,
+                   int width,
+                   int height);
+
 // Alpha Blend plane and store to destination.
 // Source is not pre-multiplied by alpha.
 LIBYUV_API
@@ -917,6 +945,17 @@ int ARGBSubtract(const uint8_t* src_argb0,
                  int dst_stride_argb,
                  int width,
                  int height);
+
+// Bitwise OR ARGB image with a specified ARGB value (e.g. 0xff000000 to force
+// opaque alpha).
+LIBYUV_API
+int ARGBOr(const uint8_t* src_argb,
+           int src_stride_argb,
+           uint8_t* dst_argb,
+           int dst_stride_argb,
+           int width,
+           int height,
+           uint32_t value);
 
 // Convert I422 to YUY2.
 LIBYUV_API

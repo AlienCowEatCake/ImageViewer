@@ -61,26 +61,35 @@ static void ScaleARGBDown2(int src_width,
   assert(dx == 65536 * 2);      // Test scale factor of 2.
   assert((dy & 0x1ffff) == 0);  // Test vertical scale is multiple of 2.
   // Advance to odd row, even column.
-  if (filtering == kFilterBilinear) {
-    src_argb += (y >> 16) * src_stride + (x >> 16) * 4;
+  if (filtering) {
+    src_argb += (ptrdiff_t)(y >> 16) * src_stride + (x >> 16) * 4;
   } else {
-    src_argb += (y >> 16) * src_stride + ((x >> 16) - 1) * 4;
+    src_argb += (ptrdiff_t)(y >> 16) * src_stride + ((x >> 16) - 1) * 4;
   }
 
-#if defined(HAS_SCALEARGBROWDOWN2_SSE2)
-  if (TestCpuFlag(kCpuHasSSE2)) {
+#if defined(HAS_SCALEARGBROWDOWN2_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2)) {
     ScaleARGBRowDown2 =
         filtering == kFilterNone
-            ? ScaleARGBRowDown2_Any_SSE2
-            : (filtering == kFilterLinear ? ScaleARGBRowDown2Linear_Any_SSE2
-                                          : ScaleARGBRowDown2Box_Any_SSE2);
-    if (IS_ALIGNED(dst_width, 4)) {
+            ? ScaleARGBRowDown2_Any_AVX2
+            : (filtering == kFilterLinear ? ScaleARGBRowDown2Linear_Any_AVX2
+                                          : ScaleARGBRowDown2Box_Any_AVX2);
+    if (IS_ALIGNED(dst_width, 8)) {
       ScaleARGBRowDown2 =
           filtering == kFilterNone
-              ? ScaleARGBRowDown2_SSE2
-              : (filtering == kFilterLinear ? ScaleARGBRowDown2Linear_SSE2
-                                            : ScaleARGBRowDown2Box_SSE2);
+              ? ScaleARGBRowDown2_AVX2
+              : (filtering == kFilterLinear ? ScaleARGBRowDown2Linear_AVX2
+                                            : ScaleARGBRowDown2Box_AVX2);
     }
+  }
+#endif
+#if defined(HAS_SCALEARGBROWDOWN2_AVX512BW)
+  if (TestCpuFlag(kCpuHasAVX512BW)) {
+    ScaleARGBRowDown2 =
+        filtering == kFilterNone
+            ? ScaleARGBRowDown2_AVX512BW
+            : (filtering == kFilterLinear ? ScaleARGBRowDown2Linear_AVX512BW
+                                          : ScaleARGBRowDown2Box_AVX512BW);
   }
 #endif
 #if defined(HAS_SCALEARGBROWDOWN2_NEON)
@@ -123,6 +132,22 @@ static void ScaleARGBDown2(int src_width,
     }
   }
 #endif
+#if defined(HAS_SCALEARGBROWDOWN2_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    ScaleARGBRowDown2 =
+        filtering == kFilterNone
+            ? ScaleARGBRowDown2_Any_LASX
+            : (filtering == kFilterLinear ? ScaleARGBRowDown2Linear_Any_LASX
+                                          : ScaleARGBRowDown2Box_Any_LASX);
+    if (IS_ALIGNED(dst_width, 8)) {
+      ScaleARGBRowDown2 =
+          filtering == kFilterNone
+              ? ScaleARGBRowDown2_LASX
+              : (filtering == kFilterLinear ? ScaleARGBRowDown2Linear_LASX
+                                            : ScaleARGBRowDown2Box_LASX);
+    }
+  }
+#endif
 #if defined(HAS_SCALEARGBROWDOWN2_RVV) &&       \
     defined(HAS_SCALEARGBROWDOWN2LINEAR_RVV) && \
     defined(HAS_SCALEARGBROWDOWN2BOX_RVV)
@@ -132,6 +157,31 @@ static void ScaleARGBDown2(int src_width,
             ? ScaleARGBRowDown2_RVV
             : (filtering == kFilterLinear ? ScaleARGBRowDown2Linear_RVV
                                           : ScaleARGBRowDown2Box_RVV);
+  }
+#endif
+#if defined(HAS_SCALEARGBROWDOWN2_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    ScaleARGBRowDown2 =
+        filtering == kFilterNone
+            ? ScaleARGBRowDown2_Any_WASMSIMD
+            : (filtering == kFilterLinear ? ScaleARGBRowDown2Linear_Any_WASMSIMD
+                                          : ScaleARGBRowDown2Box_Any_WASMSIMD);
+    if (IS_ALIGNED(dst_width, 4)) {
+      ScaleARGBRowDown2 =
+          filtering == kFilterNone
+              ? ScaleARGBRowDown2_WASMSIMD
+              : (filtering == kFilterLinear ? ScaleARGBRowDown2Linear_WASMSIMD
+                                            : ScaleARGBRowDown2Box_WASMSIMD);
+    }
+  }
+#endif
+#if defined(HAS_SCALEARGBROWDOWN2_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    ScaleARGBRowDown2 =
+        filtering == kFilterNone
+            ? ScaleARGBRowDown2_HVX
+            : (filtering == kFilterLinear ? ScaleARGBRowDown2Linear_HVX
+                                          : ScaleARGBRowDown2Box_HVX);
   }
 #endif
 
@@ -180,12 +230,17 @@ static int ScaleARGBDown4Box(int src_width,
   (void)dx;
   assert(dx == 65536 * 4);      // Test scale factor of 4.
   assert((dy & 0x3ffff) == 0);  // Test vertical scale is multiple of 4.
-#if defined(HAS_SCALEARGBROWDOWN2_SSE2)
-  if (TestCpuFlag(kCpuHasSSE2)) {
-    ScaleARGBRowDown2 = ScaleARGBRowDown2Box_Any_SSE2;
-    if (IS_ALIGNED(dst_width, 4)) {
-      ScaleARGBRowDown2 = ScaleARGBRowDown2Box_SSE2;
+#if defined(HAS_SCALEARGBROWDOWN2_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2)) {
+    ScaleARGBRowDown2 = ScaleARGBRowDown2Box_Any_AVX2;
+    if (IS_ALIGNED(dst_width, 8)) {
+      ScaleARGBRowDown2 = ScaleARGBRowDown2Box_AVX2;
     }
+  }
+#endif
+#if defined(HAS_SCALEARGBROWDOWN2_AVX512BW)
+  if (TestCpuFlag(kCpuHasAVX512BW)) {
+    ScaleARGBRowDown2 = ScaleARGBRowDown2Box_AVX512BW;
   }
 #endif
 #if defined(HAS_SCALEARGBROWDOWN2_NEON)
@@ -201,9 +256,38 @@ static int ScaleARGBDown4Box(int src_width,
     ScaleARGBRowDown2 = ScaleARGBRowDown2Box_SME;
   }
 #endif
+#if defined(HAS_SCALEARGBROWDOWN2_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    ScaleARGBRowDown2 = ScaleARGBRowDown2Box_Any_LSX;
+    if (IS_ALIGNED(dst_width, 4)) {
+      ScaleARGBRowDown2 = ScaleARGBRowDown2Box_LSX;
+    }
+  }
+#endif
+#if defined(HAS_SCALEARGBROWDOWN2_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    ScaleARGBRowDown2 = ScaleARGBRowDown2Box_Any_LASX;
+    if (IS_ALIGNED(dst_width, 8)) {
+      ScaleARGBRowDown2 = ScaleARGBRowDown2Box_LASX;
+    }
+  }
+#endif
 #if defined(HAS_SCALEARGBROWDOWN2BOX_RVV)
   if (TestCpuFlag(kCpuHasRVV)) {
     ScaleARGBRowDown2 = ScaleARGBRowDown2Box_RVV;
+  }
+#endif
+#if defined(HAS_SCALEARGBROWDOWN2_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    ScaleARGBRowDown2 = ScaleARGBRowDown2Box_Any_WASMSIMD;
+    if (IS_ALIGNED(dst_width, 4)) {
+      ScaleARGBRowDown2 = ScaleARGBRowDown2Box_WASMSIMD;
+    }
+  }
+#endif
+#if defined(HAS_SCALEARGBROWDOWN2_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    ScaleARGBRowDown2 = ScaleARGBRowDown2Box_HVX;
   }
 #endif
 
@@ -246,13 +330,13 @@ static void ScaleARGBDownEven(int src_width,
   assert(IS_ALIGNED(src_width, 2));
   assert(IS_ALIGNED(src_height, 2));
   src_argb += (y >> 16) * src_stride + (x >> 16) * 4;
-#if defined(HAS_SCALEARGBROWDOWNEVEN_SSE2)
-  if (TestCpuFlag(kCpuHasSSE2)) {
-    ScaleARGBRowDownEven = filtering ? ScaleARGBRowDownEvenBox_Any_SSE2
-                                     : ScaleARGBRowDownEven_Any_SSE2;
-    if (IS_ALIGNED(dst_width, 4)) {
+#if defined(HAS_SCALEARGBROWDOWNEVEN_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2)) {
+    ScaleARGBRowDownEven = filtering ? ScaleARGBRowDownEvenBox_Any_AVX2
+                                     : ScaleARGBRowDownEven_Any_AVX2;
+    if (IS_ALIGNED(dst_width, 8)) {
       ScaleARGBRowDownEven =
-          filtering ? ScaleARGBRowDownEvenBox_SSE2 : ScaleARGBRowDownEven_SSE2;
+          filtering ? ScaleARGBRowDownEvenBox_AVX2 : ScaleARGBRowDownEven_AVX2;
     }
   }
 #endif
@@ -276,6 +360,16 @@ static void ScaleARGBDownEven(int src_width,
     }
   }
 #endif
+#if defined(HAS_SCALEARGBROWDOWNEVEN_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    ScaleARGBRowDownEven = filtering ? ScaleARGBRowDownEvenBox_Any_LASX
+                                     : ScaleARGBRowDownEven_Any_LASX;
+    if (IS_ALIGNED(dst_width, 8)) {
+      ScaleARGBRowDownEven =
+          filtering ? ScaleARGBRowDownEvenBox_LASX : ScaleARGBRowDownEven_LASX;
+    }
+  }
+#endif
 #if defined(HAS_SCALEARGBROWDOWNEVENBOX_RVV)
   if (filtering && TestCpuFlag(kCpuHasRVV)) {
     ScaleARGBRowDownEven = ScaleARGBRowDownEvenBox_RVV;
@@ -284,6 +378,16 @@ static void ScaleARGBDownEven(int src_width,
 #if defined(HAS_SCALEARGBROWDOWNEVEN_RVV)
   if (!filtering && TestCpuFlag(kCpuHasRVV)) {
     ScaleARGBRowDownEven = ScaleARGBRowDownEven_RVV;
+  }
+#endif
+#if defined(HAS_SCALEARGBROWDOWNEVEN_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    ScaleARGBRowDownEven = filtering ? ScaleARGBRowDownEvenBox_Any_WASMSIMD
+                                     : ScaleARGBRowDownEven_Any_WASMSIMD;
+    if (IS_ALIGNED(dst_width, 4)) {
+      ScaleARGBRowDownEven = filtering ? ScaleARGBRowDownEvenBox_WASMSIMD
+                                       : ScaleARGBRowDownEven_WASMSIMD;
+    }
   }
 #endif
 
@@ -339,6 +443,11 @@ static int ScaleARGBBilinearDown(int src_width,
     }
   }
 #endif
+#if defined(HAS_INTERPOLATEROW_AVX512BW)
+  if (TestCpuFlag(kCpuHasAVX512BW)) {
+    InterpolateRow = InterpolateRow_AVX512BW;
+  }
+#endif
 #if defined(HAS_INTERPOLATEROW_NEON)
   if (TestCpuFlag(kCpuHasNEON)) {
     InterpolateRow = InterpolateRow_Any_NEON;
@@ -360,8 +469,16 @@ static int ScaleARGBBilinearDown(int src_width,
 #if defined(HAS_INTERPOLATEROW_LSX)
   if (TestCpuFlag(kCpuHasLSX)) {
     InterpolateRow = InterpolateRow_Any_LSX;
-    if (IS_ALIGNED(clip_src_width, 32)) {
+    if (IS_ALIGNED(clip_src_width, 16)) {
       InterpolateRow = InterpolateRow_LSX;
+    }
+  }
+#endif
+#if defined(HAS_INTERPOLATEROW_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    InterpolateRow = InterpolateRow_Any_LASX;
+    if (IS_ALIGNED(clip_src_width, 32)) {
+      InterpolateRow = InterpolateRow_LASX;
     }
   }
 #endif
@@ -370,37 +487,65 @@ static int ScaleARGBBilinearDown(int src_width,
     InterpolateRow = InterpolateRow_RVV;
   }
 #endif
-#if defined(HAS_SCALEARGBFILTERCOLS_SSSE3)
-  if (TestCpuFlag(kCpuHasSSSE3) && src_width < 32768) {
-    ScaleARGBFilterCols = ScaleARGBFilterCols_SSSE3;
+#if defined(HAS_INTERPOLATEROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    InterpolateRow = InterpolateRow_HVX;
+  }
+#endif
+#if defined(HAS_INTERPOLATEROW_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    InterpolateRow = InterpolateRow_Any_WASMSIMD;
+    if (IS_ALIGNED(clip_src_width, 16)) {
+      InterpolateRow = InterpolateRow_WASMSIMD;
+    }
+  }
+#endif
+#if defined(HAS_SCALEARGBFILTERCOLS_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBFilterCols_AVX2;
+  }
+#endif
+#if defined(HAS_SCALEARGBFILTERCOLS_AVX512BW)
+  if (TestCpuFlag(kCpuHasAVX512BW) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBFilterCols_AVX512BW;
   }
 #endif
 #if defined(HAS_SCALEARGBFILTERCOLS_NEON)
-  if (TestCpuFlag(kCpuHasNEON)) {
-    ScaleARGBFilterCols = ScaleARGBFilterCols_Any_NEON;
-    if (IS_ALIGNED(dst_width, 4)) {
-      ScaleARGBFilterCols = ScaleARGBFilterCols_NEON;
-    }
+  if (TestCpuFlag(kCpuHasNEON) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBFilterCols_NEON;
   }
 #endif
 #if defined(HAS_SCALEARGBFILTERCOLS_LSX)
-  if (TestCpuFlag(kCpuHasLSX)) {
-    ScaleARGBFilterCols = ScaleARGBFilterCols_Any_LSX;
-    if (IS_ALIGNED(dst_width, 8)) {
-      ScaleARGBFilterCols = ScaleARGBFilterCols_LSX;
-    }
+  if (TestCpuFlag(kCpuHasLSX) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBFilterCols_LSX;
+  }
+#endif
+#if defined(HAS_SCALEARGBFILTERCOLS_LASX)
+  if (TestCpuFlag(kCpuHasLASX) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBFilterCols_LASX;
   }
 #endif
 #if defined(HAS_SCALEARGBFILTERCOLS_RVV)
-  if (TestCpuFlag(kCpuHasRVV)) {
+  if (TestCpuFlag(kCpuHasRVV) && src_width < 32768) {
     ScaleARGBFilterCols = ScaleARGBFilterCols_RVV;
+  }
+#endif
+#if defined(HAS_SCALEARGBFILTERCOLS_HVX)
+  if (TestCpuFlag(kCpuHasHVX) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBFilterCols_HVX;
+  }
+#endif
+#if defined(HAS_SCALEARGBFILTERCOLS_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBFilterCols_WASMSIMD;
   }
 #endif
 
   // TODO(fbarchard): Consider not allocating row buffer for kFilterLinear.
   // Allocate a row of ARGB.
   {
-    align_buffer_64(row, clip_src_width * 4);
+    // clip_src_width is already in bytes (4 per ARGB pixel).
+    align_buffer_64(row, clip_src_width);
     if (!row)
       return 1;
 
@@ -463,6 +608,11 @@ static int ScaleARGBBilinearUp(int src_width,
     }
   }
 #endif
+#if defined(HAS_INTERPOLATEROW_AVX512BW)
+  if (TestCpuFlag(kCpuHasAVX512BW)) {
+    InterpolateRow = InterpolateRow_AVX512BW;
+  }
+#endif
 #if defined(HAS_INTERPOLATEROW_NEON)
   if (TestCpuFlag(kCpuHasNEON)) {
     InterpolateRow = InterpolateRow_Any_NEON;
@@ -484,8 +634,16 @@ static int ScaleARGBBilinearUp(int src_width,
 #if defined(HAS_INTERPOLATEROW_LSX)
   if (TestCpuFlag(kCpuHasLSX)) {
     InterpolateRow = InterpolateRow_Any_LSX;
-    if (IS_ALIGNED(dst_width, 8)) {
+    if (IS_ALIGNED(dst_width, 4)) {
       InterpolateRow = InterpolateRow_LSX;
+    }
+  }
+#endif
+#if defined(HAS_INTERPOLATEROW_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    InterpolateRow = InterpolateRow_Any_LASX;
+    if (IS_ALIGNED(dst_width, 8)) {
+      InterpolateRow = InterpolateRow_LASX;
     }
   }
 #endif
@@ -494,43 +652,65 @@ static int ScaleARGBBilinearUp(int src_width,
     InterpolateRow = InterpolateRow_RVV;
   }
 #endif
+#if defined(HAS_INTERPOLATEROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    InterpolateRow = InterpolateRow_HVX;
+  }
+#endif
+#if defined(HAS_INTERPOLATEROW_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    InterpolateRow = InterpolateRow_Any_WASMSIMD;
+    if (IS_ALIGNED(dst_width, 4)) {
+      InterpolateRow = InterpolateRow_WASMSIMD;
+    }
+  }
+#endif
   if (src_width >= 32768) {
     ScaleARGBFilterCols =
         filtering ? ScaleARGBFilterCols64_C : ScaleARGBCols64_C;
   }
-#if defined(HAS_SCALEARGBFILTERCOLS_SSSE3)
-  if (filtering && TestCpuFlag(kCpuHasSSSE3) && src_width < 32768) {
-    ScaleARGBFilterCols = ScaleARGBFilterCols_SSSE3;
+#if defined(HAS_SCALEARGBFILTERCOLS_AVX2)
+  if (filtering && TestCpuFlag(kCpuHasAVX2) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBFilterCols_AVX2;
+  }
+#endif
+#if defined(HAS_SCALEARGBFILTERCOLS_AVX512BW)
+  if (filtering && TestCpuFlag(kCpuHasAVX512BW) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBFilterCols_AVX512BW;
   }
 #endif
 #if defined(HAS_SCALEARGBFILTERCOLS_NEON)
-  if (filtering && TestCpuFlag(kCpuHasNEON)) {
-    ScaleARGBFilterCols = ScaleARGBFilterCols_Any_NEON;
-    if (IS_ALIGNED(dst_width, 4)) {
-      ScaleARGBFilterCols = ScaleARGBFilterCols_NEON;
-    }
+  if (filtering && TestCpuFlag(kCpuHasNEON) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBFilterCols_NEON;
   }
 #endif
 #if defined(HAS_SCALEARGBFILTERCOLS_LSX)
-  if (filtering && TestCpuFlag(kCpuHasLSX)) {
-    ScaleARGBFilterCols = ScaleARGBFilterCols_Any_LSX;
-    if (IS_ALIGNED(dst_width, 8)) {
-      ScaleARGBFilterCols = ScaleARGBFilterCols_LSX;
-    }
+  if (filtering && TestCpuFlag(kCpuHasLSX) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBFilterCols_LSX;
+  }
+#endif
+#if defined(HAS_SCALEARGBFILTERCOLS_LASX)
+  if (filtering && TestCpuFlag(kCpuHasLASX) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBFilterCols_LASX;
   }
 #endif
 #if defined(HAS_SCALEARGBFILTERCOLS_RVV)
-  if (filtering && TestCpuFlag(kCpuHasRVV)) {
+  if (filtering && TestCpuFlag(kCpuHasRVV) && src_width < 32768) {
     ScaleARGBFilterCols = ScaleARGBFilterCols_RVV;
   }
 #endif
-#if defined(HAS_SCALEARGBCOLS_SSE2)
-  if (!filtering && TestCpuFlag(kCpuHasSSE2) && src_width < 32768) {
-    ScaleARGBFilterCols = ScaleARGBCols_SSE2;
+#if defined(HAS_SCALEARGBFILTERCOLS_HVX)
+  if (filtering && TestCpuFlag(kCpuHasHVX) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBFilterCols_HVX;
+  }
+#endif
+#if defined(HAS_SCALEARGBCOLS_AVX2)
+  if (!filtering && TestCpuFlag(kCpuHasAVX2) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBCols_AVX2;
   }
 #endif
 #if defined(HAS_SCALEARGBCOLS_NEON)
-  if (!filtering && TestCpuFlag(kCpuHasNEON)) {
+  if (!filtering && TestCpuFlag(kCpuHasNEON) && src_width < 32768) {
     ScaleARGBFilterCols = ScaleARGBCols_Any_NEON;
     if (IS_ALIGNED(dst_width, 8)) {
       ScaleARGBFilterCols = ScaleARGBCols_NEON;
@@ -538,18 +718,45 @@ static int ScaleARGBBilinearUp(int src_width,
   }
 #endif
 #if defined(HAS_SCALEARGBCOLS_LSX)
-  if (!filtering && TestCpuFlag(kCpuHasLSX)) {
+  if (!filtering && TestCpuFlag(kCpuHasLSX) && src_width < 32768) {
     ScaleARGBFilterCols = ScaleARGBCols_Any_LSX;
     if (IS_ALIGNED(dst_width, 4)) {
       ScaleARGBFilterCols = ScaleARGBCols_LSX;
     }
   }
 #endif
-  if (!filtering && src_width * 2 == dst_width && x < 0x8000) {
+#if defined(HAS_SCALEARGBCOLS_LASX)
+  if (!filtering && TestCpuFlag(kCpuHasLASX) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBCols_Any_LASX;
+    if (IS_ALIGNED(dst_width, 8)) {
+      ScaleARGBFilterCols = ScaleARGBCols_LASX;
+    }
+  }
+#endif
+#if defined(HAS_SCALEARGBFILTERCOLS_WASMSIMD)
+  if (filtering && TestCpuFlag(kCpuHasWASMSIMD) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBFilterCols_WASMSIMD;
+  }
+#endif
+#if defined(HAS_SCALEARGBCOLS_WASMSIMD)
+  if (!filtering && TestCpuFlag(kCpuHasWASMSIMD) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBCols_Any_WASMSIMD;
+    if (IS_ALIGNED(dst_width, 4)) {
+      ScaleARGBFilterCols = ScaleARGBCols_WASMSIMD;
+    }
+  }
+#endif
+  // dst_width is the clip width, so check dx for an exact 2x upscale.
+  if (!filtering && dx == 0x8000 && x < 0x8000) {
     ScaleARGBFilterCols = ScaleARGBColsUp2_C;
-#if defined(HAS_SCALEARGBCOLSUP2_SSE2)
-    if (TestCpuFlag(kCpuHasSSE2) && IS_ALIGNED(dst_width, 8)) {
-      ScaleARGBFilterCols = ScaleARGBColsUp2_SSE2;
+#if defined(HAS_SCALEARGBCOLSUP2_AVX2)
+    if (TestCpuFlag(kCpuHasAVX2) && IS_ALIGNED(dst_width, 8)) {
+      ScaleARGBFilterCols = ScaleARGBColsUp2_AVX2;
+    }
+#endif
+#if defined(HAS_SCALEARGBCOLSUP2_WASMSIMD)
+    if (TestCpuFlag(kCpuHasWASMSIMD) && IS_ALIGNED(dst_width, 8)) {
+      ScaleARGBFilterCols = ScaleARGBColsUp2_WASMSIMD;
     }
 #endif
   }
@@ -590,7 +797,8 @@ static int ScaleARGBBilinearUp(int src_width,
     // 2. Swap buffer pointers (rowptr += rowstride; rowstride = -rowstride;)
     //    so rowptr points to yi and (rowptr + rowstride) points to yi + 1.
     // 3. Advance src by 1 row if row yi + 2 exists ((y64 + 65536) < max_y),
-    //    otherwise clamp src at (src_height - 1) to avoid reading out of bounds.
+    //    otherwise clamp src at (src_height - 1) to avoid reading out of
+    //    bounds.
     for (j = 0; j < dst_height; ++j) {
       if (y64 > max_y) {
         y64 = max_y;
@@ -641,13 +849,13 @@ static void ScaleARGBSimple(int src_width,
                         int dst_width, int x, int dx) =
       (src_width >= 32768) ? ScaleARGBCols64_C : ScaleARGBCols_C;
   const int64_t max_y = (int64_t)(src_height - 1) << 16;
-#if defined(HAS_SCALEARGBCOLS_SSE2)
-  if (TestCpuFlag(kCpuHasSSE2) && src_width < 32768) {
-    ScaleARGBCols = ScaleARGBCols_SSE2;
+#if defined(HAS_SCALEARGBCOLS_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2) && src_width < 32768) {
+    ScaleARGBCols = ScaleARGBCols_AVX2;
   }
 #endif
 #if defined(HAS_SCALEARGBCOLS_NEON)
-  if (TestCpuFlag(kCpuHasNEON)) {
+  if (TestCpuFlag(kCpuHasNEON) && src_width < 32768) {
     ScaleARGBCols = ScaleARGBCols_Any_NEON;
     if (IS_ALIGNED(dst_width, 8)) {
       ScaleARGBCols = ScaleARGBCols_NEON;
@@ -655,18 +863,40 @@ static void ScaleARGBSimple(int src_width,
   }
 #endif
 #if defined(HAS_SCALEARGBCOLS_LSX)
-  if (TestCpuFlag(kCpuHasLSX)) {
+  if (TestCpuFlag(kCpuHasLSX) && src_width < 32768) {
     ScaleARGBCols = ScaleARGBCols_Any_LSX;
     if (IS_ALIGNED(dst_width, 4)) {
       ScaleARGBCols = ScaleARGBCols_LSX;
     }
   }
 #endif
-  if (src_width * 2 == dst_width && x < 0x8000) {
+#if defined(HAS_SCALEARGBCOLS_LASX)
+  if (TestCpuFlag(kCpuHasLASX) && src_width < 32768) {
+    ScaleARGBCols = ScaleARGBCols_Any_LASX;
+    if (IS_ALIGNED(dst_width, 8)) {
+      ScaleARGBCols = ScaleARGBCols_LASX;
+    }
+  }
+#endif
+#if defined(HAS_SCALEARGBCOLS_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD) && src_width < 32768) {
+    ScaleARGBCols = ScaleARGBCols_Any_WASMSIMD;
+    if (IS_ALIGNED(dst_width, 4)) {
+      ScaleARGBCols = ScaleARGBCols_WASMSIMD;
+    }
+  }
+#endif
+  // dst_width is the clip width, so check dx for an exact 2x upscale.
+  if (dx == 0x8000 && x < 0x8000) {
     ScaleARGBCols = ScaleARGBColsUp2_C;
-#if defined(HAS_SCALEARGBCOLSUP2_SSE2)
-    if (TestCpuFlag(kCpuHasSSE2) && IS_ALIGNED(dst_width, 8)) {
-      ScaleARGBCols = ScaleARGBColsUp2_SSE2;
+#if defined(HAS_SCALEARGBCOLSUP2_AVX2)
+    if (TestCpuFlag(kCpuHasAVX2) && IS_ALIGNED(dst_width, 8)) {
+      ScaleARGBCols = ScaleARGBColsUp2_AVX2;
+    }
+#endif
+#if defined(HAS_SCALEARGBCOLSUP2_WASMSIMD)
+    if (TestCpuFlag(kCpuHasWASMSIMD) && IS_ALIGNED(dst_width, 8)) {
+      ScaleARGBCols = ScaleARGBColsUp2_WASMSIMD;
     }
 #endif
   }
@@ -720,15 +950,23 @@ static int ScaleARGB(const uint8_t* src,
   src_width = Abs(src_width);
   if (clip_x) {
     int64_t clipf = (int64_t)(clip_x)*dx;
-    x += (clipf & 0xffff);
-    src += (clipf >> 16) * 4;
-    dst += clip_x * 4;
+    if (dx >= 0) {
+      int s = (int)(clipf >> 16);
+      x += (int)(clipf & 0xffff);
+      src += (ptrdiff_t)s * 4;
+      src_width -= s;
+    } else {
+      x = (int)((int64_t)x + clipf);
+    }
+    dst += (ptrdiff_t)clip_x * 4;
   }
   if (clip_y) {
     int64_t clipf = (int64_t)(clip_y)*dy;
-    y += (clipf & 0xffff);
-    src += (clipf >> 16) * (ptrdiff_t)src_stride;
-    dst += clip_y * (ptrdiff_t)dst_stride;
+    int s = (int)(clipf >> 16);
+    y += (int)(clipf & 0xffff);
+    src += (ptrdiff_t)s * src_stride;
+    src_height -= s;
+    dst += (ptrdiff_t)clip_y * dst_stride;
   }
 
   // Special case for integer step values.
@@ -803,11 +1041,12 @@ int ARGBScaleClip(const uint8_t* src_argb,
                   int clip_width,
                   int clip_height,
                   enum FilterMode filtering) {
-  if (!src_argb || src_width == 0 || src_height == 0 || src_height == INT_MIN ||
+  if (!src_argb || src_width == 0 || src_width > 32768 || src_width < -32768 ||
+      src_height == 0 || src_height > 32768 || src_height < -32768 ||
       !dst_argb || dst_width <= 0 || dst_height <= 0 || clip_x < 0 ||
-      clip_y < 0 || clip_width > 32768 || clip_height > 32768 ||
-      (clip_x + clip_width) > dst_width ||
-      (clip_y + clip_height) > dst_height) {
+      clip_y < 0 || clip_width <= 0 || clip_height <= 0 || clip_width > 32768 ||
+      clip_height > 32768 || clip_x > dst_width - clip_width ||
+      clip_y > dst_height - clip_height) {
     return -1;
   }
   return ScaleARGB(src_argb, src_stride_argb, src_width, src_height, dst_argb,
@@ -826,9 +1065,9 @@ int ARGBScale(const uint8_t* src_argb,
               int dst_width,
               int dst_height,
               enum FilterMode filtering) {
-  if (!src_argb || src_width == 0 || src_height == 0 || src_height == INT_MIN ||
-      src_width > 32768 || src_height > 32768 || !dst_argb || dst_width <= 0 ||
-      dst_height <= 0) {
+  if (!src_argb || src_width == 0 || src_width > 32768 || src_width < -32768 ||
+      src_height == 0 || src_height > 32768 || src_height < -32768 ||
+      !dst_argb || dst_width <= 0 || dst_height <= 0) {
     return -1;
   }
   return ScaleARGB(src_argb, src_stride_argb, src_width, src_height, dst_argb,

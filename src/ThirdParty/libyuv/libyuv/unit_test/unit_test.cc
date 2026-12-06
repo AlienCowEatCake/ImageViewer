@@ -11,8 +11,40 @@
 #include "../unit_test/unit_test.h"
 
 #include <stdlib.h>  // For getenv()
+#if defined(__hexagon__)
+#include <sys/mman.h>
+#endif
 
 #include <cstring>
+
+#if defined(__hexagon__)
+// Hexagon QuRT sys/mman.h declares mmap/munmap without extern "C", and the
+// runtime does not provide them. Emulate anonymous mappings with malloc/free.
+__attribute__((nothrow)) void* mmap(void* addr,
+                                    size_t length,
+                                    int prot,
+                                    int flags,
+                                    int fd,
+                                    off_t offset) {
+  (void)addr;
+  (void)prot;
+  (void)flags;
+  (void)fd;
+  (void)offset;
+  return malloc(length);
+}
+
+__attribute__((nothrow)) int munmap(void* addr, size_t length) {
+  (void)length;
+  free(addr);
+  return 0;
+}
+
+// The runtime does not provide getpagesize, which absl and gtest use.
+extern "C" int getpagesize(void) {
+  return 4096;
+}
+#endif
 
 #ifdef LIBYUV_USE_ABSL_FLAGS
 #include "absl/flags/flag.h"
@@ -93,7 +125,7 @@ static int TestCpuEnv(int cpu_info) {
     cpu_info &= ~libyuv::kCpuHasSME2;
   }
 #endif
-#if defined(__longarch__) && defined(__linux__)
+#if defined(__loongarch__)
   if (TestEnv("LIBYUV_DISABLE_LSX")) {
     cpu_info &= ~libyuv::kCpuHasLSX;
   }
@@ -104,6 +136,22 @@ static int TestCpuEnv(int cpu_info) {
 #if defined(__riscv) && defined(__linux__)
   if (TestEnv("LIBYUV_DISABLE_RVV")) {
     cpu_info &= ~libyuv::kCpuHasRVV;
+  }
+#endif
+#if defined(__wasm__)
+  if (TestEnv("LIBYUV_DISABLE_WASM")) {
+    cpu_info &= ~(libyuv::kCpuHasWASMSIMD | libyuv::kCpuHasRELAXEDSIMD);
+  }
+  if (TestEnv("LIBYUV_DISABLE_WASMSIMD")) {
+    cpu_info &= ~libyuv::kCpuHasWASMSIMD;
+  }
+  if (TestEnv("LIBYUV_DISABLE_RELAXEDSIMD")) {
+    cpu_info &= ~libyuv::kCpuHasRELAXEDSIMD;
+  }
+#endif
+#if defined(__hexagon__)
+  if (TestEnv("LIBYUV_DISABLE_HVX")) {
+    cpu_info &= ~libyuv::kCpuHasHVX;
   }
 #endif
 #if !defined(__pnacl__) && !defined(__CLR_VER) &&                   \
@@ -171,6 +219,12 @@ static int TestCpuEnv(int cpu_info) {
   }
   if (TestEnv("LIBYUV_DISABLE_AMXINT8")) {
     cpu_info &= ~libyuv::kCpuHasAMXINT8;
+  }
+  if (TestEnv("LIBYUV_DISABLE_AVX512BMM")) {
+    cpu_info &= ~libyuv::kCpuHasAVX512BMM;
+  }
+  if (TestEnv("LIBYUV_DISABLE_ACEV1")) {
+    cpu_info &= ~libyuv::kCpuHasACEV1;
   }
 #endif
   if (TestEnv("LIBYUV_DISABLE_ASM")) {

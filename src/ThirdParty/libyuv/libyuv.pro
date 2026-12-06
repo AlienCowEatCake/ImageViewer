@@ -21,7 +21,7 @@ INCLUDEPATH = $${THIRDPARTY_LIBYUV_PATH}/include $${INCLUDEPATH}
 # git archive --prefix='libyuv/' -o ../libyuv.tar HEAD
 
 # grep -Rn LIBYUV_DISABLE_ source/ | sed 's|.*\(LIBYUV_DISABLE_\)|\1| ; s|).*||' | sort | uniq | xargs
-DEFINES += LIBYUV_DISABLE_LASX LIBYUV_DISABLE_LSX LIBYUV_DISABLE_NEON LIBYUV_DISABLE_RVV LIBYUV_DISABLE_SME LIBYUV_DISABLE_SVE LIBYUV_DISABLE_X86
+DEFINES += LIBYUV_DISABLE_ASM LIBYUV_DISABLE_HVX LIBYUV_DISABLE_LASX LIBYUV_DISABLE_NEON LIBYUV_DISABLE_RELAXEDSIMD LIBYUV_DISABLE_RVV LIBYUV_DISABLE_SME LIBYUV_DISABLE_SVE LIBYUV_DISABLE_WASM LIBYUV_DISABLE_WASMSIMD LIBYUV_DISABLE_X86
 DEFINES += __STDC_LIMIT_MACROS __STDC_CONSTANT_MACROS
 !disable_libjpeg : DEFINES += HAVE_JPEG
 
@@ -30,8 +30,11 @@ SOURCES += \
     $${THIRDPARTY_LIBYUV_PATH}/source/compare.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/compare_common.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/compare_gcc.cc \
+    $${THIRDPARTY_LIBYUV_PATH}/source/compare_hvx.cc \
+    $${THIRDPARTY_LIBYUV_PATH}/source/compare_la.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/compare_neon.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/compare_neon64.cc \
+    $${THIRDPARTY_LIBYUV_PATH}/source/compare_wasm.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/compare_win.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/convert.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/convert_argb.cc \
@@ -49,34 +52,41 @@ SOURCES += \
     $${THIRDPARTY_LIBYUV_PATH}/source/rotate_argb.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/rotate_common.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/rotate_gcc.cc \
-    $${THIRDPARTY_LIBYUV_PATH}/source/rotate_lsx.cc \
+    $${THIRDPARTY_LIBYUV_PATH}/source/rotate_hvx.cc \
+    $${THIRDPARTY_LIBYUV_PATH}/source/rotate_la.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/rotate_neon.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/rotate_neon64.cc \
+    $${THIRDPARTY_LIBYUV_PATH}/source/rotate_rvv.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/rotate_sme.cc \
+    $${THIRDPARTY_LIBYUV_PATH}/source/rotate_sve.cc \
+    $${THIRDPARTY_LIBYUV_PATH}/source/rotate_wasm.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/rotate_win.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/row_any.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/row_common.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/row_gcc.cc \
-    $${THIRDPARTY_LIBYUV_PATH}/source/row_lasx.cc \
-    $${THIRDPARTY_LIBYUV_PATH}/source/row_lsx.cc \
+    $${THIRDPARTY_LIBYUV_PATH}/source/row_hvx.cc \
+    $${THIRDPARTY_LIBYUV_PATH}/source/row_la.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/row_neon.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/row_neon64.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/row_rvv.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/row_sme.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/row_sve.cc \
+    $${THIRDPARTY_LIBYUV_PATH}/source/row_wasm.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/row_win.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/scale.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/scale_any.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/scale_argb.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/scale_common.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/scale_gcc.cc \
-    $${THIRDPARTY_LIBYUV_PATH}/source/scale_lsx.cc \
+    $${THIRDPARTY_LIBYUV_PATH}/source/scale_hvx.cc \
+    $${THIRDPARTY_LIBYUV_PATH}/source/scale_la.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/scale_neon.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/scale_neon64.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/scale_rgb.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/scale_rvv.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/scale_sme.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/scale_uv.cc \
+    $${THIRDPARTY_LIBYUV_PATH}/source/scale_wasm.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/scale_win.cc \
     $${THIRDPARTY_LIBYUV_PATH}/source/video_common.cc \
 
@@ -92,7 +102,6 @@ HEADERS += \
     $${THIRDPARTY_LIBYUV_PATH}/include/libyuv/convert_from_argb.h \
     $${THIRDPARTY_LIBYUV_PATH}/include/libyuv/cpu_id.h \
     $${THIRDPARTY_LIBYUV_PATH}/include/libyuv/cpu_support.h \
-    $${THIRDPARTY_LIBYUV_PATH}/include/libyuv/loongson_intrinsics.h \
     $${THIRDPARTY_LIBYUV_PATH}/include/libyuv/mjpeg_decoder.h \
     $${THIRDPARTY_LIBYUV_PATH}/include/libyuv/planar_functions.h \
     $${THIRDPARTY_LIBYUV_PATH}/include/libyuv/rotate.h \

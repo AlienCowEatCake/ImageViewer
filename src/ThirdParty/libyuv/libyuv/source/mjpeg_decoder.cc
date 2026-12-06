@@ -25,7 +25,8 @@
 
 #endif
 
-#include <stdio.h>  // For jpeglib.h.
+#include <stdio.h>   // For jpeglib.h.
+#include <stdlib.h>  // For calloc(), malloc(), and free().
 
 // C++ build requires extern C for jpeg internals.
 #ifdef __cplusplus
@@ -71,10 +72,11 @@ MJpegDecoder::MJpegDecoder()
       scanlines_sizes_(NULL),
       databuf_(NULL),
       databuf_strides_(NULL) {
-  decompress_struct_ = new jpeg_decompress_struct;
-  source_mgr_ = new jpeg_source_mgr;
+  decompress_struct_ = static_cast<jpeg_decompress_struct*>(
+      malloc(sizeof(jpeg_decompress_struct)));
+  source_mgr_ = static_cast<jpeg_source_mgr*>(malloc(sizeof(jpeg_source_mgr)));
 #ifdef HAVE_SETJMP
-  error_mgr_ = new SetJmpErrorMgr;
+  error_mgr_ = static_cast<SetJmpErrorMgr*>(malloc(sizeof(SetJmpErrorMgr)));
   decompress_struct_->err = jpeg_std_error(&error_mgr_->base);
   // Override standard exit()-based error handler.
   error_mgr_->base.error_exit = &ErrorHandler;
@@ -94,10 +96,10 @@ MJpegDecoder::MJpegDecoder()
 
 MJpegDecoder::~MJpegDecoder() {
   jpeg_destroy_decompress(decompress_struct_);
-  delete decompress_struct_;
-  delete source_mgr_;
+  free(decompress_struct_);
+  free(source_mgr_);
 #ifdef HAVE_SETJMP
-  delete error_mgr_;
+  free(error_mgr_);
 #endif
   DestroyOutputBuffers();
 }
@@ -125,11 +127,14 @@ bool MJpegDecoder::LoadFrame(const uint8_t* src, size_t src_len) {
   AllocOutputBuffers(GetNumComponents());
   for (int i = 0; i < num_outbufs_; ++i) {
     int scanlines_size = GetComponentScanlinesPerImcuRow(i);
-    if (scanlines_sizes_[i] != scanlines_size) {
-      if (scanlines_[i]) {
-        delete[] scanlines_[i];
-      }
-      scanlines_[i] = new uint8_t*[scanlines_size];
+    // databuf_[i] is sized by scanlines_size * stride, so a change in either
+    // must trigger reallocation below. Remember the change before
+    // scanlines_sizes_[i] is overwritten.
+    bool scanlines_changed = scanlines_sizes_[i] != scanlines_size;
+    if (scanlines_changed) {
+      free(scanlines_[i]);
+      scanlines_[i] =
+          static_cast<uint8_t**>(malloc(scanlines_size * sizeof(uint8_t*)));
       scanlines_sizes_[i] = scanlines_size;
     }
 
@@ -141,15 +146,14 @@ bool MJpegDecoder::LoadFrame(const uint8_t* src, size_t src_len) {
     // next scanline.
     int databuf_stride = GetComponentStride(i);
     // Cannot overflow:
-    //  - JPEG width is stored as an u16, so `databuf_stride` (width rounded up to
+    //  - JPEG width is stored as an u16, so `databuf_stride` (width rounded up
+    //  to
     //    DCTSIZE) is at most slightly larger than UINT16_MAX.
     //  - Sampling factor is stored in 4 bits, so scanlines_size is < 16.
     int databuf_size = scanlines_size * databuf_stride;
-    if (databuf_strides_[i] != databuf_stride) {
-      if (databuf_[i]) {
-        delete[] databuf_[i];
-      }
-      databuf_[i] = new uint8_t[databuf_size];
+    if (scanlines_changed || databuf_strides_[i] != databuf_stride) {
+      free(databuf_[i]);
+      databuf_[i] = static_cast<uint8_t*>(malloc(databuf_size));
       databuf_strides_[i] = databuf_stride;
     }
 
@@ -250,7 +254,7 @@ bool MJpegDecoder::UnloadFrame() {
 bool MJpegDecoder::DecodeToBuffers(uint8_t** planes,
                                    int dst_width,
                                    int dst_height) {
-  if (dst_width != GetWidth() || dst_height > GetHeight()) {
+  if (dst_width != GetWidth() || dst_height <= 0 || dst_height > GetHeight()) {
     // ERROR: Bad dimensions
     return false;
   }
@@ -268,9 +272,15 @@ bool MJpegDecoder::DecodeToBuffers(uint8_t** planes,
   SetScanlinePointers(databuf_);
   int lines_left = dst_height;
   // Compute amount of lines to skip to implement vertical crop.
-  // TODO(fbarchard): Ensure skip is a multiple of maximum component
-  // subsample. ie 2
+  // Round skip down to an even multiple of the maximum vertical sampling
+  // factor so every component skips whole rows and 4:2:0 callbacks receive
+  // even-sized chunks before the final remainder.
+  int v_align = decompress_struct_->max_v_samp_factor;
+  if (v_align & 1) {
+    v_align *= 2;
+  }
   int skip = (GetHeight() - dst_height) / 2;
+  skip -= skip % v_align;
   if (skip > 0) {
     // There is no API to skip lines in the output data, so we read them
     // into the temp buffer.
@@ -288,19 +298,23 @@ bool MJpegDecoder::DecodeToBuffers(uint8_t** planes,
         FinishDecode();
         return false;
       }
+      // Image lines wanted from this iMCU row, clamped to the destination.
+      int image_lines_to_copy = GetImageScanlinesPerImcuRow() - skip;
+      if (image_lines_to_copy > lines_left) {
+        image_lines_to_copy = lines_left;
+      }
       for (int i = 0; i < num_outbufs_; ++i) {
-        // TODO(fbarchard): Compute skip to avoid this
         assert(skip % GetVertSubSampFactor(i) == 0);
         int rows_to_skip = DivideAndRoundDown(skip, GetVertSubSampFactor(i));
         int scanlines_to_copy =
-            GetComponentScanlinesPerImcuRow(i) - rows_to_skip;
+            DivideAndRoundUp(image_lines_to_copy, GetVertSubSampFactor(i));
         int data_to_skip = rows_to_skip * GetComponentStride(i);
         CopyPlane(databuf_[i] + data_to_skip, GetComponentStride(i), planes[i],
                   GetComponentWidth(i), GetComponentWidth(i),
                   scanlines_to_copy);
         planes[i] += scanlines_to_copy * GetComponentWidth(i);
       }
-      lines_left -= (GetImageScanlinesPerImcuRow() - skip);
+      lines_left -= image_lines_to_copy;
     }
   }
 
@@ -340,7 +354,7 @@ bool MJpegDecoder::DecodeToCallback(CallbackFunction fn,
                                     void* opaque,
                                     int dst_width,
                                     int dst_height) {
-  if (dst_width != GetWidth() || dst_height > GetHeight()) {
+  if (dst_width != GetWidth() || dst_height <= 0 || dst_height > GetHeight()) {
     // ERROR: Bad dimensions
     return false;
   }
@@ -357,8 +371,16 @@ bool MJpegDecoder::DecodeToCallback(CallbackFunction fn,
   }
   SetScanlinePointers(databuf_);
   int lines_left = dst_height;
-  // TODO(fbarchard): Compute amount of lines to skip to implement vertical crop
+  // Compute amount of lines to skip to implement vertical crop.
+  // Round skip down to an even multiple of the maximum vertical sampling
+  // factor so every component skips whole rows and 4:2:0 callbacks receive
+  // even-sized chunks before the final remainder.
+  int v_align = decompress_struct_->max_v_samp_factor;
+  if (v_align & 1) {
+    v_align *= 2;
+  }
   int skip = (GetHeight() - dst_height) / 2;
+  skip -= skip % v_align;
   if (skip > 0) {
     while (skip >= GetImageScanlinesPerImcuRow()) {
       if (!DecodeImcuRow()) {
@@ -374,7 +396,6 @@ bool MJpegDecoder::DecodeToCallback(CallbackFunction fn,
         return false;
       }
       for (int i = 0; i < num_outbufs_; ++i) {
-        // TODO(fbarchard): Compute skip to avoid this
         assert(skip % GetVertSubSampFactor(i) == 0);
         int rows_to_skip = DivideAndRoundDown(skip, GetVertSubSampFactor(i));
         int data_to_skip = rows_to_skip * GetComponentStride(i);
@@ -382,7 +403,11 @@ bool MJpegDecoder::DecodeToCallback(CallbackFunction fn,
         // callback.
         databuf_[i] += data_to_skip;
       }
+      // Image lines wanted from this iMCU row, clamped to the destination.
       int scanlines_to_copy = GetImageScanlinesPerImcuRow() - skip;
+      if (scanlines_to_copy > lines_left) {
+        scanlines_to_copy = lines_left;
+      }
       (*fn)(opaque, databuf_, databuf_strides_, scanlines_to_copy);
       // Now change them back.
       for (int i = 0; i < num_outbufs_; ++i) {
@@ -480,17 +505,11 @@ void MJpegDecoder::AllocOutputBuffers(int num_outbufs) {
     // it.
     DestroyOutputBuffers();
 
-    scanlines_ = new uint8_t**[num_outbufs];
-    scanlines_sizes_ = new int[num_outbufs];
-    databuf_ = new uint8_t*[num_outbufs];
-    databuf_strides_ = new int[num_outbufs];
-
-    for (int i = 0; i < num_outbufs; ++i) {
-      scanlines_[i] = NULL;
-      scanlines_sizes_[i] = 0;
-      databuf_[i] = NULL;
-      databuf_strides_[i] = 0;
-    }
+    scanlines_ =
+        static_cast<uint8_t***>(calloc(num_outbufs, sizeof(uint8_t**)));
+    scanlines_sizes_ = static_cast<int*>(calloc(num_outbufs, sizeof(int)));
+    databuf_ = static_cast<uint8_t**>(calloc(num_outbufs, sizeof(uint8_t*)));
+    databuf_strides_ = static_cast<int*>(calloc(num_outbufs, sizeof(int)));
 
     num_outbufs_ = num_outbufs;
   }
@@ -498,13 +517,13 @@ void MJpegDecoder::AllocOutputBuffers(int num_outbufs) {
 
 void MJpegDecoder::DestroyOutputBuffers() {
   for (int i = 0; i < num_outbufs_; ++i) {
-    delete[] scanlines_[i];
-    delete[] databuf_[i];
+    free(scanlines_[i]);
+    free(databuf_[i]);
   }
-  delete[] scanlines_;
-  delete[] databuf_;
-  delete[] scanlines_sizes_;
-  delete[] databuf_strides_;
+  free(scanlines_);
+  free(databuf_);
+  free(scanlines_sizes_);
+  free(databuf_strides_);
   scanlines_ = NULL;
   databuf_ = NULL;
   scanlines_sizes_ = NULL;
