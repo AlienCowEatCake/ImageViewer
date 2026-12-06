@@ -1,21 +1,43 @@
-From ec1ebcbc5157fb85e080618dbd6d481c77c59e3a Mon Sep 17 00:00:00 2001
+From 85921b962e9e45af5551839c3562b012575cfefc Mon Sep 17 00:00:00 2001
 From: Peter Zhigalov <peter.zhigalov@gmail.com>
 Date: Thu, 13 Jun 2024 00:04:24 +0700
 Subject: [PATCH 1/5] Switch back from libdeflate to zlib
 
 ---
- src/lib/OpenEXRCore/compression.c | 171 ++++--------------------------
- 1 file changed, 20 insertions(+), 151 deletions(-)
+ src/lib/OpenEXRCore/compression.c | 196 +++---------------------------
+ 1 file changed, 20 insertions(+), 176 deletions(-)
 
 diff --git a/src/lib/OpenEXRCore/compression.c b/src/lib/OpenEXRCore/compression.c
-index ed8ee470..440876e7 100644
+index ad50fbe5..3eaf777c 100644
 --- a/src/lib/OpenEXRCore/compression.c
 +++ b/src/lib/OpenEXRCore/compression.c
-@@ -17,21 +17,7 @@
+@@ -17,46 +17,7 @@
  
  #include "OpenEXRConfigInternal.h"
  
 -#if OPENEXR_USE_INTERNAL_DEFLATE
+-/*
+- * On NetBSD, system headers already pulled in above transitively via
+- * <stdint.h> (e.g. <sys/bswap.h>) declare real, non-static bswap16/32/64
+- * functions. The vendored libdeflate sources declare their own static
+- * inline functions of the same names, which conflicts ("static declaration
+- * follows non-static declaration"). Rename libdeflate's symbols for the
+- * scope of these includes so they can't collide with the system's.
+- * (NetBSD's <sys/bswap.h> also defines bswap16/32/64 as function-like
+- * macros, so undefine those first to avoid a macro-redefinition warning.)
+- */
+-#    ifdef bswap16
+-#        undef bswap16
+-#    endif
+-#    ifdef bswap32
+-#        undef bswap32
+-#    endif
+-#    ifdef bswap64
+-#        undef bswap64
+-#    endif
+-#    define bswap16 openexr_deflate_bswap16
+-#    define bswap32 openexr_deflate_bswap32
+-#    define bswap64 openexr_deflate_bswap64
 -#    include "../../../external/deflate/lib/lib_common.h"
 -#    include "../../../external/deflate/lib/arm/cpu_features.c"
 -#    include "../../../external/deflate/lib/x86/cpu_features.c"
@@ -27,6 +49,9 @@ index ed8ee470..440876e7 100644
 -#    include "../../../external/deflate/lib/adler32.c"
 -#    include "../../../external/deflate/lib/zlib_compress.c"
 -#    include "../../../external/deflate/lib/zlib_decompress.c"
+-#    undef bswap16
+-#    undef bswap32
+-#    undef bswap64
 -#else
 -#    include <libdeflate.h>
 -#endif
@@ -34,7 +59,7 @@ index ed8ee470..440876e7 100644
  
  #include <string.h>
  #ifdef _MSC_VER
-@@ -41,12 +27,6 @@ static inline int strcasecmp (const char* a, const char* b)
+@@ -66,12 +27,6 @@ static inline int strcasecmp (const char* a, const char* b)
  }
  #endif
  
@@ -47,7 +72,7 @@ index ed8ee470..440876e7 100644
  /* value Aras found to be better trade off of speed vs size */
  #define EXR_DEFAULT_ZLIB_COMPRESS_LEVEL 4
  
-@@ -57,7 +37,7 @@ exr_compress_max_buffer_size (size_t in_bytes)
+@@ -82,7 +37,7 @@ exr_compress_max_buffer_size (size_t in_bytes)
  {
      size_t r, extra;
  
@@ -56,7 +81,7 @@ index ed8ee470..440876e7 100644
      /*
       * lib deflate has a message about needing a 9 byte boundary
       * but is unclear if it actually adds that or not
-@@ -103,19 +83,8 @@ exr_compress_buffer (
+@@ -128,19 +83,8 @@ exr_compress_buffer (
      size_t              out_bytes_avail,
      size_t*             actual_out)
  {
@@ -78,7 +103,7 @@ index ed8ee470..440876e7 100644
  
      if (level < 0)
      {
-@@ -124,87 +93,17 @@ exr_compress_buffer (
+@@ -149,87 +93,17 @@ exr_compress_buffer (
          if (level < 0) level = EXR_DEFAULT_ZLIB_COMPRESS_LEVEL;
      }
  
@@ -88,7 +113,9 @@ index ed8ee470..440876e7 100644
 -    comp = libdeflate_alloc_compressor (level);
 -#endif
 -    if (comp)
--    {
++    res = compress2 ((Bytef*)out, &outsz, (const Bytef*)in, in_bytes, level);
++    if (res == Z_OK)
+     {
 -        size_t outsz;
 -        outsz =
 -            libdeflate_zlib_compress (comp, in, in_bytes, out, out_bytes_avail);
@@ -139,9 +166,7 @@ index ed8ee470..440876e7 100644
 -        /* it's an error to not consume the full buffer, right? */
 -    }
 -    else if (res == LIBDEFLATE_INSUFFICIENT_SPACE)
-+    res = compress2 ((Bytef*)out, &outsz, (const Bytef*)in, in_bytes, level);
-+    if (res == Z_OK)
-     {
+-    {
 -        return EXR_ERR_OUT_OF_MEMORY;
 -    }
 -    else if (res == LIBDEFLATE_SHORT_OUTPUT)
@@ -170,7 +195,7 @@ index ed8ee470..440876e7 100644
  exr_result_t internal_exr_decode_uncompress_buffer (
      exr_decode_pipeline_t* decode,
      const void*            in,
-@@ -213,31 +112,6 @@ exr_result_t internal_exr_decode_uncompress_buffer (
+@@ -238,31 +112,6 @@ exr_result_t internal_exr_decode_uncompress_buffer (
      size_t                 out_bytes_avail,
      size_t*                actual_out)
  {
@@ -202,7 +227,7 @@ index ed8ee470..440876e7 100644
      return exr_uncompress_buffer (decode->context, in, in_bytes,
                                    out, out_bytes_avail, actual_out);
  }
-@@ -253,25 +127,20 @@ exr_uncompress_buffer (
+@@ -278,25 +127,20 @@ exr_uncompress_buffer (
      size_t              out_bytes_avail,
      size_t*             actual_out)
  {
@@ -241,5 +266,5 @@ index ed8ee470..440876e7 100644
      return EXR_ERR_OUT_OF_MEMORY;
  }
 -- 
-2.55.0
+2.56.1
 

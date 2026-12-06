@@ -1,18 +1,18 @@
-From f3bf6072d9ce3e2312533ef9b2a3342ae0022ebc Mon Sep 17 00:00:00 2001
+From cd1bcd71d5b21692d7c93e4de4ade8bb14188f8f Mon Sep 17 00:00:00 2001
 From: Peter Zhigalov <peter.zhigalov@gmail.com>
 Date: Mon, 6 Oct 2025 01:39:17 +0700
 Subject: [PATCH 4/5] Allow disabling OpenJPH and using optional OpenJPEG
  instead
 
 ---
- src/lib/OpenEXRCore/internal_ht.cpp | 234 ++++++++++++++++++++++++++++
- 1 file changed, 234 insertions(+)
+ src/lib/OpenEXRCore/internal_ht.cpp | 237 ++++++++++++++++++++++++++++
+ 1 file changed, 237 insertions(+)
 
 diff --git a/src/lib/OpenEXRCore/internal_ht.cpp b/src/lib/OpenEXRCore/internal_ht.cpp
-index 9023d63b..23e3265e 100644
+index 7b3c5ff6..b000ecbb 100644
 --- a/src/lib/OpenEXRCore/internal_ht.cpp
 +++ b/src/lib/OpenEXRCore/internal_ht.cpp
-@@ -10,12 +10,19 @@
+@@ -11,12 +11,19 @@
  #include <fstream>
  #include <memory>
  
@@ -32,15 +32,16 @@ index 9023d63b..23e3265e 100644
  
  #include "openexr_decode.h"
  #include "openexr_encode.h"
-@@ -24,6 +31,7 @@
- #include "internal_ht_quality.h"
- #include "internal_legacy_structs.h"
+@@ -27,6 +34,8 @@
+ 
+ #include "internal_xdr.h"
  
 +#ifndef OPENEXR_DISABLE_OJPH
- /**
-  * OpenJPH output file that is backed by a fixed-size memory buffer
-  */
-@@ -162,11 +170,73 @@ class staticmem_outfile : public ojph::outfile_base
++
+ namespace
+ {
+ /* Returns the range the float NLT table has to cover for a chunk: half's
+@@ -270,11 +279,73 @@ class staticmem_outfile : public ojph::outfile_base
      ojph::ui8 *buf;
      ojph::ui8 *cur_ptr;
    };
@@ -112,9 +113,25 @@ index 9023d63b..23e3265e 100644
      ojph::codestream cs;
 +#endif
      size_t header_sz = 0;
+     HeaderMagic magic = HeaderMagic::V1;
  };
+@@ -334,6 +405,7 @@ static void destroy_ht_decompress_context (exr_decode_pipeline_t* decode)
+     decode->free_compression_context = NULL;
+ }
  
-@@ -318,6 +388,7 @@ ht_undo_impl (
++#ifndef OPENEXR_DISABLE_OJPH
+ /* Decodes one line of samples into the EXR pixel buffer; with legacy_tf
+  * the legacy transfer function is undone on the way. */
+ static inline void
+@@ -372,6 +444,7 @@ decode_line (
+         unaligned_store32_array (out, (const uint32_t*) src, width);
+     }
+ }
++#endif
+ 
+ static exr_result_t
+ ht_undo_impl (
+@@ -475,6 +548,7 @@ ht_undo_impl (
          }
      }
  
@@ -122,7 +139,7 @@ index 9023d63b..23e3265e 100644
      ojph::mem_infile infile;
      infile.open (
          reinterpret_cast<const ojph::ui8*> (compressed_data) + ctxt->header_sz,
-@@ -522,6 +593,164 @@ ht_undo_impl (
+@@ -656,6 +730,164 @@ ht_undo_impl (
      }
  
      infile.close ();
@@ -285,9 +302,9 @@ index 9023d63b..23e3265e 100644
 +    rv = EXR_ERR_FEATURE_NOT_IMPLEMENTED;
 +#endif
  
-     return rv;
- }
-@@ -553,6 +782,7 @@ internal_exr_undo_ht (
+     decode->bytes_decompressed = uncompressed_size;
+ 
+@@ -689,6 +921,7 @@ internal_exr_undo_ht (
  static exr_result_t
  ht_apply_impl (exr_encode_pipeline_t* encode)
  {
@@ -295,7 +312,7 @@ index 9023d63b..23e3265e 100644
      exr_result_t rv = EXR_ERR_SUCCESS;
  
      std::vector<CodestreamChannelInfo> cs_channel_info (encode->channel_count);
-@@ -877,6 +1107,10 @@ ht_apply_impl (exr_encode_pipeline_t* encode)
+@@ -1065,6 +1298,10 @@ ht_apply_impl (exr_encode_pipeline_t* encode)
      }
  
      return rv;
@@ -307,5 +324,5 @@ index 9023d63b..23e3265e 100644
  
  extern "C" exr_result_t
 -- 
-2.55.0
+2.56.1
 
