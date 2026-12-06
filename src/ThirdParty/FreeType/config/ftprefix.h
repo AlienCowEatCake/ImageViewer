@@ -4,7 +4,11 @@
 #define FT_MSB_USE_C_IMPL 1
 
 /*
+Linux:
 nm -C libtp_freetype.a | grep -E '^[a-z0-9]{16} [TDBR]' | sed 's|^.* . \(.*\)$|#define \1 tp_\1|' | LANG=C sort -u
+
+macOS:
+nm -C libtp_freetype.a | grep -E '^[a-z0-9]{16} [TDBRS]' | sed 's|^.* . _\(.*\)$|#define \1 tp_\1|' | LANG=C sort -u
 */
 
 #define FTC_CMapCache_Lookup tp_FTC_CMapCache_Lookup
@@ -637,6 +641,7 @@ nm -C libtp_freetype.a | grep -E '^[a-z0-9]{16} [TDBR]' | sed 's|^.* . \(.*\)$|#
 #define ft_validator_error tp_ft_validator_error
 #define ft_validator_init tp_ft_validator_init
 #define ft_validator_run tp_ft_validator_run
+#define hvf_driver_class tp_hvf_driver_class
 #define pcf_driver_class tp_pcf_driver_class
 #define pfr_cmap_class_rec tp_pfr_cmap_class_rec
 #define pfr_driver_class tp_pfr_driver_class
@@ -667,10 +672,12 @@ nm -C libtp_freetype.a | grep -E '^[a-z0-9]{16} [TDBR]' | sed 's|^.* . \(.*\)$|#
 #define tt_cmap12_class_rec tp_tt_cmap12_class_rec
 #define tt_cmap13_class_rec tp_tt_cmap13_class_rec
 #define tt_cmap14_class_rec tp_tt_cmap14_class_rec
+#define tt_cmap15_class_rec tp_tt_cmap15_class_rec
 #define tt_cmap2_class_rec tp_tt_cmap2_class_rec
 #define tt_cmap4_class_rec tp_tt_cmap4_class_rec
 #define tt_cmap6_class_rec tp_tt_cmap6_class_rec
 #define tt_cmap8_class_rec tp_tt_cmap8_class_rec
+#define tt_cmap_dmap_class_rec tp_tt_cmap_dmap_class_rec
 #define tt_cmap_unicode_class_rec tp_tt_cmap_unicode_class_rec
 #define tt_default_graphics_state tp_tt_default_graphics_state
 #define tt_driver_class tp_tt_driver_class

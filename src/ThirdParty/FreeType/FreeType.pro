@@ -10,7 +10,7 @@ QT -= core gui
 CONFIG -= warn_on
 CONFIG += exceptions_off rtti_off warn_off
 
-THIRDPARTY_FREETYPE_PATH = $${PWD}/freetype-2.14.3
+THIRDPARTY_FREETYPE_PATH = $${PWD}/freetype-2.15.0
 THIRDPARTY_FREETYPE_CONFIG_PATH = $${PWD}/config
 
 include(../../Features.pri)
@@ -28,7 +28,7 @@ DEFINES += FT_CONFIG_OPTION_USE_PNG
 DEFINES += TT_CONFIG_OPTION_SUBPIXEL_HINTING
 DEFINES += FT_CONFIG_OPTION_NO_ASSEMBLER
 
-# https://github.com/qt/qtbase/blob/v6.10.0-rc1/src/3rdparty/freetype/CMakeLists.txt
+# https://github.com/qt/qtbase/blob/v6.12.1/src/3rdparty/freetype/CMakeLists.txt
 SOURCES += \
     $${THIRDPARTY_FREETYPE_PATH}/src/autofit/afadjust.c \
     $${THIRDPARTY_FREETYPE_PATH}/src/autofit/afgsub.c \
@@ -57,6 +57,7 @@ SOURCES += \
     $${THIRDPARTY_FREETYPE_PATH}/src/cff/cff.c \
     $${THIRDPARTY_FREETYPE_PATH}/src/cid/type1cid.c \
     $${THIRDPARTY_FREETYPE_PATH}/src/gzip/ftgzip.c \
+    $${THIRDPARTY_FREETYPE_PATH}/src/hvf/hvf.c \
     $${THIRDPARTY_FREETYPE_PATH}/src/lzw/ftlzw.c \
     $${THIRDPARTY_FREETYPE_PATH}/src/pcf/pcf.c \
     $${THIRDPARTY_FREETYPE_PATH}/src/pfr/pfr.c \
@@ -69,6 +70,7 @@ SOURCES += \
     $${THIRDPARTY_FREETYPE_PATH}/src/smooth/smooth.c \
     $${THIRDPARTY_FREETYPE_PATH}/src/svg/svg.c \
     $${THIRDPARTY_FREETYPE_PATH}/src/truetype/truetype.c \
+    $${THIRDPARTY_FREETYPE_PATH}/src/truetype/ttvarc.c \
     $${THIRDPARTY_FREETYPE_PATH}/src/type1/type1.c \
     $${THIRDPARTY_FREETYPE_PATH}/src/type42/type42.c \
     $${THIRDPARTY_FREETYPE_PATH}/src/winfonts/winfnt.c \
@@ -82,6 +84,7 @@ SOURCES += \
 HEADERS += \
     $${THIRDPARTY_FREETYPE_PATH}/builds/amiga/include/config/ftconfig.h \
     $${THIRDPARTY_FREETYPE_PATH}/builds/amiga/include/config/ftmodule.h \
+    $${THIRDPARTY_FREETYPE_PATH}/builds/plan9/p9lib.h \
     $${THIRDPARTY_FREETYPE_PATH}/builds/vms/ftconfig.h \
     $${THIRDPARTY_FREETYPE_PATH}/devel/ft2build.h \
     $${THIRDPARTY_FREETYPE_PATH}/devel/ftoption.h \
@@ -175,6 +178,7 @@ HEADERS += \
     $${THIRDPARTY_FREETYPE_PATH}/include/freetype/internal/services/svttcmap.h \
     $${THIRDPARTY_FREETYPE_PATH}/include/freetype/internal/services/svtteng.h \
     $${THIRDPARTY_FREETYPE_PATH}/include/freetype/internal/services/svttglyf.h \
+    $${THIRDPARTY_FREETYPE_PATH}/include/freetype/internal/services/svvarc.h \
     $${THIRDPARTY_FREETYPE_PATH}/include/freetype/internal/services/svwinfnt.h \
     $${THIRDPARTY_FREETYPE_PATH}/include/freetype/internal/sfnt.h \
     $${THIRDPARTY_FREETYPE_PATH}/include/freetype/internal/svginterface.h \
@@ -256,6 +260,10 @@ HEADERS += \
     $${THIRDPARTY_FREETYPE_PATH}/src/gzip/inftrees.h \
     $${THIRDPARTY_FREETYPE_PATH}/src/gzip/zlib.h \
     $${THIRDPARTY_FREETYPE_PATH}/src/gzip/zutil.h \
+    $${THIRDPARTY_FREETYPE_PATH}/src/hvf/hvfdrv.h \
+    $${THIRDPARTY_FREETYPE_PATH}/src/hvf/hvferror.h \
+    $${THIRDPARTY_FREETYPE_PATH}/src/hvf/hvfload.h \
+    $${THIRDPARTY_FREETYPE_PATH}/src/hvf/hvfobjs.h \
     $${THIRDPARTY_FREETYPE_PATH}/src/lzw/ftzopen.h \
     $${THIRDPARTY_FREETYPE_PATH}/src/otvalid/otvalid.h \
     $${THIRDPARTY_FREETYPE_PATH}/src/otvalid/otvcommn.h \
@@ -342,6 +350,7 @@ HEADERS += \
     $${THIRDPARTY_FREETYPE_PATH}/src/truetype/ttinterp.h \
     $${THIRDPARTY_FREETYPE_PATH}/src/truetype/ttobjs.h \
     $${THIRDPARTY_FREETYPE_PATH}/src/truetype/ttpload.h \
+    $${THIRDPARTY_FREETYPE_PATH}/src/truetype/ttvarc.h \
     $${THIRDPARTY_FREETYPE_PATH}/src/type1/t1afm.h \
     $${THIRDPARTY_FREETYPE_PATH}/src/type1/t1driver.h \
     $${THIRDPARTY_FREETYPE_PATH}/src/type1/t1errors.h \
