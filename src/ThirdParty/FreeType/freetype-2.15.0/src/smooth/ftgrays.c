@@ -1956,6 +1956,33 @@ typedef ptrdiff_t  FT_PtrDist;
   }
 
 
+/*
+ * MSVC 2022 and 2026 on ARM64 with /O2 optimizations:
+ * src\smooth\ftgrays.c(1962) : fatal error C1001: Internal compiler error.
+ * (compiler file 'F:\1\s\src\vctools\Compiler\Utc\src\p2\main.cpp', line 281)
+ *  To work around this problem, try simplifying or changing the program near the locations listed above.
+ * If possible please provide a repro here: https://developercommunity.visualstudio.com
+ * Please choose the Technical Support command on the Visual C++
+ *  Help menu, or open the Technical Support help file for more information
+ *   cl!UtcBldCompileSerializedFile()+0x3f958c
+ *   cl!UtcBldCompileSerializedFile()+0x3f958c
+ *   cl!UtcBldCompileSerializedFile()+0x3f9aec
+ *   cl!UtcBldCompileSerializedFile()+0x3f7488
+ *   cl!UtcBldCompileSerializedFile()+0x3f532c
+ *   cl!UtcBldCompileSerializedFile()+0x3f5108
+ *   cl!UtcBldCompileSerializedFile()+0x593024
+ *   cl!UtcBldCompileSerializedFile()+0x3f2664
+ *   cl!UtcBldCompileSerializedFile()+0x181778
+ *   cl!DllGetObjHandler()+0x27a80
+ *   cl!DllGetObjHandler()+0x19ccc
+ *   cl!DllGetObjHandler()+0x2a7e8
+ *   cl!UtcBldCompileSerializedFile()+0x3b1e58
+ *   cl!register_onexit_function()+0x98
+ */
+#if defined( _MSC_VER ) && (defined( _M_ARM64 ) || defined( _M_ARM64EC ))
+#pragma optimize( "", off )
+#endif /* _MSC_VER */
+
   static int
   gray_raster_render( FT_Raster                raster,
                       const FT_Raster_Params*  params )
@@ -2071,6 +2098,10 @@ typedef ptrdiff_t  FT_PtrDist;
 
     return ret;
   }
+
+#if defined( _MSC_VER ) && (defined( _M_ARM64 ) || defined( _M_ARM64EC ))
+#pragma optimize( "", on )
+#endif /* _MSC_VER */
 
 
   /**** RASTER OBJECT CREATION: In stand-alone mode, we simply use *****/
