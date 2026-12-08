@@ -22,12 +22,12 @@
 <context>
     <name>ImageViewerWidget</name>
     <message>
-        <location filename="../../src/GUI/MainWindow/ImageViewerWidget.cpp" line="229"/>
+        <location filename="../../src/GUI/MainWindow/ImageViewerWidget.cpp" line="227"/>
         <source>Next</source>
         <translation type="unfinished">下一張</translation>
     </message>
     <message>
-        <location filename="../../src/GUI/MainWindow/ImageViewerWidget.cpp" line="238"/>
+        <location filename="../../src/GUI/MainWindow/ImageViewerWidget.cpp" line="236"/>
         <source>Previous</source>
         <translation type="unfinished">上一張</translation>
     </message>
@@ -1497,47 +1497,47 @@
 <context>
     <name>Themes</name>
     <message>
-        <location filename="../../src/main.cpp" line="88"/>
+        <location filename="../../src/main.cpp" line="89"/>
         <source>System</source>
         <translation>跟隨系統</translation>
     </message>
     <message>
-        <location filename="../../src/main.cpp" line="91"/>
+        <location filename="../../src/main.cpp" line="92"/>
         <source>Light</source>
         <translation type="unfinished">淺色</translation>
     </message>
     <message>
-        <location filename="../../src/main.cpp" line="100"/>
+        <location filename="../../src/main.cpp" line="101"/>
         <source>Fusion</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../src/main.cpp" line="104"/>
+        <location filename="../../src/main.cpp" line="105"/>
         <source>Fusion Light</source>
         <translation>Fusion 淺色</translation>
     </message>
     <message>
-        <location filename="../../src/main.cpp" line="108"/>
+        <location filename="../../src/main.cpp" line="109"/>
         <source>Fusion Dark</source>
         <translation>Fusion 深色</translation>
     </message>
     <message>
-        <location filename="../../src/main.cpp" line="113"/>
+        <location filename="../../src/main.cpp" line="114"/>
         <source>Windows</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../src/main.cpp" line="117"/>
+        <location filename="../../src/main.cpp" line="118"/>
         <source>Windows 95</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../src/main.cpp" line="121"/>
+        <location filename="../../src/main.cpp" line="122"/>
         <source>Windows 2000</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../src/main.cpp" line="95"/>
+        <location filename="../../src/main.cpp" line="96"/>
         <source>Dark</source>
         <translation>深色</translation>
     </message>

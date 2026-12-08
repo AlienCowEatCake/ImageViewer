@@ -4,76 +4,76 @@
 <context>
     <name>FileUtils</name>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="661"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="660"/>
         <source>The specified path was not found</source>
         <translation>O caminho indicado não foi encontrado</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="675"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="674"/>
         <source>Permission denied</source>
         <translation>Permissão negada</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="701"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="700"/>
         <source>Could not find mount point for specified path</source>
         <translation>Não foi possível encontrar o ponto de montagem para o caminho indicado</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="131"/>
-        <location filename="../../src/Utils/FileUtils.cpp" line="710"/>
-        <location filename="../../src/Utils/FileUtils.cpp" line="732"/>
-        <location filename="../../src/Utils/FileUtils.cpp" line="809"/>
-        <location filename="../../src/Utils/FileUtils.cpp" line="815"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="130"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="709"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="731"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="808"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="814"/>
         <source>The specified path could not be moved to Trash</source>
         <translation>O caminho indicado não pôde ser movido para a Lixeira</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="803"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="802"/>
         <source>The specified path does not exist</source>
         <translation>O caminho indicado não existe</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="339"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="338"/>
         <source>Failed to init BEntry for specified path: %1</source>
         <translation>Falha ao iniciar BEntry para o caminho indicado: %1</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="147"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="146"/>
         <source>The bundle with identifier `com.apple.CoreServices` was not found.</source>
         <translation>O conjunto identificado como `com.apple.CoreServices` não foi encontrado.</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="158"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="157"/>
         <source>The function with name `FSPathMakeRefWithOptions` was not found.</source>
         <translation>A função nomeada `FSPathMakeRefWithOptions`  não foi encontrada.</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="165"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="164"/>
         <source>The function with name `FSMoveObjectToTrashSync` was not found.</source>
         <translation>A função nomeada `FSMoveObjectToTrashSync` não foi encontrada.</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="172"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="171"/>
         <source>The function with name `GetMacOSStatusCommentString` was not found.</source>
         <translation>A função nomeada `FSMoveObjectToTrashSync`  não foi encontrada.</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="349"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="348"/>
         <source>Failed to get entry_ref for specified path: %1</source>
         <translation>Falha ao obter entry_ref para o caminho:  %1</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="359"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="358"/>
         <source>Failed to find Trash: %1</source>
         <translation>Falha ao encontrar Lixeira: %1</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="369"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="368"/>
         <source>Failed to init BDirectory for %1: %2</source>
         <translation>Falha ao iniciar BDirectory para %1: %2</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="394"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="393"/>
         <source>Failed to move entry into trash %1: %2</source>
         <translation>Falha ao mover entrada para a lixeira %1: %2</translation>
     </message>
@@ -122,12 +122,12 @@
 <context>
     <name>ThemeManager</name>
     <message>
-        <location filename="../../src/Utils/ThemeManager.cpp" line="403"/>
+        <location filename="../../src/Utils/ThemeManager.cpp" line="402"/>
         <source>Restart Required</source>
         <translation>É preciso reiniciar</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/ThemeManager.cpp" line="404"/>
+        <location filename="../../src/Utils/ThemeManager.cpp" line="403"/>
         <source>The theme change will take effect after a restart of application.</source>
         <translation>A mudança de tema será aplicada após o reinício a aplicação.</translation>
     </message>

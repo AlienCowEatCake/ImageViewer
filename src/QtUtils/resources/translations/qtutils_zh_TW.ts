@@ -4,76 +4,76 @@
 <context>
     <name>FileUtils</name>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="661"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="660"/>
         <source>The specified path was not found</source>
         <translation>未找到指定路徑</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="675"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="674"/>
         <source>Permission denied</source>
         <translation>拒絕授權</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="701"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="700"/>
         <source>Could not find mount point for specified path</source>
         <translation>無法找到指定路徑的掛載點</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="131"/>
-        <location filename="../../src/Utils/FileUtils.cpp" line="710"/>
-        <location filename="../../src/Utils/FileUtils.cpp" line="732"/>
-        <location filename="../../src/Utils/FileUtils.cpp" line="809"/>
-        <location filename="../../src/Utils/FileUtils.cpp" line="815"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="130"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="709"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="731"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="808"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="814"/>
         <source>The specified path could not be moved to Trash</source>
         <translation>指定路徑無法移至回收桶</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="803"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="802"/>
         <source>The specified path does not exist</source>
         <translation>指定路徑不存在</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="339"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="338"/>
         <source>Failed to init BEntry for specified path: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="147"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="146"/>
         <source>The bundle with identifier `com.apple.CoreServices` was not found.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="158"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="157"/>
         <source>The function with name `FSPathMakeRefWithOptions` was not found.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="165"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="164"/>
         <source>The function with name `FSMoveObjectToTrashSync` was not found.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="172"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="171"/>
         <source>The function with name `GetMacOSStatusCommentString` was not found.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="349"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="348"/>
         <source>Failed to get entry_ref for specified path: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="359"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="358"/>
         <source>Failed to find Trash: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="369"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="368"/>
         <source>Failed to init BDirectory for %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../src/Utils/FileUtils.cpp" line="394"/>
+        <location filename="../../src/Utils/FileUtils.cpp" line="393"/>
         <source>Failed to move entry into trash %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -122,12 +122,12 @@
 <context>
     <name>ThemeManager</name>
     <message>
-        <location filename="../../src/Utils/ThemeManager.cpp" line="403"/>
+        <location filename="../../src/Utils/ThemeManager.cpp" line="402"/>
         <source>Restart Required</source>
         <translation>需要重啟</translation>
     </message>
     <message>
-        <location filename="../../src/Utils/ThemeManager.cpp" line="404"/>
+        <location filename="../../src/Utils/ThemeManager.cpp" line="403"/>
         <source>The theme change will take effect after a restart of application.</source>
         <translation>主題更改將在重新啟動應用程序後生效。</translation>
     </message>
