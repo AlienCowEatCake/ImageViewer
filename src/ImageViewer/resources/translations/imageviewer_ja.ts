@@ -6,17 +6,17 @@
     <message>
         <location filename="../../src/GUI/Dialogs/AboutDialog.cpp" line="195"/>
         <source>Translators can write copyrights or notes for about window here</source>
-        <translation type="unfinished"></translation>
+        <translation>Japanese translation : coolvitto</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/AboutDialog.cpp" line="896"/>
         <source>About</source>
-        <translation type="unfinished">情報</translation>
+        <translation>バージョン情報</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/AboutDialog.cpp" line="913"/>
         <source>License</source>
-        <translation type="unfinished">ライセンス</translation>
+        <translation>ライセンス</translation>
     </message>
 </context>
 <context>
@@ -24,12 +24,12 @@
     <message>
         <location filename="../../src/GUI/MainWindow/ImageViewerWidget.cpp" line="227"/>
         <source>Next</source>
-        <translation type="unfinished">次へ</translation>
+        <translation>次へ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/ImageViewerWidget.cpp" line="236"/>
         <source>Previous</source>
-        <translation type="unfinished">前へ</translation>
+        <translation>前へ</translation>
     </message>
 </context>
 <context>
@@ -37,32 +37,32 @@
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="39"/>
         <source>%1 B</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 B</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="40"/>
         <source>%1 KiB</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 KiB</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="41"/>
         <source>%1 MiB</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 MiB</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="42"/>
         <source>%1 GiB</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 GiB</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="43"/>
         <source>%1 TiB</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 TiB</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="81"/>
         <source>Image Information</source>
-        <translation type="unfinished"></translation>
+        <translation>画像情報</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="93"/>
@@ -76,72 +76,72 @@
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="144"/>
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="152"/>
         <source>General Info</source>
-        <translation type="unfinished"></translation>
+        <translation>一般情報</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="94"/>
         <source>File Name</source>
-        <translation type="unfinished"></translation>
+        <translation>ファイル名</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="102"/>
         <source>Resolution</source>
-        <translation type="unfinished"></translation>
+        <translation>解像度</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="108"/>
         <source>Decoder</source>
-        <translation type="unfinished"></translation>
+        <translation>デコーダー</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="114"/>
         <source>File Size</source>
-        <translation type="unfinished"></translation>
+        <translation>ファイルサイズ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="120"/>
         <source>Created</source>
-        <translation type="unfinished"></translation>
+        <translation>作成日時</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="126"/>
         <source>Last Modified</source>
-        <translation type="unfinished"></translation>
+        <translation>最終更新日時</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="133"/>
         <source>Owner</source>
-        <translation type="unfinished"></translation>
+        <translation>所有者</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="139"/>
         <source>Group</source>
-        <translation type="unfinished"></translation>
+        <translation>グループ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="145"/>
         <source>Permissions</source>
-        <translation type="unfinished"></translation>
+        <translation>パーミッション</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog.cpp" line="153"/>
         <source>Absolute Path</source>
-        <translation type="unfinished"></translation>
+        <translation>絶対パス</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog_p.h" line="52"/>
         <source>Type</source>
-        <translation type="unfinished"></translation>
+        <translation>種類</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog_p.h" line="53"/>
         <source>Tag</source>
-        <translation type="unfinished"></translation>
+        <translation>タグ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/InfoDialog_p.h" line="54"/>
         <source>Value</source>
-        <translation type="unfinished"></translation>
+        <translation>値</translation>
     </message>
 </context>
 <context>
@@ -149,229 +149,229 @@
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="891"/>
         <source>Previous</source>
-        <translation type="unfinished">前へ</translation>
+        <translation>前へ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="892"/>
         <source>Previous</source>
         <comment>Short form of &apos;Previous&apos;</comment>
-        <translation type="unfinished">前へ</translation>
+        <translation>前へ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="893"/>
         <source>Next</source>
-        <translation type="unfinished">次へ</translation>
+        <translation>次へ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="894"/>
         <source>Next</source>
         <comment>Short form of &apos;Next&apos;</comment>
-        <translation type="unfinished">次へ</translation>
+        <translation>次へ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="895"/>
         <source>Navigate</source>
         <comment>Short form of &apos;Navigate&apos;</comment>
-        <translation type="unfinished">ナビゲーション</translation>
+        <translation>ナビゲーション</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="899"/>
         <source>Slideshow</source>
         <comment>Short form of &apos;Slideshow&apos;</comment>
-        <translation type="unfinished">スライドショ</translation>
+        <translation>スライドショー</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="903"/>
         <source>Zoom Out</source>
-        <translation type="unfinished">縮小</translation>
+        <translation>縮小</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="904"/>
         <source>Zoom Out</source>
         <comment>Short form of &apos;Zoom Out&apos;</comment>
-        <translation type="unfinished">縮小</translation>
+        <translation>縮小</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="905"/>
         <source>Zoom In</source>
-        <translation type="unfinished">拡大</translation>
+        <translation>拡大</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="906"/>
         <source>Zoom In</source>
         <comment>Short form of &apos;Zoom In&apos;</comment>
-        <translation type="unfinished">拡大</translation>
+        <translation>拡大</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="907"/>
         <source>Zoom</source>
         <comment>Short form of &apos;Zoom&apos;</comment>
-        <translation type="unfinished">サイズ変更</translation>
+        <translation>ズーム</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="911"/>
         <source>Fit Image To Window Size</source>
-        <translation type="unfinished">ウィンドウサイズに合わせる</translation>
+        <translation>ウィンドウサイズに合わせる</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="912"/>
         <source>Fit</source>
         <comment>Short form of &apos;Fit Image To Window Size&apos;</comment>
-        <translation type="unfinished">合わせる</translation>
+        <translation>フィット</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="917"/>
         <source>Original Size</source>
-        <translation type="unfinished">原寸大</translation>
+        <translation>原寸大</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="918"/>
         <source>1:1</source>
         <comment>Short form of &apos;Original Size&apos;</comment>
-        <translation type="unfinished"></translation>
+        <translation>1:1</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="923"/>
         <source>Full Screen</source>
-        <translation type="unfinished">フルスクリーン</translation>
+        <translation>フルスクリーン</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="924"/>
         <source>Full Screen</source>
         <comment>Short form of &apos;Full Screen&apos;</comment>
-        <translation type="unfinished">フルスクリーン</translation>
+        <translation>フルスクリーン</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="929"/>
         <source>Rotate Counterclockwise</source>
-        <translation type="unfinished">反時計回りに回転する</translation>
+        <translation>反時計回りに回転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="930"/>
         <source>Rotate Counterclockwise</source>
         <comment>Short form of &apos;Rotate Counterclockwise&apos;</comment>
-        <translation type="unfinished">反時計回りに回転する</translation>
+        <translation>反時計回りに回転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="931"/>
         <source>Rotate Clockwise</source>
-        <translation type="unfinished">時計回りに回転する</translation>
+        <translation>時計回りに回転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="932"/>
         <source>Rotate Clockwise</source>
         <comment>Short form of &apos;Rotate Clockwise&apos;</comment>
-        <translation type="unfinished">時計回りに回転する</translation>
+        <translation>時計回りに回転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="933"/>
         <source>Rotate</source>
         <comment>Short form of &apos;Rotate&apos;</comment>
-        <translation type="unfinished">回転</translation>
+        <translation>回転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="937"/>
         <source>Flip Horizontal</source>
-        <translation type="unfinished">水平方向に裏返す</translation>
+        <translation>左右反転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="938"/>
         <source>Flip Horizontal</source>
         <comment>Short form of &apos;Flip Horizontal&apos;</comment>
-        <translation type="unfinished">水平方向に裏返す</translation>
+        <translation>左右反転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="939"/>
         <source>Flip Vertical</source>
-        <translation type="unfinished">垂直方向に裏返す</translation>
+        <translation>上下反転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="940"/>
         <source>Flip Vertical</source>
         <comment>Short form of &apos;Flip Vertical&apos;</comment>
-        <translation type="unfinished">垂直方向に裏返す</translation>
+        <translation>上下反転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="941"/>
         <source>Flip</source>
         <comment>Short form of &apos;Flip&apos;</comment>
-        <translation type="unfinished">鏡像反転</translation>
+        <translation>反転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="945"/>
         <source>Open File</source>
-        <translation type="unfinished">ファイルを開く</translation>
+        <translation>ファイルを開く</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="946"/>
         <source>Open</source>
         <comment>Short form of &apos;Open File&apos;</comment>
-        <translation type="unfinished">開く</translation>
+        <translation>開く</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="950"/>
         <source>Save File As</source>
-        <translation type="unfinished">名前をつけて保存</translation>
+        <translation>名前を付けて保存</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="951"/>
         <source>Save</source>
         <comment>Short form of &apos;Save File As&apos;</comment>
-        <translation type="unfinished">保存</translation>
+        <translation>保存</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="955"/>
         <source>Delete File</source>
-        <translation type="unfinished">ファイルを削除する</translation>
+        <translation>ファイルを削除</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="956"/>
         <source>Delete</source>
         <comment>Short form of &apos;Delete File&apos;</comment>
-        <translation type="unfinished">削除する</translation>
+        <translation>削除</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="960"/>
         <source>Print</source>
-        <translation type="unfinished">印刷</translation>
+        <translation>印刷</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="961"/>
         <source>Print</source>
         <comment>Short form of &apos;Print&apos;</comment>
-        <translation type="unfinished">印刷</translation>
+        <translation>印刷</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="965"/>
         <source>Preferences</source>
-        <translation type="unfinished">設定</translation>
+        <translation>設定</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="966"/>
         <source>Preferences</source>
         <comment>Short form of &apos;Preferences&apos;</comment>
-        <translation type="unfinished">設定</translation>
+        <translation>設定</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="970"/>
         <source>Quit</source>
-        <translation type="unfinished">終了</translation>
+        <translation>終了</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="971"/>
         <source>Quit</source>
         <comment>Short form of &apos;Quit&apos;</comment>
-        <translation type="unfinished">終了</translation>
+        <translation>終了</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="990"/>
         <source>Start Slideshow</source>
-        <translation type="unfinished">スライドショーを開始</translation>
+        <translation>スライドショーを開始</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacToolBar.mm" line="996"/>
         <source>Stop Slideshow</source>
-        <translation type="unfinished">スライドショーを終了</translation>
+        <translation>スライドショーを終了</translation>
     </message>
 </context>
 <context>
@@ -379,72 +379,72 @@
     <message>
         <location filename="../../src/GUI/MainWindow/MacTouchBar.mm" line="514"/>
         <source>Navigate</source>
-        <translation type="unfinished">ナビゲーション</translation>
+        <translation>ナビゲーション</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacTouchBar.mm" line="515"/>
         <source>Slideshow</source>
-        <translation type="unfinished">スライドショ</translation>
+        <translation>スライドショー</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacTouchBar.mm" line="516"/>
         <source>Zoom</source>
-        <translation type="unfinished">サイズ変更</translation>
+        <translation>ズーム</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacTouchBar.mm" line="517"/>
         <source>Fit Image To Window Size</source>
-        <translation type="unfinished">ウィンドウサイズに合わせる</translation>
+        <translation>ウィンドウサイズに合わせる</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacTouchBar.mm" line="518"/>
         <source>Original Size</source>
-        <translation type="unfinished">原寸大</translation>
+        <translation>原寸大</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacTouchBar.mm" line="519"/>
         <source>Full Screen</source>
-        <translation type="unfinished">フルスクリーン</translation>
+        <translation>フルスクリーン</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacTouchBar.mm" line="520"/>
         <source>Rotate</source>
-        <translation type="unfinished">回転</translation>
+        <translation>回転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacTouchBar.mm" line="521"/>
         <source>Flip</source>
-        <translation type="unfinished">鏡像反転</translation>
+        <translation>反転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacTouchBar.mm" line="522"/>
         <source>Open File</source>
-        <translation type="unfinished">ファイルを開く</translation>
+        <translation>ファイルを開く</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacTouchBar.mm" line="523"/>
         <source>Save File As</source>
-        <translation type="unfinished">名前をつけて保存</translation>
+        <translation>名前を付けて保存</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacTouchBar.mm" line="524"/>
         <source>Delete File</source>
-        <translation type="unfinished">ファイルを削除する</translation>
+        <translation>ファイルを削除</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacTouchBar.mm" line="525"/>
         <source>Print</source>
-        <translation type="unfinished">印刷</translation>
+        <translation>印刷</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacTouchBar.mm" line="526"/>
         <source>Preferences</source>
-        <translation type="unfinished">設定</translation>
+        <translation>設定</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MacTouchBar.mm" line="527"/>
         <source>Quit</source>
-        <translation type="unfinished">終了</translation>
+        <translation>終了</translation>
     </message>
 </context>
 <context>
@@ -452,29 +452,29 @@
     <message>
         <location filename="../../src/GUI/MainController.cpp" line="165"/>
         <source>All Supported Images</source>
-        <translation type="unfinished">対応するすべての画像ファイル</translation>
+        <translation>対応するすべての画像</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainController.cpp" line="166"/>
         <source>All Files</source>
-        <translation type="unfinished">すべてのファイル</translation>
+        <translation>すべてのファイル</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainController.cpp" line="167"/>
         <source>Open File</source>
-        <translation type="unfinished">ファイルを開く</translation>
+        <translation>ファイルを開く</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainController.cpp" line="179"/>
         <location filename="../../src/GUI/MainController.cpp" line="367"/>
         <location filename="../../src/GUI/MainController.cpp" line="430"/>
         <source>Failed to open file &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation>ファイル &quot;%1&quot; を開けませんでした</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainController.cpp" line="180"/>
         <source>Failed to open files &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation>ファイルを開けませんでした: &quot;%1&quot;</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainController.cpp" line="181"/>
@@ -484,32 +484,32 @@
         <location filename="../../src/GUI/MainController.cpp" line="367"/>
         <location filename="../../src/GUI/MainController.cpp" line="430"/>
         <source>Error</source>
-        <translation type="unfinished"></translation>
+        <translation>エラー</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainController.cpp" line="189"/>
         <source>Open Folder</source>
-        <translation type="unfinished">フォルダー選択</translation>
+        <translation>フォルダーを開く</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainController.cpp" line="194"/>
         <source>Failed to open folder &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation>フォルダー &quot;%1&quot; を開けませんでした</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainController.cpp" line="206"/>
         <source>Delete File</source>
-        <translation type="unfinished">ファイルを削除する</translation>
+        <translation>ファイルを削除</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainController.cpp" line="206"/>
         <source>Are you sure you want to delete current file?</source>
-        <translation type="unfinished"></translation>
+        <translation>現在のファイルを削除してもよろしいですか?</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainController.cpp" line="224"/>
         <source>Failed to delete file &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
+        <translation>ファイル &quot;%1&quot; を削除できませんでした</translation>
     </message>
 </context>
 <context>
@@ -517,22 +517,22 @@
     <message>
         <location filename="../../src/GUI/MainWindow/MainWindow.cpp" line="376"/>
         <source>Error</source>
-        <translation type="unfinished"></translation>
+        <translation>エラー</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MainWindow.cpp" line="390"/>
         <source>…</source>
-        <translation type="unfinished"></translation>
+        <translation>…</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MainWindow.cpp" line="531"/>
         <source>Zoom</source>
-        <translation type="unfinished">サイズ変更</translation>
+        <translation>ズーム</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MainWindow.cpp" line="532"/>
         <source>Zoom Factor (%):</source>
-        <translation type="unfinished">拡大スケール(％):</translation>
+        <translation>ズーム倍率(%):</translation>
     </message>
 </context>
 <context>
@@ -540,182 +540,182 @@
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="313"/>
         <source>&amp;File</source>
-        <translation type="unfinished">ファイル(&amp;F)</translation>
+        <translation>ファイル(&amp;F)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="314"/>
         <source>&amp;Edit</source>
-        <translation type="unfinished">編集(&amp;E)</translation>
+        <translation>編集(&amp;E)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="315"/>
         <source>&amp;View</source>
-        <translation type="unfinished">表示(&amp;V)</translation>
+        <translation>表示(&amp;V)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="316"/>
         <source>&amp;Help</source>
-        <translation type="unfinished">ヘルプ(&amp;H)</translation>
+        <translation>ヘルプ(&amp;H)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="317"/>
         <source>&amp;Reopen With</source>
-        <translation type="unfinished"></translation>
+        <translation>別のデコーダーで開き直す(&amp;R)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="319"/>
         <source>&amp;Open File</source>
-        <translation type="unfinished">ファイルを開く(&amp;O)</translation>
+        <translation>ファイルを開く(&amp;O)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="320"/>
         <source>Open &amp;Folder</source>
-        <translation type="unfinished">フォルダー選択(&amp;F)</translation>
+        <translation>フォルダーを開く(&amp;F)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="321"/>
         <source>&amp;Save As</source>
-        <translation type="unfinished">名前をつけて保存(&amp;S)</translation>
+        <translation>名前を付けて保存(&amp;S)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="322"/>
         <source>New &amp;Window</source>
-        <translation type="unfinished">新しいウィンドウで開く(&amp;W)</translation>
+        <translation>新しいウィンドウ(&amp;W)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="323"/>
         <source>Pre&amp;vious</source>
-        <translation type="unfinished">前へ(&amp;V)</translation>
+        <translation>前へ(&amp;V)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="324"/>
         <source>&amp;Next</source>
-        <translation type="unfinished">次へ(&amp;N)</translation>
+        <translation>次へ(&amp;N)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="325"/>
         <source>Image &amp;Information</source>
-        <translation type="unfinished">追加情報(&amp;I)</translation>
+        <translation>画像情報(&amp;I)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="326"/>
         <source>&amp;Print</source>
-        <translation type="unfinished">印刷(&amp;P)</translation>
+        <translation>印刷(&amp;P)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="327"/>
         <source>Pr&amp;eferences</source>
-        <translation type="unfinished">設定(&amp;E)</translation>
+        <translation>設定(&amp;E)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="328"/>
         <source>&amp;Quit</source>
-        <translation type="unfinished">終了(&amp;Q)</translation>
+        <translation>終了(&amp;Q)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="329"/>
         <source>&amp;Copy</source>
-        <translation type="unfinished">コピー(&amp;C)</translation>
+        <translation>コピー(&amp;C)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="330"/>
         <source>Copy &amp;Path</source>
-        <translation type="unfinished">パスをコピー(&amp;P)</translation>
+        <translation>パスをコピー(&amp;P)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="331"/>
         <source>&amp;Rotate Counterclockwise</source>
-        <translation type="unfinished">反時計回りに回転する(&amp;R)</translation>
+        <translation>反時計回りに回転(&amp;R)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="332"/>
         <source>Rotate Clock&amp;wise</source>
-        <translation type="unfinished">時計回りに回転する(&amp;W)</translation>
+        <translation>時計回りに回転(&amp;W)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="333"/>
         <source>Flip &amp;Horizontal</source>
-        <translation type="unfinished">水平方向に裏返す(&amp;H)</translation>
+        <translation>左右反転(&amp;H)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="334"/>
         <source>Flip &amp;Vertical</source>
-        <translation type="unfinished">垂直方向に裏返す(&amp;V)</translation>
+        <translation>上下反転(&amp;V)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="335"/>
         <source>&amp;Delete File</source>
-        <translation type="unfinished">ファイルを削除する(&amp;D)</translation>
+        <translation>ファイルを削除(&amp;D)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="336"/>
         <source>Zoom &amp;Out</source>
-        <translation type="unfinished">縮小(&amp;O)</translation>
+        <translation>縮小(&amp;O)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="337"/>
         <source>Zoom &amp;In</source>
-        <translation type="unfinished">拡大(&amp;I)</translation>
+        <translation>拡大(&amp;I)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="338"/>
         <source>&amp;Reset Zoom</source>
-        <translation type="unfinished"></translation>
+        <translation>ズームをリセット(&amp;R)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="339"/>
         <source>&amp;Zoom…</source>
-        <translation type="unfinished">サイズ変更(&amp;Z)…</translation>
+        <translation>ズーム(&amp;Z)…</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="340"/>
         <source>Fit Image To &amp;Window Size</source>
-        <translation type="unfinished">ウィンドウサイズに合わせる(&amp;W)</translation>
+        <translation>ウィンドウサイズに合わせる(&amp;W)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="341"/>
         <source>Original &amp;Size</source>
-        <translation type="unfinished">原寸大(&amp;S)</translation>
+        <translation>原寸大(&amp;S)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="342"/>
         <source>&amp;Full Screen</source>
-        <translation type="unfinished">フルスクリーン(&amp;F)</translation>
+        <translation>フルスクリーン(&amp;F)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="343"/>
         <source>Show &amp;Menu Bar</source>
-        <translation type="unfinished"></translation>
+        <translation>メニューバーを表示(&amp;M)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="344"/>
         <source>Show &amp;Toolbar</source>
-        <translation type="unfinished">ツールバーを表示/隠す(&amp;T)</translation>
+        <translation>ツールバーを表示(&amp;T)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="345"/>
         <source>&amp;About</source>
-        <translation type="unfinished">このアプリケーションについて(&amp;A)</translation>
+        <translation>バージョン情報(&amp;A)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="346"/>
         <source>About &amp;Qt</source>
-        <translation type="unfinished">&amp;Qt について</translation>
+        <translation>Qt について(&amp;Q)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="347"/>
         <source>Check for &amp;Updates</source>
-        <translation type="unfinished">更新を確認する(&amp;U)</translation>
+        <translation>更新の確認(&amp;U)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="394"/>
         <source>Start S&amp;lideshow</source>
-        <translation type="unfinished">スライドショーを開始(&amp;L)</translation>
+        <translation>スライドショーを開始(&amp;L)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/MenuBar.cpp" line="400"/>
         <source>Stop S&amp;lideshow</source>
-        <translation type="unfinished">スライドショーを終了(&amp;L)</translation>
+        <translation>スライドショーを終了(&amp;L)</translation>
     </message>
 </context>
 <context>
@@ -724,408 +724,408 @@
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="372"/>
         <source>Print</source>
         <comment>Title</comment>
-        <translation type="unfinished">印刷</translation>
+        <translation>印刷</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="378"/>
         <source>Millimeters (mm)</source>
         <comment>Size unit</comment>
-        <translation type="unfinished">ミリメートル (mm)</translation>
+        <translation>ミリメートル (mm)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="379"/>
         <source>Points (pt)</source>
         <comment>Size unit</comment>
-        <translation type="unfinished">ポイント (pt)</translation>
+        <translation>ポイント (pt)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="380"/>
         <source>Inches (in)</source>
         <comment>Size unit</comment>
-        <translation type="unfinished">インチ (in)</translation>
+        <translation>インチ (in)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="381"/>
         <source>Pica (P̸)</source>
         <comment>Size unit</comment>
-        <translation type="unfinished">パイカ (pc)</translation>
+        <translation>パイカ (P̸)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="382"/>
         <source>Didot (DD)</source>
         <comment>Size unit</comment>
-        <translation type="unfinished">ディドー (DD)</translation>
+        <translation>ディドー (DD)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="383"/>
         <source>Cicero (CC)</source>
         <comment>Size unit</comment>
-        <translation type="unfinished">シセロ (CC)</translation>
+        <translation>シセロ (CC)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="402"/>
         <source>Pixels/Millimeter</source>
         <comment>Resolution unit</comment>
-        <translation type="unfinished">ピクセル/ミリメートル</translation>
+        <translation>ピクセル/ミリメートル</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="403"/>
         <source>Pixels/Point</source>
         <comment>Resolution unit</comment>
-        <translation type="unfinished">ピクセル/ポイント</translation>
+        <translation>ピクセル/ポイント</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="404"/>
         <source>Pixels/Inch</source>
         <comment>Resolution unit</comment>
-        <translation type="unfinished">ピクセル/インチ</translation>
+        <translation>ピクセル/インチ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="405"/>
         <source>Pixels/Pica</source>
         <comment>Resolution unit</comment>
-        <translation type="unfinished">ピクセル/パイカ</translation>
+        <translation>ピクセル/パイカ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="406"/>
         <source>Pixels/Didot</source>
         <comment>Resolution unit</comment>
-        <translation type="unfinished">ピクセル/ディドー</translation>
+        <translation>ピクセル/ディドー</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="407"/>
         <source>Pixels/Cicero</source>
         <comment>Resolution unit</comment>
-        <translation type="unfinished">ピクセル/シセロ</translation>
+        <translation>ピクセル/シセロ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="412"/>
         <source>None</source>
         <comment>Centering option</comment>
-        <translation type="unfinished">なし</translation>
+        <translation>なし</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="413"/>
         <source>Horizontally</source>
         <comment>Centering option</comment>
-        <translation type="unfinished">水平</translation>
+        <translation>水平方向</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="414"/>
         <source>Vertically</source>
         <comment>Centering option</comment>
-        <translation type="unfinished">垂直</translation>
+        <translation>垂直方向</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="415"/>
         <source>Both</source>
         <comment>Centering option</comment>
-        <translation type="unfinished">両方</translation>
+        <translation>両方</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="710"/>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="894"/>
         <source>Error</source>
-        <translation type="unfinished"></translation>
+        <translation>エラー</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="711"/>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="895"/>
         <source>Invalid Paper Size</source>
-        <translation type="unfinished"></translation>
+        <translation>用紙サイズが無効です</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="1233"/>
         <source>Yes</source>
         <comment>Default</comment>
-        <translation type="unfinished"></translation>
+        <translation>はい</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="1235"/>
         <source>No</source>
         <comment>Default</comment>
-        <translation type="unfinished"></translation>
+        <translation>いいえ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="1239"/>
         <source>Yes</source>
         <comment>Remote</comment>
-        <translation type="unfinished"></translation>
+        <translation>はい</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="1241"/>
         <source>No</source>
         <comment>Remote</comment>
-        <translation type="unfinished"></translation>
+        <translation>いいえ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="1265"/>
         <source>Idle</source>
         <comment>State</comment>
-        <translation type="unfinished"></translation>
+        <translation>待機中</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="1268"/>
         <source>Active</source>
         <comment>State</comment>
-        <translation type="unfinished"></translation>
+        <translation>動作中</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="1271"/>
         <source>Aborted</source>
         <comment>State</comment>
-        <translation type="unfinished"></translation>
+        <translation>中止</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="1274"/>
         <source>Error</source>
         <comment>State</comment>
-        <translation type="unfinished"></translation>
+        <translation>エラー</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="1277"/>
         <source>Unknown (%1)</source>
         <comment>State</comment>
-        <translation type="unfinished"></translation>
+        <translation>不明 (%1)</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="1320"/>
         <source>Color</source>
         <comment>Color mode</comment>
-        <translation type="unfinished">カラー</translation>
+        <translation>カラー</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog.cpp" line="1322"/>
         <source>Grayscale</source>
         <comment>Color mode</comment>
-        <translation type="unfinished">グレースケール</translation>
+        <translation>グレースケール</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="992"/>
         <source>Printer</source>
-        <translation type="unfinished">プリンター</translation>
+        <translation>プリンター</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="993"/>
         <source>…</source>
-        <translation type="unfinished"></translation>
+        <translation>…</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="994"/>
         <source>Name:</source>
-        <translation type="unfinished"></translation>
+        <translation>名前 :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="995"/>
         <source>Description:</source>
-        <translation type="unfinished"></translation>
+        <translation>説明 :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="996"/>
         <source>Default:</source>
-        <translation type="unfinished"></translation>
+        <translation>既定 :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="997"/>
         <source>Remote:</source>
-        <translation type="unfinished"></translation>
+        <translation>リモート :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="998"/>
         <source>Location:</source>
-        <translation type="unfinished"></translation>
+        <translation>場所 :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="999"/>
         <source>Make and model:</source>
-        <translation type="unfinished"></translation>
+        <translation>製造元とモデル :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1000"/>
         <source>State:</source>
-        <translation type="unfinished"></translation>
+        <translation>状態 :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1002"/>
         <source>Page</source>
-        <translation type="unfinished">ページの設定</translation>
+        <translation>ページ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1003"/>
         <source>Portrait</source>
-        <translation type="unfinished">縦</translation>
+        <translation>縦</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1004"/>
         <source>Landscape</source>
-        <translation type="unfinished">横</translation>
+        <translation>横</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1005"/>
         <source>Auto-Rotate</source>
-        <translation type="unfinished"></translation>
+        <translation>自動回転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1006"/>
         <source>Page Setup</source>
-        <translation type="unfinished">ページの設定</translation>
+        <translation>ページ設定</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1008"/>
         <source>Misc</source>
-        <translation type="unfinished">その他の操作</translation>
+        <translation>その他</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1009"/>
         <source>Copies:</source>
-        <translation type="unfinished">コピーの数:</translation>
+        <translation>部数 :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1010"/>
         <source>Color Mode:</source>
-        <translation type="unfinished">カラーモード:</translation>
+        <translation>カラーモード :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1012"/>
         <source>Size</source>
-        <translation type="unfinished">サイズ</translation>
+        <translation>サイズ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1013"/>
         <source>Width:</source>
-        <translation type="unfinished">幅:</translation>
+        <translation>幅 :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1014"/>
         <source>Height:</source>
-        <translation type="unfinished">高さ:</translation>
+        <translation>高さ :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1015"/>
         <source>X Resolution:</source>
-        <translation type="unfinished">水平解像度:</translation>
+        <translation>水平解像度 :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1016"/>
         <source>Y Resolution:</source>
-        <translation type="unfinished">垂直解像度:</translation>
+        <translation>垂直解像度 :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1017"/>
         <source>Load Defaults</source>
-        <translation type="unfinished">既定値の読み込み</translation>
+        <translation>既定値を読み込む</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1029"/>
         <source>Position</source>
-        <translation type="unfinished">位置</translation>
+        <translation>位置</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1030"/>
         <source>Left:</source>
-        <translation type="unfinished">左:</translation>
+        <translation>左 :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1031"/>
         <source>Right:</source>
-        <translation type="unfinished">右:</translation>
+        <translation>右 :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1032"/>
         <source>Top:</source>
-        <translation type="unfinished">上:</translation>
+        <translation>上 :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1033"/>
         <source>Bottom:</source>
-        <translation type="unfinished">下:</translation>
+        <translation>下 :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1034"/>
         <source>Center:</source>
-        <translation type="unfinished">中央:</translation>
+        <translation>中央 :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1036"/>
         <source>Ignore Page Margins</source>
-        <translation type="unfinished">ページ余白を無視する</translation>
+        <translation>ページの余白を無視する</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1037"/>
         <source>Ignore Paper Bounds</source>
-        <translation type="unfinished"></translation>
+        <translation>用紙の境界を無視する</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1039"/>
         <source>Preview</source>
-        <translation type="unfinished">プレビュー</translation>
+        <translation>プレビュー</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1041"/>
         <source>Effects</source>
         <comment>Effects</comment>
-        <translation type="unfinished"></translation>
+        <translation>効果</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1042"/>
         <source>Brightness:</source>
         <comment>Effects</comment>
-        <translation type="unfinished"></translation>
+        <translation>明るさ :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1043"/>
         <source>Contrast:</source>
         <comment>Effects</comment>
-        <translation type="unfinished"></translation>
+        <translation>コントラスト :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1044"/>
         <source>Exposure:</source>
         <comment>Effects</comment>
-        <translation type="unfinished"></translation>
+        <translation>露出 :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1045"/>
         <source>Grayscale</source>
         <comment>Effects</comment>
-        <translation type="unfinished">グレースケール</translation>
+        <translation>グレースケール</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1046"/>
         <source>Use Legacy Rendering Algorithm</source>
         <comment>Effects</comment>
-        <translation type="unfinished"></translation>
+        <translation>従来のレンダリングアルゴリズムを使用する</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1048"/>
         <source>Preview</source>
         <comment>Effects</comment>
-        <translation type="unfinished">プレビュー</translation>
+        <translation>プレビュー</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1050"/>
         <source>General</source>
-        <translation type="unfinished">一般</translation>
+        <translation>全般</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1051"/>
         <source>Image Settings</source>
-        <translation type="unfinished">画像の設定</translation>
+        <translation>画像設定</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1052"/>
         <source>Effects</source>
-        <translation type="unfinished"></translation>
+        <translation>効果</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1054"/>
         <source>Print</source>
-        <translation type="unfinished">印刷</translation>
+        <translation>印刷</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/PrintDialog_p.h" line="1055"/>
         <source>Cancel</source>
-        <translation type="unfinished">キャンセル</translation>
+        <translation>キャンセル</translation>
     </message>
 </context>
 <context>
@@ -1133,194 +1133,194 @@
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="96"/>
         <source>Previous</source>
-        <translation type="unfinished">前へ</translation>
+        <translation>前へ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="97"/>
         <source>Previous</source>
         <comment>Short form of &apos;Previous&apos;</comment>
-        <translation type="unfinished">前へ</translation>
+        <translation>前へ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="98"/>
         <source>Next</source>
-        <translation type="unfinished">次へ</translation>
+        <translation>次へ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="99"/>
         <source>Next</source>
         <comment>Short form of &apos;Next&apos;</comment>
-        <translation type="unfinished">次へ</translation>
+        <translation>次へ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="100"/>
         <source>Slideshow</source>
         <comment>Short form of &apos;Slideshow&apos;</comment>
-        <translation type="unfinished">スライドショ</translation>
+        <translation>スライドショー</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="101"/>
         <source>Zoom Out</source>
-        <translation type="unfinished">縮小</translation>
+        <translation>縮小</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="102"/>
         <source>Zoom Out</source>
         <comment>Short form of &apos;Zoom Out&apos;</comment>
-        <translation type="unfinished">縮小</translation>
+        <translation>縮小</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="103"/>
         <source>Zoom In</source>
-        <translation type="unfinished">拡大</translation>
+        <translation>拡大</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="104"/>
         <source>Zoom In</source>
         <comment>Short form of &apos;Zoom In&apos;</comment>
-        <translation type="unfinished">拡大</translation>
+        <translation>拡大</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="105"/>
         <source>Fit Image To Window Size</source>
-        <translation type="unfinished">ウィンドウサイズに合わせる</translation>
+        <translation>ウィンドウサイズに合わせる</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="106"/>
         <source>Fit</source>
         <comment>Short form of &apos;Fit Image To Window Size&apos;</comment>
-        <translation type="unfinished">合わせる</translation>
+        <translation>フィット</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="107"/>
         <source>Original Size</source>
-        <translation type="unfinished">原寸大</translation>
+        <translation>原寸大</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="108"/>
         <source>1:1</source>
         <comment>Short form of &apos;Original Size&apos;</comment>
-        <translation type="unfinished"></translation>
+        <translation>1:1</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="109"/>
         <source>Full Screen</source>
-        <translation type="unfinished">フルスクリーン</translation>
+        <translation>フルスクリーン</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="110"/>
         <source>Full Screen</source>
         <comment>Short form of &apos;Full Screen&apos;</comment>
-        <translation type="unfinished">フルスクリーン</translation>
+        <translation>フルスクリーン</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="111"/>
         <source>Rotate Counterclockwise</source>
-        <translation type="unfinished">反時計回りに回転する</translation>
+        <translation>反時計回りに回転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="112"/>
         <source>Rotate Counterclockwise</source>
         <comment>Short form of &apos;Rotate Counterclockwise&apos;</comment>
-        <translation type="unfinished">反時計回りに回転する</translation>
+        <translation>反時計回りに回転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="113"/>
         <source>Rotate Clockwise</source>
-        <translation type="unfinished">時計回りに回転する</translation>
+        <translation>時計回りに回転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="114"/>
         <source>Rotate Clockwise</source>
         <comment>Short form of &apos;Rotate Clockwise&apos;</comment>
-        <translation type="unfinished">時計回りに回転する</translation>
+        <translation>時計回りに回転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="115"/>
         <source>Flip Horizontal</source>
-        <translation type="unfinished">水平方向に裏返す</translation>
+        <translation>左右反転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="116"/>
         <source>Flip Horizontal</source>
         <comment>Short form of &apos;Flip Horizontal&apos;</comment>
-        <translation type="unfinished">水平方向に裏返す</translation>
+        <translation>左右反転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="117"/>
         <source>Flip Vertical</source>
-        <translation type="unfinished">垂直方向に裏返す</translation>
+        <translation>上下反転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="118"/>
         <source>Flip Vertical</source>
         <comment>Short form of &apos;Flip Vertical&apos;</comment>
-        <translation type="unfinished">垂直方向に裏返す</translation>
+        <translation>上下反転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="119"/>
         <source>Open File</source>
-        <translation type="unfinished">ファイルを開く</translation>
+        <translation>ファイルを開く</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="120"/>
         <source>Open</source>
         <comment>Short form of &apos;Open File&apos;</comment>
-        <translation type="unfinished">開く</translation>
+        <translation>開く</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="121"/>
         <source>Save File As</source>
-        <translation type="unfinished">名前をつけて保存</translation>
+        <translation>名前を付けて保存</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="122"/>
         <source>Save</source>
         <comment>Short form of &apos;Save File As&apos;</comment>
-        <translation type="unfinished">保存</translation>
+        <translation>保存</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="123"/>
         <source>Delete File</source>
-        <translation type="unfinished">ファイルを削除する</translation>
+        <translation>ファイルを削除</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="124"/>
         <source>Delete</source>
         <comment>Short form of &apos;Delete File&apos;</comment>
-        <translation type="unfinished">削除する</translation>
+        <translation>削除</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="125"/>
         <source>Preferences</source>
-        <translation type="unfinished">設定</translation>
+        <translation>設定</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="126"/>
         <source>Preferences</source>
         <comment>Short form of &apos;Preferences&apos;</comment>
-        <translation type="unfinished">設定</translation>
+        <translation>設定</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="127"/>
         <source>Quit</source>
-        <translation type="unfinished">終了</translation>
+        <translation>終了</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="128"/>
         <source>Quit</source>
         <comment>Short form of &apos;Quit&apos;</comment>
-        <translation type="unfinished">終了</translation>
+        <translation>終了</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="162"/>
         <source>Start Slideshow</source>
-        <translation type="unfinished">スライドショーを開始</translation>
+        <translation>スライドショーを開始</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/QtToolBar.cpp" line="168"/>
         <source>Stop Slideshow</source>
-        <translation type="unfinished">スライドショーを終了</translation>
+        <translation>スライドショーを終了</translation>
     </message>
 </context>
 <context>
@@ -1329,169 +1329,169 @@
         <location filename="../../src/GUI/Dialogs/SettingsDialog.cpp" line="83"/>
         <source>Bottom</source>
         <comment>ToolBarPosition</comment>
-        <translation type="unfinished"></translation>
+        <translation>下</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog.cpp" line="84"/>
         <source>Top</source>
         <comment>ToolBarPosition</comment>
-        <translation type="unfinished"></translation>
+        <translation>上</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog.cpp" line="85"/>
         <source>Left</source>
         <comment>ToolBarPosition</comment>
-        <translation type="unfinished"></translation>
+        <translation>左</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog.cpp" line="86"/>
         <source>Right</source>
         <comment>ToolBarPosition</comment>
-        <translation type="unfinished"></translation>
+        <translation>右</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog.cpp" line="87"/>
         <source>Floated or docked</source>
         <comment>ToolBarPosition</comment>
-        <translation type="unfinished"></translation>
+        <translation>フローティングまたはドッキング</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog.cpp" line="166"/>
         <source>Select Background Color</source>
-        <translation type="unfinished"></translation>
+        <translation>背景色を選択</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog.cpp" line="204"/>
         <source>Preferences</source>
-        <translation type="unfinished">設定</translation>
+        <translation>設定</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="115"/>
         <source>General</source>
-        <translation type="unfinished">一般</translation>
+        <translation>全般</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="116"/>
         <source>Interface</source>
-        <translation type="unfinished"></translation>
+        <translation>インターフェース</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="117"/>
         <source>Decoders</source>
-        <translation type="unfinished"></translation>
+        <translation>デコーダー</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="120"/>
         <source>Automatically check for updates</source>
-        <translation type="unfinished"></translation>
+        <translation>更新を自動的に確認する</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="124"/>
         <source>Ask before deleting images</source>
-        <translation type="unfinished">画像を削除する際に確認する</translation>
+        <translation>画像を削除する前に確認する</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="127"/>
         <source>Move deleted images to trash</source>
-        <translation type="unfinished"></translation>
+        <translation>削除した画像をごみ箱に移動する</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="131"/>
         <source>Use smooth image rendering</source>
-        <translation type="unfinished"></translation>
+        <translation>滑らかな画像描画を使用する</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="134"/>
         <source>Allow fit to window for small images</source>
-        <translation type="unfinished"></translation>
+        <translation>小さい画像もウィンドウサイズに合わせて表示する</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="137"/>
         <source>Remember rotation and flip until app exit</source>
-        <translation type="unfinished"></translation>
+        <translation>回転と反転の状態をアプリ終了まで保持する</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="140"/>
         <source>Start with a maximized window</source>
-        <translation type="unfinished"></translation>
+        <translation>最大化したウィンドウで起動する</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="143"/>
         <source>Save window size and position</source>
-        <translation type="unfinished"></translation>
+        <translation>ウィンドウのサイズと位置を保存する</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="146"/>
         <source>Slideshow interval</source>
-        <translation type="unfinished">スライドショーの間隔</translation>
+        <translation>スライドショーの間隔</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="147"/>
         <source>sec</source>
-        <translation type="unfinished">秒</translation>
+        <translation>秒</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="151"/>
         <source>&lt;b&gt;Mouse wheel action&lt;/b&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;b&gt;マウスホイールの動作&lt;/b&gt;</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="152"/>
         <source>Scroll</source>
         <comment>WheelMode</comment>
-        <translation type="unfinished"></translation>
+        <translation>スクロール</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="153"/>
         <source>Zoom</source>
         <comment>WheelMode</comment>
-        <translation type="unfinished">サイズ変更</translation>
+        <translation>ズーム</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="154"/>
         <source>Navigate</source>
         <comment>WheelMode</comment>
-        <translation type="unfinished">ナビゲーション</translation>
+        <translation>ナビゲーション</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="197"/>
         <source>&lt;b&gt;Language&lt;/b&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;b&gt;言語&lt;/b&gt;</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="198"/>
         <source>&lt;b&gt;Theme&lt;/b&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;b&gt;テーマ&lt;/b&gt;</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="200"/>
         <source>&lt;b&gt;Icon Theme&lt;/b&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;b&gt;アイコンテーマ&lt;/b&gt;</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="203"/>
         <source>&lt;b&gt;Toolbar Position&lt;/b&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;b&gt;ツールバーの位置&lt;/b&gt;</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="206"/>
         <source>&lt;b&gt;Background colors&lt;/b&gt;</source>
-        <translation type="unfinished">&lt;b&gt;背景色&lt;/b&gt;</translation>
+        <translation>&lt;b&gt;背景色&lt;/b&gt;</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="207"/>
         <source>Normal:</source>
-        <translation type="unfinished">通常:</translation>
+        <translation>通常 :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="208"/>
         <source>Fullscreen:</source>
-        <translation type="unfinished">フルスクリーン:</translation>
+        <translation>フルスクリーン :</translation>
     </message>
     <message>
         <location filename="../../src/GUI/Dialogs/SettingsDialog_p.h" line="243"/>
         <source>&lt;b&gt;Enabled decoders:&lt;/b&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;b&gt;有効なデコーダー:&lt;/b&gt;</translation>
     </message>
 </context>
 <context>
@@ -1499,47 +1499,47 @@
     <message>
         <location filename="../../src/main.cpp" line="89"/>
         <source>System</source>
-        <translation type="unfinished"></translation>
+        <translation>システム</translation>
     </message>
     <message>
         <location filename="../../src/main.cpp" line="92"/>
         <source>Light</source>
-        <translation type="unfinished"></translation>
+        <translation>ライト</translation>
     </message>
     <message>
         <location filename="../../src/main.cpp" line="96"/>
         <source>Dark</source>
-        <translation type="unfinished"></translation>
+        <translation>ダーク</translation>
     </message>
     <message>
         <location filename="../../src/main.cpp" line="101"/>
         <source>Fusion</source>
-        <translation type="unfinished"></translation>
+        <translation>Fusion</translation>
     </message>
     <message>
         <location filename="../../src/main.cpp" line="105"/>
         <source>Fusion Light</source>
-        <translation type="unfinished"></translation>
+        <translation>Fusion ライト</translation>
     </message>
     <message>
         <location filename="../../src/main.cpp" line="109"/>
         <source>Fusion Dark</source>
-        <translation type="unfinished"></translation>
+        <translation>Fusion ダーク</translation>
     </message>
     <message>
         <location filename="../../src/main.cpp" line="114"/>
         <source>Windows</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows</translation>
     </message>
     <message>
         <location filename="../../src/main.cpp" line="118"/>
         <source>Windows 95</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows 95</translation>
     </message>
     <message>
         <location filename="../../src/main.cpp" line="122"/>
         <source>Windows 2000</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows 2000</translation>
     </message>
 </context>
 <context>
@@ -1547,92 +1547,92 @@
     <message>
         <location filename="../../src/GUI/MainWindow/ToolBar.cpp" line="124"/>
         <source>Previous</source>
-        <translation type="unfinished">前へ</translation>
+        <translation>前へ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/ToolBar.cpp" line="125"/>
         <source>Next</source>
-        <translation type="unfinished">次へ</translation>
+        <translation>次へ</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/ToolBar.cpp" line="126"/>
         <source>Zoom Out</source>
-        <translation type="unfinished">縮小</translation>
+        <translation>縮小</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/ToolBar.cpp" line="127"/>
         <source>Zoom In</source>
-        <translation type="unfinished">拡大</translation>
+        <translation>拡大</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/ToolBar.cpp" line="128"/>
         <source>Fit Image To Window Size</source>
-        <translation type="unfinished">ウィンドウサイズに合わせる</translation>
+        <translation>ウィンドウサイズに合わせる</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/ToolBar.cpp" line="129"/>
         <source>Original Size</source>
-        <translation type="unfinished">原寸大</translation>
+        <translation>原寸大</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/ToolBar.cpp" line="130"/>
         <source>Full Screen</source>
-        <translation type="unfinished">フルスクリーン</translation>
+        <translation>フルスクリーン</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/ToolBar.cpp" line="131"/>
         <source>Rotate Counterclockwise</source>
-        <translation type="unfinished">反時計回りに回転する</translation>
+        <translation>反時計回りに回転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/ToolBar.cpp" line="132"/>
         <source>Rotate Clockwise</source>
-        <translation type="unfinished">時計回りに回転する</translation>
+        <translation>時計回りに回転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/ToolBar.cpp" line="133"/>
         <source>Flip Horizontal</source>
-        <translation type="unfinished">水平方向に裏返す</translation>
+        <translation>左右反転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/ToolBar.cpp" line="134"/>
         <source>Flip Vertical</source>
-        <translation type="unfinished">垂直方向に裏返す</translation>
+        <translation>上下反転</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/ToolBar.cpp" line="135"/>
         <source>Open File</source>
-        <translation type="unfinished">ファイルを開く</translation>
+        <translation>ファイルを開く</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/ToolBar.cpp" line="136"/>
         <source>Save File As</source>
-        <translation type="unfinished">名前をつけて保存</translation>
+        <translation>名前を付けて保存</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/ToolBar.cpp" line="137"/>
         <source>Delete File</source>
-        <translation type="unfinished">ファイルを削除する</translation>
+        <translation>ファイルを削除</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/ToolBar.cpp" line="138"/>
         <source>Preferences</source>
-        <translation type="unfinished">設定</translation>
+        <translation>設定</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/ToolBar.cpp" line="139"/>
         <source>Quit</source>
-        <translation type="unfinished">終了</translation>
+        <translation>終了</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/ToolBar.cpp" line="173"/>
         <source>Start Slideshow</source>
-        <translation type="unfinished">スライドショーを開始</translation>
+        <translation>スライドショーを開始</translation>
     </message>
     <message>
         <location filename="../../src/GUI/MainWindow/ToolBar.cpp" line="179"/>
         <source>Stop Slideshow</source>
-        <translation type="unfinished">スライドショーを終了</translation>
+        <translation>スライドショーを終了</translation>
     </message>
 </context>
 </TS>
