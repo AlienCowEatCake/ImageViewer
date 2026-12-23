@@ -1,4 +1,5 @@
 IDI_ICON1 ICON DISCARDABLE "../../icon/icon.ico"
+1 24 "manifest.manifest"
 
 #include <windows.h>
 
