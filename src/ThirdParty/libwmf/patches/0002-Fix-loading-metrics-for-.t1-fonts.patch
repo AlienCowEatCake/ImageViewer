@@ -1,4 +1,4 @@
-From 62228bba811f9b0318cab3004e30fd2e088abb45 Mon Sep 17 00:00:00 2001
+From 4d682b39ce7de396b6340dd15d910ce1436d041a Mon Sep 17 00:00:00 2001
 From: Peter Zhigalov <peter.zhigalov@gmail.com>
 Date: Wed, 28 Dec 2022 22:14:56 +0700
 Subject: [PATCH 2/3] Fix loading metrics for .t1 fonts
@@ -8,7 +8,7 @@ Subject: [PATCH 2/3] Fix loading metrics for .t1 fonts
  1 file changed, 24 insertions(+), 4 deletions(-)
 
 diff --git a/src/font.c b/src/font.c
-index 22af771..8a7bea2 100644
+index 2b43ff0..3244832 100644
 --- a/src/font.c
 +++ b/src/font.c
 @@ -1537,13 +1537,23 @@ static FT_Face ipa_font_face (wmfAPI* API,wmfFont* font,char* ps_name)
@@ -64,5 +64,5 @@ index 22af771..8a7bea2 100644
  		face = ipa_font_face_open (API,ps_name,glyphs,metrics);
  	}
 -- 
-2.56.1
+2.98.0
 

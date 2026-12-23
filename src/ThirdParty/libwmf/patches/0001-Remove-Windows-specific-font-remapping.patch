@@ -1,4 +1,4 @@
-From ece4d71a2845d6fad3fb49dc5bc04cfc018ed225 Mon Sep 17 00:00:00 2001
+From 3919a7a859b7e45dddafb8bf776e2fe3f6f8d495 Mon Sep 17 00:00:00 2001
 From: Peter Zhigalov <peter.zhigalov@gmail.com>
 Date: Wed, 28 Dec 2022 05:56:57 +0700
 Subject: [PATCH 1/3] Remove Windows-specific font remapping
@@ -9,7 +9,7 @@ Subject: [PATCH 1/3] Remove Windows-specific font remapping
  2 files changed, 109 deletions(-)
 
 diff --git a/src/font.c b/src/font.c
-index f96155c..22af771 100644
+index 48ba55b..2b43ff0 100644
 --- a/src/font.c
 +++ b/src/font.c
 @@ -35,45 +35,6 @@
@@ -169,5 +169,5 @@ index 8dd6410..7dc996d 100644
  }
  
 -- 
-2.56.1
+2.98.0
 

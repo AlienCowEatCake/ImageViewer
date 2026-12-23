@@ -10,7 +10,7 @@ QT += core gui
 CONFIG -= warn_on
 CONFIG += exceptions_off rtti_off warn_off
 
-THIRDPARTY_LIBWMF_PATH = $${PWD}/libwmf-907b305
+THIRDPARTY_LIBWMF_PATH = $${PWD}/libwmf-1e088a3
 THIRDPARTY_LIBWMF_CONFIG_PATH = $${PWD}/config
 
 include(../../Features.pri)
@@ -152,6 +152,8 @@ HEADERS += \
     $${THIRDPARTY_LIBWMF_PATH}/src/ipa/fig/region.h \
     $${THIRDPARTY_LIBWMF_PATH}/src/ipa/ipa.h \
     $${THIRDPARTY_LIBWMF_PATH}/src/ipa/ipa/bmp.h \
+    $${THIRDPARTY_LIBWMF_PATH}/src/ipa/ipa/clamp.h \
+    $${THIRDPARTY_LIBWMF_PATH}/src/ipa/ipa/glyph.h \
     $${THIRDPARTY_LIBWMF_PATH}/src/ipa/plot.h \
     $${THIRDPARTY_LIBWMF_PATH}/src/ipa/plot/bmp.h \
     $${THIRDPARTY_LIBWMF_PATH}/src/ipa/plot/device.h \

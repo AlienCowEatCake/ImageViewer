@@ -1,4 +1,4 @@
-From 6c34bc046bc66b3d7ba307e1bd6cbaa15d75a565 Mon Sep 17 00:00:00 2001
+From 2bbcda3d954d1554c7de30e4667fa210a09267ef Mon Sep 17 00:00:00 2001
 From: Peter Zhigalov <peter.zhigalov@gmail.com>
 Date: Wed, 3 Jun 2026 00:09:35 +0700
 Subject: [PATCH 3/3] Embed WMF_FONTDIR and WMF_XTRA_FONTMAP to binary
@@ -63,7 +63,7 @@ Subject: [PATCH 3/3] Embed WMF_FONTDIR and WMF_XTRA_FONTMAP to binary
  create mode 100644 src/fonts/fontmap.in.h
 
 diff --git a/src/font.c b/src/font.c
-index 8a7bea2..9a08daa 100644
+index 3244832..5bbb542 100644
 --- a/src/font.c
 +++ b/src/font.c
 @@ -35,6 +35,147 @@
@@ -86132,5 +86132,5 @@ index 7dc996d..85067de 100644
  static void wmf_arg_fontdirs (wmfAPI*,wmfAPI_Options*);
  
 -- 
-2.56.1
+2.98.0
 
