@@ -1,7 +1,7 @@
 @echo off
 
-set "RESVG_VERSION=0.50.0"
-set "RUST_VERSION=1.85.0"
+set "RESVG_VERSION=0.51.0"
+set "RUST_VERSION=1.89.0"
 
 for /F "tokens=1,2*" %%i in ('reg query "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment" /v "PROCESSOR_ARCHITECTURE"') DO (
     if "%%i" == "PROCESSOR_ARCHITECTURE" (
