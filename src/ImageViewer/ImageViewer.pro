@@ -417,7 +417,6 @@ TRANSLATIONS += \
 
 win32 {
     RC_FILE += resources/platform/windows/resources.rc
-    CONFIG -= embed_manifest_exe
 }
 
 macx {
