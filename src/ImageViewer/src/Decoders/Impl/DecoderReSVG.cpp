@@ -461,9 +461,13 @@ public:
         }
 
         // https://github.com/RazrFalcon/resvg/issues/642
+#if defined (LINKED_RESVG) && (LINKED_RESVG_VERSION >= QT_VERSION_CHECK(0, 51, 0))
+        m_exposedRectSupported = true;
+#else
         m_exposedRectSupported = !hasClipPath(m_inBuffer->dataAsByteArray());
         if(!m_exposedRectSupported)
             LOG_WARNING() << LOGGING_CTX << "Found clipPath, disable exposedRect";
+#endif
 
         m_isValid = true;
         m_minScaleFactor = std::max(MIN_IMAGE_DIMENSION / m_width, MIN_IMAGE_DIMENSION / m_height);
