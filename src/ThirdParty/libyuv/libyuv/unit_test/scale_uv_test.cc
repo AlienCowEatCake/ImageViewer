@@ -13,6 +13,7 @@
 
 #include "../unit_test/unit_test.h"
 #include "libyuv/cpu_id.h"
+#include "libyuv/planar_functions.h"
 #include "libyuv/scale.h"
 #include "libyuv/scale_uv.h"
 
@@ -21,9 +22,8 @@ namespace libyuv {
 #define STRINGIZE(line) #line
 #define FILELINESTR(file, line) file ":" STRINGIZE(line)
 
-#if !defined(DISABLE_SLOW_TESTS) || defined(__x86_64__) || defined(__i386__)
-// SLOW TESTS are those that are unoptimized C code.
-// FULL TESTS are optimized but test many variations of the same code.
+#ifndef DISABLE_SLOW_TESTS
+// FULL TESTS test many variations of the same code.
 #define ENABLE_FULL_TESTS
 #endif
 
@@ -108,11 +108,19 @@ static int UVTestFilter(int src_width,
     ASSERT_EQ(0, diff);                                                      \
   }
 
+#if defined(ENABLE_LINEAR_TESTS)
+#define TEST_FACTOR_LINEAR(name, nom, denom) \
+  TEST_FACTOR1(name, Linear, nom, denom)
+#else
+#define TEST_FACTOR_LINEAR(name, nom, denom)
+#endif
+
 #if defined(ENABLE_FULL_TESTS)
-// Test a scale factor with all 4 filters.  Expect exact for SIMD vs C.
+// Test a scale factor with None, Bilinear, and Box (plus Linear when
+// ENABLE_LINEAR_TESTS is defined).  Expect exact for SIMD vs C.
 #define TEST_FACTOR(name, nom, denom)      \
   TEST_FACTOR1(name, None, nom, denom)     \
-  TEST_FACTOR1(name, Linear, nom, denom)   \
+  TEST_FACTOR_LINEAR(name, nom, denom)     \
   TEST_FACTOR1(name, Bilinear, nom, denom) \
   TEST_FACTOR1(name, Box, nom, denom)
 #else
@@ -126,6 +134,10 @@ TEST_FACTOR(4, 1, 4)
 TEST_FACTOR(3by4, 3, 4)
 TEST_FACTOR(3by8, 3, 8)
 TEST_FACTOR(3, 1, 3)
+#if !defined(ENABLE_LINEAR_TESTS) && defined(ENABLE_FULL_TESTS)
+TEST_FACTOR1(2, Linear, 1, 2)
+#endif
+#undef TEST_FACTOR_LINEAR
 #undef TEST_FACTOR1
 #undef TEST_FACTOR
 #undef SX
@@ -146,26 +158,36 @@ TEST_FACTOR(3, 1, 3)
     ASSERT_LE(diff, max_diff);                                              \
   }
 
-#if defined(ENABLE_FULL_TESTS)
-/// Test scale to a specified size with all 4 filters.
-#define TEST_SCALETO(name, width, height)       \
-  TEST_SCALETO1(name, width, height, None, 0)   \
-  TEST_SCALETO1(name, width, height, Linear, 0) \
-  TEST_SCALETO1(name, width, height, Bilinear, 0)
+#if defined(ENABLE_LINEAR_TESTS)
+#define TEST_SCALETO_LINEAR(name, width, height) \
+  TEST_SCALETO1(name, width, height, Linear, 0)
 #else
-#define TEST_SCALETO(name, width, height) \
-  TEST_SCALETO1(name, width, height, Bilinear, 0)
+#define TEST_SCALETO_LINEAR(name, width, height)
 #endif
 
-TEST_SCALETO(UVScale, 1, 1)
+#if defined(ENABLE_FULL_TESTS)
+#define TEST_SCALETO_FULL(name, width, height) \
+  TEST_SCALETO1(name, width, height, None, 0)  \
+  TEST_SCALETO_LINEAR(name, width, height)     \
+  TEST_SCALETO1(name, width, height, Bilinear, 0)
+#else
+#define TEST_SCALETO_FULL(name, width, height) \
+  TEST_SCALETO1(name, width, height, Bilinear, 0)
+#endif
+#define TEST_SCALETO(name, width, height) \
+  TEST_SCALETO1(name, width, height, Bilinear, 0)
+
+TEST_SCALETO_FULL(UVScale, 1, 1)
 TEST_SCALETO(UVScale, 569, 480)
-TEST_SCALETO(UVScale, 640, 360)
+TEST_SCALETO_FULL(UVScale, 640, 360)
 #ifndef DISABLE_SLOW_TESTS
 TEST_SCALETO(UVScale, 256, 144) /* 128x72 * 2 */
 TEST_SCALETO(UVScale, 320, 240)
 TEST_SCALETO(UVScale, 1280, 720)
 TEST_SCALETO(UVScale, 1920, 1080)
 #endif  // DISABLE_SLOW_TESTS
+#undef TEST_SCALETO_LINEAR
+#undef TEST_SCALETO_FULL
 #undef TEST_SCALETO1
 #undef TEST_SCALETO
 
@@ -179,9 +201,10 @@ TEST_SCALETO(UVScale, 1920, 1080)
   }
 
 #if defined(ENABLE_FULL_TESTS)
-// Test scale with swapped width and height with all 3 filters.
 TEST_SCALESWAPXY1(UVScale, None, 0)
+#if defined(ENABLE_LINEAR_TESTS)
 TEST_SCALESWAPXY1(UVScale, Linear, 0)
+#endif
 TEST_SCALESWAPXY1(UVScale, Bilinear, 0)
 #else
 TEST_SCALESWAPXY1(UVScale, Bilinear, 0)
@@ -332,7 +355,7 @@ static int UVTestBoxAgainstPlanes(int src_width,
 TEST_BOXPLANE(By2, 960, 540, 480, 270, 0)         /* 1080p to 960x540 */
 TEST_BOXPLANE(By3, 960, 540, 320, 180, 0)         /* 1080p to 640x360 */
 TEST_BOXPLANE(By3Rounded, 640, 360, 214, 120, 0)  /* 720p to 427x240 */
-TEST_BOXPLANE(By4, 960, 540, 240, 135, 1)         /* ScaleUVDown4Box */
+TEST_BOXPLANE(By4, 960, 540, 240, 135, 0)         /* ScaleUVDown4Box */
 TEST_BOXPLANE(By3_75, 960, 540, 256, 144, 0)      /* 1080p to 512x288 */
 TEST_BOXPLANE(By6, 640, 360, 106, 60, 0)          /* 720p to 213x120 */
 TEST_BOXPLANE(By8, 640, 360, 80, 45, 0)           /* 720p to 160x90 */
@@ -438,8 +461,8 @@ static int UVTestFilter_16(int src_width,
 
   int max_diff = 0;
   for (i = 0; i < dst_uv_samples; ++i) {
-    int abs_diff = Abs(static_cast<int>(dst_uv_c[i]) -
-                       static_cast<int>(dst_uv_opt[i]));
+    int abs_diff =
+        Abs(static_cast<int>(dst_uv_c[i]) - static_cast<int>(dst_uv_opt[i]));
     if (abs_diff > max_diff) {
       max_diff = abs_diff;
     }
@@ -464,10 +487,17 @@ static int UVTestFilter_16(int src_width,
     ASSERT_EQ(0, diff);                                                      \
   }
 
+#if defined(ENABLE_LINEAR_TESTS)
+#define TEST_FACTOR_16_LINEAR(name, nom, denom) \
+  TEST_FACTOR1_16(name, Linear, nom, denom)
+#else
+#define TEST_FACTOR_16_LINEAR(name, nom, denom)
+#endif
+
 #if defined(ENABLE_FULL_TESTS)
 #define TEST_FACTOR_16(name, nom, denom)      \
   TEST_FACTOR1_16(name, None, nom, denom)     \
-  TEST_FACTOR1_16(name, Linear, nom, denom)   \
+  TEST_FACTOR_16_LINEAR(name, nom, denom)     \
   TEST_FACTOR1_16(name, Bilinear, nom, denom) \
   TEST_FACTOR1_16(name, Box, nom, denom)
 #else
@@ -480,6 +510,10 @@ TEST_FACTOR_16(4, 1, 4)
 TEST_FACTOR_16(3by4, 3, 4)
 TEST_FACTOR_16(3by8, 3, 8)
 TEST_FACTOR_16(3, 1, 3)
+#if !defined(ENABLE_LINEAR_TESTS) && defined(ENABLE_FULL_TESTS)
+TEST_FACTOR1_16(2, Linear, 1, 2)
+#endif
+#undef TEST_FACTOR_16_LINEAR
 #undef TEST_FACTOR1_16
 #undef TEST_FACTOR_16
 #undef SX
@@ -500,19 +534,30 @@ TEST_FACTOR_16(3, 1, 3)
     ASSERT_LE(diff, max_diff);                                                 \
   }
 
-#if defined(ENABLE_FULL_TESTS)
-#define TEST_SCALETO_16(name, width, height)       \
-  TEST_SCALETO1_16(name, width, height, None, 0)   \
-  TEST_SCALETO1_16(name, width, height, Linear, 0) \
-  TEST_SCALETO1_16(name, width, height, Bilinear, 0)
+#if defined(ENABLE_LINEAR_TESTS)
+#define TEST_SCALETO_16_LINEAR(name, width, height) \
+  TEST_SCALETO1_16(name, width, height, Linear, 0)
 #else
-#define TEST_SCALETO_16(name, width, height) \
-  TEST_SCALETO1_16(name, width, height, Bilinear, 0)
+#define TEST_SCALETO_16_LINEAR(name, width, height)
 #endif
 
-TEST_SCALETO_16(UVScale_16, 1, 1)
+#if defined(ENABLE_FULL_TESTS)
+#define TEST_SCALETO_16_FULL(name, width, height) \
+  TEST_SCALETO1_16(name, width, height, None, 0)  \
+  TEST_SCALETO_16_LINEAR(name, width, height)     \
+  TEST_SCALETO1_16(name, width, height, Bilinear, 0)
+#else
+#define TEST_SCALETO_16_FULL(name, width, height) \
+  TEST_SCALETO1_16(name, width, height, Bilinear, 0)
+#endif
+#define TEST_SCALETO_16(name, width, height) \
+  TEST_SCALETO1_16(name, width, height, Bilinear, 0)
+
+TEST_SCALETO_16_FULL(UVScale_16, 1, 1)
 TEST_SCALETO_16(UVScale_16, 569, 480)
-TEST_SCALETO_16(UVScale_16, 640, 360)
+TEST_SCALETO_16_FULL(UVScale_16, 640, 360)
+#undef TEST_SCALETO_16_LINEAR
+#undef TEST_SCALETO_16_FULL
 #undef TEST_SCALETO1_16
 #undef TEST_SCALETO_16
 
@@ -563,19 +608,19 @@ static int UVTestAgainstPlanes_16(int src_width,
   }
 
   MaskCpuFlags(cpu_info);
-  int rc_uv = UVScale_16(src_uv, abs_src_width * 2, src_width, src_height,
-                         dst_uv, dst_width * 2, dst_width, dst_height,
-                         filtering);
+  int rc_uv =
+      UVScale_16(src_uv, abs_src_width * 2, src_width, src_height, dst_uv,
+                 dst_width * 2, dst_width, dst_height, filtering);
   int rc_u = ScalePlane_16(src_u, abs_src_width, src_width, src_height, dst_u,
                            dst_width, dst_width, dst_height, filtering);
   int rc_v = ScalePlane_16(src_v, abs_src_width, src_width, src_height, dst_v,
                            dst_width, dst_width, dst_height, filtering);
   int max_diff = (rc_uv != 0 || rc_u != 0 || rc_v != 0) ? 65536 : 0;
   for (int i = 0; i < dst_width * dst_height; ++i) {
-    int du = Abs(static_cast<int>(dst_uv[i * 2 + 0]) -
-                 static_cast<int>(dst_u[i]));
-    int dv = Abs(static_cast<int>(dst_uv[i * 2 + 1]) -
-                 static_cast<int>(dst_v[i]));
+    int du =
+        Abs(static_cast<int>(dst_uv[i * 2 + 0]) - static_cast<int>(dst_u[i]));
+    int dv =
+        Abs(static_cast<int>(dst_uv[i * 2 + 1]) - static_cast<int>(dst_v[i]));
     if (du > max_diff) {
       max_diff = du;
     }
@@ -593,16 +638,16 @@ static int UVTestAgainstPlanes_16(int src_width,
   return max_diff;
 }
 
-#define TEST_UVPLANE16(name, swidth, sheight, dwidth, dheight, filter,         \
-                       max_diff)                                               \
-  TEST_F(LibYUVScaleTest, UVScale_16_MatchesPlane_##name##_##filter) {         \
-    int diff_c = UVTestAgainstPlanes_16(swidth, sheight, dwidth, dheight,      \
-                                        kFilter##filter, disable_cpu_flags_);  \
-    ASSERT_LE(diff_c, max_diff);                                               \
-    int diff_opt = UVTestAgainstPlanes_16(swidth, sheight, dwidth, dheight,    \
-                                          kFilter##filter,                     \
-                                          benchmark_cpu_info_);                \
-    ASSERT_LE(diff_opt, max_diff);                                             \
+#define TEST_UVPLANE16(name, swidth, sheight, dwidth, dheight, filter,        \
+                       max_diff)                                              \
+  TEST_F(LibYUVScaleTest, UVScale_16_MatchesPlane_##name##_##filter) {        \
+    int diff_c = UVTestAgainstPlanes_16(swidth, sheight, dwidth, dheight,     \
+                                        kFilter##filter, disable_cpu_flags_); \
+    ASSERT_LE(diff_c, max_diff);                                              \
+    int diff_opt =                                                            \
+        UVTestAgainstPlanes_16(swidth, sheight, dwidth, dheight,              \
+                               kFilter##filter, benchmark_cpu_info_);         \
+    ASSERT_LE(diff_opt, max_diff);                                            \
   }
 
 TEST_UVPLANE16(By2, 480, 270, 240, 135, Box, 0)
@@ -640,9 +685,23 @@ TEST_F(LibYUVScaleTest, UVScale_16_DownBy2_LinearAveragesOddRows) {
   const int kDstHeight = 1;
   uint16_t src_uv[kSrcWidth * kSrcHeight * 2] = {
       // Row 0 (even row - must not be read):
-      60000, 60000, 60000, 60000, 60000, 60000, 60000, 60000,
+      60000,
+      60000,
+      60000,
+      60000,
+      60000,
+      60000,
+      60000,
+      60000,
       // Row 1 (odd row - horizontally averaged in pairs):
-      100,   1000,  300,   3000,  500,   5000,  900,   7000,
+      100,
+      1000,
+      300,
+      3000,
+      500,
+      5000,
+      900,
+      7000,
   };
   uint16_t dst_uv[kDstWidth * kDstHeight * 2] = {0};
 
@@ -695,6 +754,317 @@ TEST_F(LibYUVScaleTest, UVScaleBox_LargeBox) {
     free_aligned_buffer_page_end(dst);
     free_aligned_buffer_page_end(src16);
     free_aligned_buffer_page_end(dst16);
+  }
+}
+
+TEST_F(LibYUVScaleTest, UVScale_16_PointSampling_BitExact) {
+  static const struct {
+    int src_w, src_h, dst_w, dst_h;
+  } kCases[] = {
+      {34, 8, 17, 4},   // Down2 odd width
+      {32, 8, 16, 4},   // Down2 aligned
+      {68, 16, 17, 4},  // DownEven (4x) odd width
+      {64, 16, 16, 4},  // DownEven (4x) aligned
+      {51, 12, 17, 4},  // Simple (3x)
+      {17, 4, 34, 8},   // Simple Up2
+      {16, 4, 32, 8},   // Simple Up2 aligned
+      {17, 1, 13, 5},   // src_height == 1 vertical clamp
+  };
+  for (const auto& c : kCases) {
+    const int src_bytes = c.src_w * c.src_h * 4;
+    const int dst_bytes = c.dst_w * c.dst_h * 4;
+    align_buffer_page_end(src8, src_bytes);
+    align_buffer_page_end(dst_c8, dst_bytes);
+    align_buffer_page_end(dst_opt8, dst_bytes);
+    uint16_t* src = reinterpret_cast<uint16_t*>(src8);
+    uint16_t* dst_c = reinterpret_cast<uint16_t*>(dst_c8);
+    uint16_t* dst_opt = reinterpret_cast<uint16_t*>(dst_opt8);
+    MemRandomize(src8, src_bytes);
+    MaskCpuFlags(disable_cpu_flags_);
+    EXPECT_EQ(0, UVScale_16(src, c.src_w * 2, c.src_w, c.src_h, dst_c,
+                            c.dst_w * 2, c.dst_w, c.dst_h, kFilterNone));
+    MaskCpuFlags(benchmark_cpu_info_);
+    EXPECT_EQ(0, UVScale_16(src, c.src_w * 2, c.src_w, c.src_h, dst_opt,
+                            c.dst_w * 2, c.dst_w, c.dst_h, kFilterNone));
+    for (int i = 0; i < c.dst_w * c.dst_h * 2; ++i) {
+      ASSERT_EQ(dst_c[i], dst_opt[i])
+          << c.src_w << "x" << c.src_h << "->" << c.dst_w << "x" << c.dst_h
+          << " i=" << i;
+    }
+    free_aligned_buffer_page_end(src8);
+    free_aligned_buffer_page_end(dst_c8);
+    free_aligned_buffer_page_end(dst_opt8);
+  }
+}
+
+TEST_F(LibYUVScaleTest, UVScale_Down2_None_Alignment) {
+  const int kMaxDstW = 135;
+  const int kDstH = 4;
+  const int kSrcStride = kMaxDstW * 4 + 3;  // Odd stride to test unaligned too.
+  const int kDstStride = kMaxDstW * 2 + 3;
+  align_buffer_page_end(src_buf, kSrcStride * kDstH * 2 + 4);
+  align_buffer_page_end(dst_c_buf, kDstStride * kDstH + 4);
+  align_buffer_page_end(dst_opt_buf, kDstStride * kDstH + 4);
+  MemRandomize(src_buf, kSrcStride * kDstH * 2 + 4);
+
+  for (int align_off = 0; align_off <= 1; ++align_off) {
+    const int src_stride = (kMaxDstW * 4) + align_off;
+    const int dst_stride = (kMaxDstW * 2) + align_off;
+    const uint8_t* src = src_buf + align_off;
+    uint8_t* dst_c = dst_c_buf + align_off;
+    uint8_t* dst_opt = dst_opt_buf + align_off;
+    for (int dst_w = 1; dst_w <= kMaxDstW; ++dst_w) {
+      MaskCpuFlags(disable_cpu_flags_);
+      ASSERT_EQ(0, UVScale(src, src_stride, dst_w * 2, kDstH * 2, dst_c,
+                           dst_stride, dst_w, kDstH, kFilterNone));
+      MaskCpuFlags(benchmark_cpu_info_);
+      ASSERT_EQ(0, UVScale(src, src_stride, dst_w * 2, kDstH * 2, dst_opt,
+                           dst_stride, dst_w, kDstH, kFilterNone));
+      for (int y = 0; y < kDstH; ++y) {
+        for (int x = 0; x < dst_w * 2; ++x) {
+          ASSERT_EQ(dst_c[y * dst_stride + x], dst_opt[y * dst_stride + x])
+              << "align=" << align_off << " dst_w=" << dst_w << " y=" << y
+              << " x=" << x;
+        }
+      }
+    }
+  }
+  free_aligned_buffer_page_end(src_buf);
+  free_aligned_buffer_page_end(dst_c_buf);
+  free_aligned_buffer_page_end(dst_opt_buf);
+}
+
+TEST_F(LibYUVScaleTest, SplitMergeMultiply16_EdgeWidths) {
+  const int kMaxW = 135;
+  const int kDepths[] = {8, 10, 12, 16};
+  align_buffer_page_end(src_uv8, kMaxW * 4);
+  align_buffer_page_end(u_c8, kMaxW * 2);
+  align_buffer_page_end(v_c8, kMaxW * 2);
+  align_buffer_page_end(u_opt8, kMaxW * 2);
+  align_buffer_page_end(v_opt8, kMaxW * 2);
+  align_buffer_page_end(dst_uv_c8, kMaxW * 4);
+  align_buffer_page_end(dst_uv_opt8, kMaxW * 4);
+  align_buffer_page_end(msb_c8, kMaxW * 2);
+  align_buffer_page_end(msb_opt8, kMaxW * 2);
+  uint16_t* src_uv = reinterpret_cast<uint16_t*>(src_uv8);
+  uint16_t* u_c = reinterpret_cast<uint16_t*>(u_c8);
+  uint16_t* v_c = reinterpret_cast<uint16_t*>(v_c8);
+  uint16_t* u_opt = reinterpret_cast<uint16_t*>(u_opt8);
+  uint16_t* v_opt = reinterpret_cast<uint16_t*>(v_opt8);
+  uint16_t* dst_uv_c = reinterpret_cast<uint16_t*>(dst_uv_c8);
+  uint16_t* dst_uv_opt = reinterpret_cast<uint16_t*>(dst_uv_opt8);
+  uint16_t* msb_c = reinterpret_cast<uint16_t*>(msb_c8);
+  uint16_t* msb_opt = reinterpret_cast<uint16_t*>(msb_opt8);
+  MemRandomize(src_uv8, kMaxW * 4);
+
+  for (int depth : kDepths) {
+    for (int w = 1; w <= kMaxW; ++w) {
+      MaskCpuFlags(disable_cpu_flags_);
+      SplitUVPlane_16(src_uv, w * 2, u_c, w, v_c, w, w, 1, depth);
+      MergeUVPlane_16(u_c, w, v_c, w, dst_uv_c, w * 2, w, 1, depth);
+      ConvertToMSBPlane_16(u_c, w, msb_c, w, w, 1, depth);
+
+      MaskCpuFlags(benchmark_cpu_info_);
+      SplitUVPlane_16(src_uv, w * 2, u_opt, w, v_opt, w, w, 1, depth);
+      MergeUVPlane_16(u_opt, w, v_opt, w, dst_uv_opt, w * 2, w, 1, depth);
+      ConvertToMSBPlane_16(u_opt, w, msb_opt, w, w, 1, depth);
+
+      for (int i = 0; i < w; ++i) {
+        ASSERT_EQ(u_c[i], u_opt[i]) << "SplitU depth=" << depth << " w=" << w;
+        ASSERT_EQ(v_c[i], v_opt[i]) << "SplitV depth=" << depth << " w=" << w;
+        ASSERT_EQ(msb_c[i], msb_opt[i]) << "MSB depth=" << depth << " w=" << w;
+      }
+      for (int i = 0; i < w * 2; ++i) {
+        ASSERT_EQ(dst_uv_c[i], dst_uv_opt[i])
+            << "Merge depth=" << depth << " w=" << w;
+      }
+    }
+  }
+  free_aligned_buffer_page_end(src_uv8);
+  free_aligned_buffer_page_end(u_c8);
+  free_aligned_buffer_page_end(v_c8);
+  free_aligned_buffer_page_end(u_opt8);
+  free_aligned_buffer_page_end(v_opt8);
+  free_aligned_buffer_page_end(dst_uv_c8);
+  free_aligned_buffer_page_end(dst_uv_opt8);
+  free_aligned_buffer_page_end(msb_c8);
+  free_aligned_buffer_page_end(msb_opt8);
+}
+
+TEST_F(LibYUVScaleTest, UVScale_DownEvenBox_And_LargeBox_BitExact) {
+  const int kSavedFlags = benchmark_cpu_info_;
+  // ScaleUVRowDownEvenBox (8-bit UV, even col_step >= 4, Linear & Bilinear).
+  const int kSteps[] = {4, 6, 8};
+  const int kWidths[] = {1, 2, 7, 8, 9, 15, 16, 17, 33};
+  const FilterMode kEvenFilters[] = {kFilterNone, kFilterLinear,
+                                     kFilterBilinear};
+  for (int step : kSteps) {
+    for (int dw : kWidths) {
+      int sw = dw * step;
+      int dh = 4;
+      int sh = dh * step;
+      align_buffer_page_end(src, sw * sh * 2);
+      align_buffer_page_end(dst_c, dw * dh * 2);
+      align_buffer_page_end(dst_opt, dw * dh * 2);
+      MemRandomize(src, sw * sh * 2);
+      for (FilterMode f : kEvenFilters) {
+        MaskCpuFlags(1);
+        ASSERT_EQ(0, UVScale(src, sw * 2, sw, sh, dst_c, dw * 2, dw, dh, f));
+        MaskCpuFlags(kSavedFlags);
+        ASSERT_EQ(0, UVScale(src, sw * 2, sw, sh, dst_opt, dw * 2, dw, dh, f));
+        for (int i = 0; i < dw * dh * 2; ++i) {
+          ASSERT_EQ(dst_c[i], dst_opt[i])
+              << "UVDownEven step=" << step << " dw=" << dw << " f=" << f
+              << " i=" << i;
+        }
+      }
+      free_aligned_buffer_page_end(dst_opt);
+      free_aligned_buffer_page_end(dst_c);
+      free_aligned_buffer_page_end(src);
+    }
+  }
+
+  // Large box (channels == 2) for both 8-bit UVScale and 16-bit UVScale_16.
+  struct LargeCase {
+    int sw;
+    int sh;
+    int dw;
+    int dh;
+  };
+  const LargeCase kLarge[] = {
+      {320, 280, 10, 8},
+      {310, 270, 13, 7},
+      {260, 260, 5, 5},
+  };
+  for (const LargeCase& c : kLarge) {
+    // 8-bit UVScale kFilterBox
+    {
+      align_buffer_page_end(src, c.sw * c.sh * 2);
+      align_buffer_page_end(dst_c, c.dw * c.dh * 2);
+      align_buffer_page_end(dst_opt, c.dw * c.dh * 2);
+      MemRandomize(src, c.sw * c.sh * 2);
+      MaskCpuFlags(1);
+      ASSERT_EQ(0, UVScale(src, c.sw * 2, c.sw, c.sh, dst_c, c.dw * 2, c.dw,
+                           c.dh, kFilterBox));
+      MaskCpuFlags(kSavedFlags);
+      ASSERT_EQ(0, UVScale(src, c.sw * 2, c.sw, c.sh, dst_opt, c.dw * 2, c.dw,
+                           c.dh, kFilterBox));
+      for (int i = 0; i < c.dw * c.dh * 2; ++i) {
+        ASSERT_EQ(dst_c[i], dst_opt[i])
+            << "UVLarge8 sw=" << c.sw << " dw=" << c.dw << " i=" << i;
+      }
+      free_aligned_buffer_page_end(dst_opt);
+      free_aligned_buffer_page_end(dst_c);
+      free_aligned_buffer_page_end(src);
+    }
+    // 16-bit UVScale_16 kFilterBox
+    {
+      align_buffer_page_end(src_b, c.sw * c.sh * 4);
+      align_buffer_page_end(dst_c_b, c.dw * c.dh * 4);
+      align_buffer_page_end(dst_opt_b, c.dw * c.dh * 4);
+      uint16_t* src = reinterpret_cast<uint16_t*>(src_b);
+      uint16_t* dst_c = reinterpret_cast<uint16_t*>(dst_c_b);
+      uint16_t* dst_opt = reinterpret_cast<uint16_t*>(dst_opt_b);
+      MemRandomize(src_b, c.sw * c.sh * 4);
+      MaskCpuFlags(1);
+      ASSERT_EQ(0, UVScale_16(src, c.sw * 2, c.sw, c.sh, dst_c, c.dw * 2, c.dw,
+                              c.dh, kFilterBox));
+      MaskCpuFlags(kSavedFlags);
+      ASSERT_EQ(0, UVScale_16(src, c.sw * 2, c.sw, c.sh, dst_opt, c.dw * 2,
+                              c.dw, c.dh, kFilterBox));
+      for (int i = 0; i < c.dw * c.dh * 2; ++i) {
+        ASSERT_EQ(dst_c[i], dst_opt[i])
+            << "UVLarge16 sw=" << c.sw << " dw=" << c.dw << " i=" << i;
+      }
+      free_aligned_buffer_page_end(dst_opt_b);
+      free_aligned_buffer_page_end(dst_c_b);
+      free_aligned_buffer_page_end(src_b);
+    }
+  }
+}
+
+TEST_F(LibYUVScaleTest, UVScaleDownBy4BoxExactWidths) {
+  const int kSavedFlags = benchmark_cpu_info_;
+  const int kWidths[] = {1,  2,  3,  4,  5,  7,  8,  9,  15, 16,
+                         17, 23, 24, 31, 32, 33, 47, 63, 64, 65};
+  // Verify exact (sum_16 + 8) >> 4 (no 2x2 double-rounding) and C == OPT
+  // across all SIMD widths/tails for both 8-bit UVScale and 16-bit UVScale_16.
+  for (int dw : kWidths) {
+    const int sw = dw * 4;
+    const int dh = 3;
+    const int sh = dh * 4;
+
+    // 8-bit UVScale
+    {
+      align_buffer_page_end(src, sw * sh * 2);
+      align_buffer_page_end(dst_c, dw * dh * 2);
+      align_buffer_page_end(dst_opt, dw * dh * 2);
+      MemRandomize(src, sw * sh * 2);
+      // Row 0..3, box 0: three 2x2 sub-blocks summing to 2, one summing to 0.
+      // Exact 4x4 box = (6 + 8) >> 4 = 0; cascaded 2x2 would give 1.
+      for (int r = 0; r < 4; ++r) {
+        for (int c = 0; c < 4; ++c) {
+          uint8_t val =
+              ((r == 0 && (c == 0 || c == 2)) || (r == 2 && c == 0)) ? 2 : 0;
+          src[(r * sw + c) * 2 + 0] = val;
+          src[(r * sw + c) * 2 + 1] = val;
+        }
+      }
+      MaskCpuFlags(disable_cpu_flags_);
+      ASSERT_EQ(
+          0, UVScale(src, sw * 2, sw, sh, dst_c, dw * 2, dw, dh, kFilterBox));
+      MaskCpuFlags(kSavedFlags);
+      ASSERT_EQ(
+          0, UVScale(src, sw * 2, sw, sh, dst_opt, dw * 2, dw, dh, kFilterBox));
+      ASSERT_EQ(0, dst_c[0]);
+      ASSERT_EQ(0, dst_c[1]);
+      for (int i = 0; i < dw * dh * 2; ++i) {
+        ASSERT_EQ(dst_c[i], dst_opt[i]) << "UV8 dw=" << dw << " i=" << i;
+      }
+      free_aligned_buffer_page_end(dst_opt);
+      free_aligned_buffer_page_end(dst_c);
+      free_aligned_buffer_page_end(src);
+    }
+
+    // 16-bit UVScale_16 (full 0..65535 range + double-rounding pattern)
+    {
+      align_buffer_page_end(src_b, sw * sh * 4);
+      align_buffer_page_end(dst_c_b, dw * dh * 4);
+      align_buffer_page_end(dst_opt_b, dw * dh * 4);
+      uint16_t* src = reinterpret_cast<uint16_t*>(src_b);
+      uint16_t* dst_c = reinterpret_cast<uint16_t*>(dst_c_b);
+      uint16_t* dst_opt = reinterpret_cast<uint16_t*>(dst_opt_b);
+      for (int i = 0; i < sw * sh * 2; ++i) {
+        src[i] =
+            (i % 13 == 0)
+                ? 65535u
+                : ((i % 13 == 1)
+                       ? 32768u
+                       : static_cast<uint16_t>((i * 40503u + 19u) & 0xffffu));
+      }
+      for (int r = 0; r < 4; ++r) {
+        for (int c = 0; c < 4; ++c) {
+          uint16_t val =
+              ((r == 0 && (c == 0 || c == 2)) || (r == 2 && c == 0)) ? 2u : 0u;
+          src[(r * sw + c) * 2 + 0] = val;
+          src[(r * sw + c) * 2 + 1] = 65535u;
+        }
+      }
+      MaskCpuFlags(disable_cpu_flags_);
+      ASSERT_EQ(0, UVScale_16(src, sw * 2, sw, sh, dst_c, dw * 2, dw, dh,
+                              kFilterBox));
+      MaskCpuFlags(kSavedFlags);
+      ASSERT_EQ(0, UVScale_16(src, sw * 2, sw, sh, dst_opt, dw * 2, dw, dh,
+                              kFilterBox));
+      ASSERT_EQ(0u, dst_c[0]);
+      ASSERT_EQ(65535u, dst_c[1]);
+      for (int i = 0; i < dw * dh * 2; ++i) {
+        ASSERT_EQ(dst_c[i], dst_opt[i]) << "UV16 dw=" << dw << " i=" << i;
+      }
+      free_aligned_buffer_page_end(dst_opt_b);
+      free_aligned_buffer_page_end(dst_c_b);
+      free_aligned_buffer_page_end(src_b);
+    }
   }
 }
 

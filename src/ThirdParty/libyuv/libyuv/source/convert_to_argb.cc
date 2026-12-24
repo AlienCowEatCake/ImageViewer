@@ -23,6 +23,8 @@
 #include "libyuv/row.h"
 #include "libyuv/video_common.h"
 
+LIBYUV_OPTIMIZE_SIZE_BEGIN
+
 #ifdef __cplusplus
 namespace libyuv {
 extern "C" {
@@ -458,6 +460,7 @@ int ConvertToARGB(const uint8_t* sample,
       r = RGB565ToARGB(src, src_width * 2, dst_argb, dst_stride_argb,
                        crop_width, inv_crop_height);
       break;
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
     case FOURCC_RGBO:
       src = sample + ((ptrdiff_t)src_width * crop_y + crop_x) * 2;
       r = ARGB1555ToARGB(src, src_width * 2, dst_argb, dst_stride_argb,
@@ -468,6 +471,7 @@ int ConvertToARGB(const uint8_t* sample,
       r = ARGB4444ToARGB(src, src_width * 2, dst_argb, dst_stride_argb,
                          crop_width, inv_crop_height);
       break;
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
     case FOURCC_I400:
       src = sample + (ptrdiff_t)src_width * crop_y + crop_x;
       r = I400ToARGB(src, src_width, dst_argb, dst_stride_argb, crop_width,
@@ -758,3 +762,5 @@ int ConvertToARGB(const uint8_t* sample,
 }  // extern "C"
 }  // namespace libyuv
 #endif
+
+LIBYUV_OPTIMIZE_SIZE_END

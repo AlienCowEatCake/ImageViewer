@@ -26,6 +26,8 @@
 #include <intrin.h>
 #endif
 
+#ifndef LIBYUV_DISABLE_COMPARE
+
 #ifdef __cplusplus
 namespace libyuv {
 extern "C" {
@@ -38,6 +40,7 @@ extern "C" {
 #define LIBYUV_TARGET_SSE41 __attribute__((target("sse4.1")))
 #define LIBYUV_TARGET_SSE42 __attribute__((target("sse4.2,popcnt")))
 #define LIBYUV_TARGET_AVX2 __attribute__((target("avx2")))
+#define LIBYUV_TARGET_AVXVNNI __attribute__((target("avxvnni,avx2")))
 #define LIBYUV_TARGET_AVX512BW \
   __attribute__((target("avx512bw,avx512vl,avx512f")))
 #define LIBYUV_TARGET_AVX512VNNI \
@@ -47,6 +50,7 @@ extern "C" {
 #define LIBYUV_TARGET_SSE41
 #define LIBYUV_TARGET_SSE42
 #define LIBYUV_TARGET_AVX2
+#define LIBYUV_TARGET_AVXVNNI
 #define LIBYUV_TARGET_AVX512BW
 #define LIBYUV_TARGET_AVX512VNNI
 #endif  // defined(__clang__) || defined(__GNUC__)
@@ -255,6 +259,57 @@ uint32_t SumSquareError_AVX2(const uint8_t* src_a,
   return (uint32_t)_mm_cvtsi128_si32(sum128);
 }
 #endif  // HAS_SUMSQUAREERROR_AVX2
+
+#if defined(HAS_SUMSQUAREERROR_AVXVNNI)
+// Count is a multiple of 32.
+LIBYUV_TARGET_AVXVNNI
+uint32_t SumSquareError_AVXVNNI(const uint8_t* src_a,
+                                const uint8_t* src_b,
+                                int count) {
+  const __m256i zero = _mm256_setzero_si256();
+  __m256i sum0 = _mm256_setzero_si256();
+  __m256i sum1 = _mm256_setzero_si256();
+  __m256i sum2 = _mm256_setzero_si256();
+  __m256i sum3 = _mm256_setzero_si256();
+  int i = 0;
+  for (; i + 64 <= count; i += 64) {
+    __m256i a0 = _mm256_loadu_si256((const __m256i*)(src_a + i));
+    __m256i b0 = _mm256_loadu_si256((const __m256i*)(src_b + i));
+    __m256i d0 =
+        _mm256_or_si256(_mm256_subs_epu8(a0, b0), _mm256_subs_epu8(b0, a0));
+    __m256i lo0 = _mm256_unpacklo_epi8(d0, zero);
+    __m256i hi0 = _mm256_unpackhi_epi8(d0, zero);
+    sum0 = _mm256_dpwssd_avx_epi32(sum0, lo0, lo0);
+    sum1 = _mm256_dpwssd_avx_epi32(sum1, hi0, hi0);
+
+    __m256i a1 = _mm256_loadu_si256((const __m256i*)(src_a + i + 32));
+    __m256i b1 = _mm256_loadu_si256((const __m256i*)(src_b + i + 32));
+    __m256i d1 =
+        _mm256_or_si256(_mm256_subs_epu8(a1, b1), _mm256_subs_epu8(b1, a1));
+    __m256i lo1 = _mm256_unpacklo_epi8(d1, zero);
+    __m256i hi1 = _mm256_unpackhi_epi8(d1, zero);
+    sum2 = _mm256_dpwssd_avx_epi32(sum2, lo1, lo1);
+    sum3 = _mm256_dpwssd_avx_epi32(sum3, hi1, hi1);
+  }
+  if (i < count) {
+    __m256i a = _mm256_loadu_si256((const __m256i*)(src_a + i));
+    __m256i b = _mm256_loadu_si256((const __m256i*)(src_b + i));
+    __m256i d = _mm256_or_si256(_mm256_subs_epu8(a, b), _mm256_subs_epu8(b, a));
+    __m256i lo = _mm256_unpacklo_epi8(d, zero);
+    __m256i hi = _mm256_unpackhi_epi8(d, zero);
+    sum0 = _mm256_dpwssd_avx_epi32(sum0, lo, lo);
+    sum1 = _mm256_dpwssd_avx_epi32(sum1, hi, hi);
+  }
+  __m256i sum = _mm256_add_epi32(_mm256_add_epi32(sum0, sum2),
+                                 _mm256_add_epi32(sum1, sum3));
+  __m128i sum128 = _mm_add_epi32(_mm256_castsi256_si128(sum),
+                                 _mm256_extracti128_si256(sum, 1));
+  sum128 = _mm_add_epi32(sum128, _mm_shuffle_epi32(sum128, 0xee));
+  sum128 = _mm_add_epi32(sum128, _mm_shuffle_epi32(sum128, 0x01));
+  _mm256_zeroupper();
+  return (uint32_t)_mm_cvtsi128_si32(sum128);
+}
+#endif  // HAS_SUMSQUAREERROR_AVXVNNI
 
 #if defined(HAS_SUMSQUAREERROR_AVX512BW)
 // Sum of squared differences of 64 bytes, as 16 dwords.
@@ -651,6 +706,86 @@ void Ssim4x4Row_AVX2(const uint8_t* src_a,
 }
 #endif  // HAS_SSIM4X4ROW_AVX2
 
+#if defined(HAS_SSIM4X4ROW_AVXVNNI)
+// Width is a multiple of 32.
+LIBYUV_TARGET_AVXVNNI
+void Ssim4x4Row_AVXVNNI(const uint8_t* src_a,
+                        int stride_a,
+                        const uint8_t* src_b,
+                        int stride_b,
+                        uint32_t* dst,
+                        int width) {
+  const ptrdiff_t sa = stride_a;
+  const ptrdiff_t sb = stride_b;
+  const uint8_t* a0 = src_a;
+  const uint8_t* a1 = a0 + sa;
+  const uint8_t* a2 = a1 + sa;
+  const uint8_t* a3 = a2 + sa;
+  const uint8_t* b0 = src_b;
+  const uint8_t* b1 = b0 + sb;
+  const uint8_t* b2 = b1 + sb;
+  const uint8_t* b3 = b2 + sb;
+  const __m256i kOnes8 = _mm256_set1_epi8(1);
+  const __m256i kMaskFF = _mm256_set1_epi16(0x00ff);
+  int x;
+  for (x = 0; x < width; x += 32) {
+    __m256i acc_a = _mm256_setzero_si256();
+    __m256i acc_b = _mm256_setzero_si256();
+    __m256i acc_sq_ae = _mm256_setzero_si256();
+    __m256i acc_sq_ao = _mm256_setzero_si256();
+    __m256i acc_sq_be = _mm256_setzero_si256();
+    __m256i acc_sq_bo = _mm256_setzero_si256();
+    __m256i acc_axb_e = _mm256_setzero_si256();
+    __m256i acc_axb_o = _mm256_setzero_si256();
+#define SSIM_ROW_AVXVNNI_WIN(ar, br)                             \
+  do {                                                           \
+    __m256i va = _mm256_loadu_si256((const __m256i*)((ar) + x)); \
+    __m256i vb = _mm256_loadu_si256((const __m256i*)((br) + x)); \
+    acc_a = _mm256_dpbusd_avx_epi32(acc_a, va, kOnes8);          \
+    acc_b = _mm256_dpbusd_avx_epi32(acc_b, vb, kOnes8);          \
+    __m256i a_ev = _mm256_and_si256(va, kMaskFF);                \
+    __m256i a_od = _mm256_srli_epi16(va, 8);                     \
+    __m256i b_ev = _mm256_and_si256(vb, kMaskFF);                \
+    __m256i b_od = _mm256_srli_epi16(vb, 8);                     \
+    acc_sq_ae = _mm256_dpwssd_avx_epi32(acc_sq_ae, a_ev, a_ev);  \
+    acc_sq_ao = _mm256_dpwssd_avx_epi32(acc_sq_ao, a_od, a_od);  \
+    acc_sq_be = _mm256_dpwssd_avx_epi32(acc_sq_be, b_ev, b_ev);  \
+    acc_sq_bo = _mm256_dpwssd_avx_epi32(acc_sq_bo, b_od, b_od);  \
+    acc_axb_e = _mm256_dpwssd_avx_epi32(acc_axb_e, a_ev, b_ev);  \
+    acc_axb_o = _mm256_dpwssd_avx_epi32(acc_axb_o, a_od, b_od);  \
+  } while (0)
+    SSIM_ROW_AVXVNNI_WIN(a0, b0);
+    SSIM_ROW_AVXVNNI_WIN(a1, b1);
+    SSIM_ROW_AVXVNNI_WIN(a2, b2);
+    SSIM_ROW_AVXVNNI_WIN(a3, b3);
+#undef SSIM_ROW_AVXVNNI_WIN
+    __m256i acc_sq = _mm256_add_epi32(_mm256_add_epi32(acc_sq_ae, acc_sq_ao),
+                                      _mm256_add_epi32(acc_sq_be, acc_sq_bo));
+    __m256i acc_axb = _mm256_add_epi32(acc_axb_e, acc_axb_o);
+    {
+      __m256i t0 = _mm256_unpacklo_epi32(acc_a, acc_b);
+      __m256i t1 = _mm256_unpackhi_epi32(acc_a, acc_b);
+      __m256i t2 = _mm256_unpacklo_epi32(acc_sq, acc_axb);
+      __m256i t3 = _mm256_unpackhi_epi32(acc_sq, acc_axb);
+      __m256i u0 = _mm256_unpacklo_epi64(t0, t2);
+      __m256i u1 = _mm256_unpackhi_epi64(t0, t2);
+      __m256i u2 = _mm256_unpacklo_epi64(t1, t3);
+      __m256i u3 = _mm256_unpackhi_epi64(t1, t3);
+      _mm256_storeu_si256((__m256i*)(dst + 0),
+                          _mm256_permute2x128_si256(u0, u1, 0x20));
+      _mm256_storeu_si256((__m256i*)(dst + 8),
+                          _mm256_permute2x128_si256(u2, u3, 0x20));
+      _mm256_storeu_si256((__m256i*)(dst + 16),
+                          _mm256_permute2x128_si256(u0, u1, 0x31));
+      _mm256_storeu_si256((__m256i*)(dst + 24),
+                          _mm256_permute2x128_si256(u2, u3, 0x31));
+    }
+    dst += 32;
+  }
+  _mm256_zeroupper();
+}
+#endif  // HAS_SSIM4X4ROW_AVXVNNI
+
 #if defined(HAS_SSIM4X4ROW_AVX512BW)
 // Width is a multiple of 4.
 LIBYUV_TARGET_AVX512BW
@@ -760,6 +895,125 @@ void Ssim4x4Row_AVX512BW(const uint8_t* src_a,
 #undef SSIM_TRANSPOSE_AVX512_WIN
 }
 #endif  // HAS_SSIM4X4ROW_AVX512BW
+
+#if defined(HAS_SSIM4X4ROW_AVX512VNNI)
+// Width is a multiple of 4.
+LIBYUV_TARGET_AVX512VNNI
+void Ssim4x4Row_AVX512VNNI(const uint8_t* src_a,
+                           int stride_a,
+                           const uint8_t* src_b,
+                           int stride_b,
+                           uint32_t* dst,
+                           int width) {
+  const ptrdiff_t sa = stride_a;
+  const ptrdiff_t sb = stride_b;
+  const uint8_t* a0 = src_a;
+  const uint8_t* a1 = a0 + sa;
+  const uint8_t* a2 = a1 + sa;
+  const uint8_t* a3 = a2 + sa;
+  const uint8_t* b0 = src_b;
+  const uint8_t* b1 = b0 + sb;
+  const uint8_t* b2 = b1 + sb;
+  const uint8_t* b3 = b2 + sb;
+  const __m512i kOnes8 = _mm512_set1_epi8(1);
+  const __m512i kMaskFF = _mm512_set1_epi16(0x00ff);
+#define SSIM_ROW_AVX512VNNI_WIN(va, vb)                     \
+  do {                                                      \
+    __m512i _va = (va);                                     \
+    __m512i _vb = (vb);                                     \
+    acc_a = _mm512_dpbusd_epi32(acc_a, _va, kOnes8);        \
+    acc_b = _mm512_dpbusd_epi32(acc_b, _vb, kOnes8);        \
+    __m512i a_ev = _mm512_and_si512(_va, kMaskFF);          \
+    __m512i a_od = _mm512_srli_epi16(_va, 8);               \
+    __m512i b_ev = _mm512_and_si512(_vb, kMaskFF);          \
+    __m512i b_od = _mm512_srli_epi16(_vb, 8);               \
+    acc_sq_ae = _mm512_dpwssd_epi32(acc_sq_ae, a_ev, a_ev); \
+    acc_sq_ao = _mm512_dpwssd_epi32(acc_sq_ao, a_od, a_od); \
+    acc_sq_be = _mm512_dpwssd_epi32(acc_sq_be, b_ev, b_ev); \
+    acc_sq_bo = _mm512_dpwssd_epi32(acc_sq_bo, b_od, b_od); \
+    acc_axb_e = _mm512_dpwssd_epi32(acc_axb_e, a_ev, b_ev); \
+    acc_axb_o = _mm512_dpwssd_epi32(acc_axb_o, a_od, b_od); \
+  } while (0)
+#define SSIM_TRANSPOSE_AVX512VNNI_WIN()                                      \
+  __m512i acc_sq = _mm512_add_epi32(_mm512_add_epi32(acc_sq_ae, acc_sq_ao),  \
+                                    _mm512_add_epi32(acc_sq_be, acc_sq_bo)); \
+  __m512i acc_axb = _mm512_add_epi32(acc_axb_e, acc_axb_o);                  \
+  __m512i t0 = _mm512_unpacklo_epi32(acc_a, acc_b);                          \
+  __m512i t1 = _mm512_unpackhi_epi32(acc_a, acc_b);                          \
+  __m512i t2 = _mm512_unpacklo_epi32(acc_sq, acc_axb);                       \
+  __m512i t3 = _mm512_unpackhi_epi32(acc_sq, acc_axb);                       \
+  __m512i u0 = _mm512_unpacklo_epi64(t0, t2);                                \
+  __m512i u1 = _mm512_unpackhi_epi64(t0, t2);                                \
+  __m512i u2 = _mm512_unpacklo_epi64(t1, t3);                                \
+  __m512i u3 = _mm512_unpackhi_epi64(t1, t3);                                \
+  __m512i v0 = _mm512_shuffle_i32x4(u0, u1, 0x44);                           \
+  __m512i v1 = _mm512_shuffle_i32x4(u2, u3, 0x44);                           \
+  __m512i v2 = _mm512_shuffle_i32x4(u0, u1, 0xee);                           \
+  __m512i v3 = _mm512_shuffle_i32x4(u2, u3, 0xee);                           \
+  __m512i out0 = _mm512_shuffle_i32x4(v0, v1, 0x88);                         \
+  __m512i out1 = _mm512_shuffle_i32x4(v0, v1, 0xdd);                         \
+  __m512i out2 = _mm512_shuffle_i32x4(v2, v3, 0x88);                         \
+  __m512i out3 = _mm512_shuffle_i32x4(v2, v3, 0xdd)
+
+  while (width >= 64) {
+    __m512i acc_a = _mm512_setzero_si512();
+    __m512i acc_b = _mm512_setzero_si512();
+    __m512i acc_sq_ae = _mm512_setzero_si512();
+    __m512i acc_sq_ao = _mm512_setzero_si512();
+    __m512i acc_sq_be = _mm512_setzero_si512();
+    __m512i acc_sq_bo = _mm512_setzero_si512();
+    __m512i acc_axb_e = _mm512_setzero_si512();
+    __m512i acc_axb_o = _mm512_setzero_si512();
+    SSIM_ROW_AVX512VNNI_WIN(_mm512_loadu_si512(a0), _mm512_loadu_si512(b0));
+    SSIM_ROW_AVX512VNNI_WIN(_mm512_loadu_si512(a1), _mm512_loadu_si512(b1));
+    SSIM_ROW_AVX512VNNI_WIN(_mm512_loadu_si512(a2), _mm512_loadu_si512(b2));
+    SSIM_ROW_AVX512VNNI_WIN(_mm512_loadu_si512(a3), _mm512_loadu_si512(b3));
+    SSIM_TRANSPOSE_AVX512VNNI_WIN();
+    _mm512_storeu_si512(dst + 0, out0);
+    _mm512_storeu_si512(dst + 16, out1);
+    _mm512_storeu_si512(dst + 32, out2);
+    _mm512_storeu_si512(dst + 48, out3);
+    a0 += 64;
+    a1 += 64;
+    a2 += 64;
+    a3 += 64;
+    b0 += 64;
+    b1 += 64;
+    b2 += 64;
+    b3 += 64;
+    dst += 64;
+    width -= 64;
+  }
+  if (width > 0) {
+    const __mmask16 load_mask = (__mmask16)((1U << (width >> 2)) - 1U);
+    const uint64_t store_mask = LowBytesMask64(width);
+    __m512i acc_a = _mm512_setzero_si512();
+    __m512i acc_b = _mm512_setzero_si512();
+    __m512i acc_sq_ae = _mm512_setzero_si512();
+    __m512i acc_sq_ao = _mm512_setzero_si512();
+    __m512i acc_sq_be = _mm512_setzero_si512();
+    __m512i acc_sq_bo = _mm512_setzero_si512();
+    __m512i acc_axb_e = _mm512_setzero_si512();
+    __m512i acc_axb_o = _mm512_setzero_si512();
+    SSIM_ROW_AVX512VNNI_WIN(_mm512_maskz_loadu_epi32(load_mask, a0),
+                            _mm512_maskz_loadu_epi32(load_mask, b0));
+    SSIM_ROW_AVX512VNNI_WIN(_mm512_maskz_loadu_epi32(load_mask, a1),
+                            _mm512_maskz_loadu_epi32(load_mask, b1));
+    SSIM_ROW_AVX512VNNI_WIN(_mm512_maskz_loadu_epi32(load_mask, a2),
+                            _mm512_maskz_loadu_epi32(load_mask, b2));
+    SSIM_ROW_AVX512VNNI_WIN(_mm512_maskz_loadu_epi32(load_mask, a3),
+                            _mm512_maskz_loadu_epi32(load_mask, b3));
+    SSIM_TRANSPOSE_AVX512VNNI_WIN();
+    _mm512_mask_storeu_epi32(dst + 0, (__mmask16)store_mask, out0);
+    _mm512_mask_storeu_epi32(dst + 16, (__mmask16)(store_mask >> 16), out1);
+    _mm512_mask_storeu_epi32(dst + 32, (__mmask16)(store_mask >> 32), out2);
+    _mm512_mask_storeu_epi32(dst + 48, (__mmask16)(store_mask >> 48), out3);
+  }
+#undef SSIM_ROW_AVX512VNNI_WIN
+#undef SSIM_TRANSPOSE_AVX512VNNI_WIN
+  _mm256_zeroupper();
+}
+#endif  // HAS_SSIM4X4ROW_AVX512VNNI
 
 #if defined(HAS_SSIMWINDOWROW_SSE2)
 // num_windows is a multiple of 4.
@@ -1026,3 +1280,5 @@ uint32_t ARGBDetectRow_AVX2(const uint8_t* argb, int width) {
 
 #endif  // !defined(LIBYUV_DISABLE_X86) && (x86 or x64) &&
         // (Visual C or LIBYUV_ENABLE_ROWWIN)
+
+#endif  // LIBYUV_DISABLE_COMPARE

@@ -12,6 +12,8 @@
 #include "libyuv/row.h"
 #include "libyuv/video_common.h"
 
+#ifndef LIBYUV_DISABLE_COMPARE
+
 #ifdef __cplusplus
 namespace libyuv {
 extern "C" {
@@ -471,3 +473,5 @@ uint32_t ARGBDetectRow_NEON(const uint8_t* argb, int width) {
 }  // extern "C"
 }  // namespace libyuv
 #endif
+
+#endif  // LIBYUV_DISABLE_COMPARE

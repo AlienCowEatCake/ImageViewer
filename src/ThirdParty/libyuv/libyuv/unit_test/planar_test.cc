@@ -26,7 +26,7 @@
 #include "libyuv/scale_uv.h"
 
 #if !defined(LIBYUV_USING_SHARED_LIBRARY) && !defined(COMPONENT_BUILD) && \
-    !defined(ENABLE_ROW_TESTS)
+    !defined(ENABLE_ROW_TESTS) && !defined(LIBYUV_DISABLE_LEGACY)
 #define ENABLE_ROW_TESTS
 #endif
 
@@ -34,7 +34,6 @@
 // row.h defines SIMD_ALIGNED, overriding unit_test.h
 // TODO(fbarchard): Remove row.h from unittests.  Test public functions.
 #include "libyuv/row.h"
-#include "libyuv/scale_row.h" /* For ScaleSumSamples_Neon */
 #endif
 
 #if defined(__has_feature)
@@ -327,6 +326,7 @@ TEST_F(LibYUVPlanarTest, ARGBUnattenuate_Opt) {
   ASSERT_EQ(max_diff, 0);
 }
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 TEST_F(LibYUVPlanarTest, TestARGBComputeCumulativeSum) {
   SIMD_ALIGNED(uint8_t orig_pixels[16][16][4]);
   SIMD_ALIGNED(int32_t added_pixels[16][16][4]);
@@ -884,6 +884,8 @@ TEST_F(LibYUVPlanarTest, TestARGBQuantize) {
   }
 }
 
+#endif  // LIBYUV_DISABLE_EFFECTS
+
 TEST_F(LibYUVPlanarTest, ARGBMirror_Opt) {
   align_buffer_page_end(src_pixels, benchmark_width_ * benchmark_height_ * 4);
   align_buffer_page_end(dst_pixels_opt,
@@ -934,6 +936,33 @@ TEST_F(LibYUVPlanarTest, MirrorPlane_16_Opt) {
   free_aligned_buffer_page_end(src_pixels_8);
   free_aligned_buffer_page_end(dst_pixels_opt_8);
   free_aligned_buffer_page_end(dst_pixels_c_8);
+
+  // Exercise SSSE3 (both aligned and _Any_) directly to catch CFI mismatches
+  // even on AVX2 / AVX-512 CPUs.
+  if ((benchmark_cpu_info_ & kCpuHasX86) &&
+      (benchmark_cpu_info_ & kCpuHasSSSE3)) {
+    const int kWidths[] = {16, 17};
+    for (int w : kWidths) {
+      align_buffer_page_end(src_8, w * 2);
+      align_buffer_page_end(dst_c_8, w * 2);
+      align_buffer_page_end(dst_s_8, w * 2);
+      uint16_t* src = reinterpret_cast<uint16_t*>(src_8);
+      uint16_t* dst_c = reinterpret_cast<uint16_t*>(dst_c_8);
+      uint16_t* dst_s = reinterpret_cast<uint16_t*>(dst_s_8);
+      MemRandomize(src_8, w * 2);
+      MaskCpuFlags(disable_cpu_flags_);
+      MirrorPlane_16(src, w, dst_c, w, w, 1);
+      MaskCpuFlags(benchmark_cpu_info_ & ~(kCpuHasAVX2 | kCpuHasAVX512BW));
+      MirrorPlane_16(src, w, dst_s, w, w, 1);
+      MaskCpuFlags(benchmark_cpu_info_);
+      for (int i = 0; i < w; ++i) {
+        EXPECT_EQ(dst_c[i], dst_s[i]);
+      }
+      free_aligned_buffer_page_end(src_8);
+      free_aligned_buffer_page_end(dst_c_8);
+      free_aligned_buffer_page_end(dst_s_8);
+    }
+  }
 }
 
 TEST_F(LibYUVPlanarTest, MirrorPlane_Opt) {
@@ -983,6 +1012,7 @@ TEST_F(LibYUVPlanarTest, MirrorUVPlane_Opt) {
   free_aligned_buffer_page_end(dst_pixels_c);
 }
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 TEST_F(LibYUVPlanarTest, TestShade) {
   SIMD_ALIGNED(uint8_t orig_pixels[1280][4]);
   SIMD_ALIGNED(uint8_t shade_pixels[1280][4]);
@@ -1040,6 +1070,8 @@ TEST_F(LibYUVPlanarTest, TestShade) {
               0x80808080);
   }
 }
+
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 TEST_F(LibYUVPlanarTest, TestARGBInterpolate) {
   SIMD_ALIGNED(uint8_t orig_pixels_0[1280][4]);
@@ -1602,31 +1634,31 @@ static int TestCopyPlane(int benchmark_width,
                          int off) {
   const int y_plane_size = benchmark_width * benchmark_height;
   align_buffer_page_end(orig_y, y_plane_size + off);
-  align_buffer_page_end(dst_c, y_plane_size);
-  align_buffer_page_end(dst_opt, y_plane_size);
+  align_buffer_page_end(dst_c, y_plane_size + off);
+  align_buffer_page_end(dst_opt, y_plane_size + off);
 
   MemRandomize(orig_y + off, y_plane_size);
-  memset(dst_c, 1, y_plane_size);
-  memset(dst_opt, 2, y_plane_size);
+  memset(dst_c, 1, y_plane_size + off);
+  memset(dst_opt, 2, y_plane_size + off);
 
   // Disable all optimizations.
   MaskCpuFlags(disable_cpu_flags);
   for (int i = 0; i < benchmark_iterations; i++) {
-    CopyPlane(orig_y + off, benchmark_width, dst_c, benchmark_width,
+    CopyPlane(orig_y + off, benchmark_width, dst_c + off, benchmark_width,
               benchmark_width, benchmark_height * invert);
   }
 
   // Enable optimizations.
   MaskCpuFlags(benchmark_cpu_info);
   for (int i = 0; i < benchmark_iterations; i++) {
-    CopyPlane(orig_y + off, benchmark_width, dst_opt, benchmark_width,
+    CopyPlane(orig_y + off, benchmark_width, dst_opt + off, benchmark_width,
               benchmark_width, benchmark_height * invert);
   }
 
   int max_diff = 0;
   for (int i = 0; i < y_plane_size; ++i) {
-    int abs_diff =
-        abs(static_cast<int>(dst_c[i]) - static_cast<int>(dst_opt[i]));
+    int abs_diff = abs(static_cast<int>(dst_c[i + off]) -
+                       static_cast<int>(dst_opt[i + off]));
     if (abs_diff > max_diff) {
       max_diff = abs_diff;
     }
@@ -1711,15 +1743,15 @@ static int TestCopyPlane_16(int benchmark_width,
                             int off) {
   const int y_plane_size = benchmark_width * benchmark_height;
   align_buffer_page_end(orig_y, (y_plane_size + off) * 2);
-  align_buffer_page_end(dst_c, y_plane_size * 2);
-  align_buffer_page_end(dst_opt, y_plane_size * 2);
+  align_buffer_page_end(dst_c, (y_plane_size + off) * 2);
+  align_buffer_page_end(dst_opt, (y_plane_size + off) * 2);
   uint16_t* orig_y_16 = reinterpret_cast<uint16_t*>(orig_y) + off;
-  uint16_t* dst_c_16 = reinterpret_cast<uint16_t*>(dst_c);
-  uint16_t* dst_opt_16 = reinterpret_cast<uint16_t*>(dst_opt);
+  uint16_t* dst_c_16 = reinterpret_cast<uint16_t*>(dst_c) + off;
+  uint16_t* dst_opt_16 = reinterpret_cast<uint16_t*>(dst_opt) + off;
 
   MemRandomize(orig_y, (y_plane_size + off) * 2);
-  memset(dst_c, 1, y_plane_size * 2);
-  memset(dst_opt, 2, y_plane_size * 2);
+  memset(dst_c, 1, (y_plane_size + off) * 2);
+  memset(dst_opt, 2, (y_plane_size + off) * 2);
 
   // Disable all optimizations.
   MaskCpuFlags(disable_cpu_flags);
@@ -2175,6 +2207,7 @@ TEST_F(LibYUVPlanarTest, ARGBSubtract_Opt) {
   ASSERT_EQ(max_diff, 0);
 }
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 static int TestSobel(int width,
                      int height,
                      int benchmark_iterations,
@@ -2442,35 +2475,29 @@ static int TestBlur(int width,
   return max_diff;
 }
 
-#if !defined(DISABLE_SLOW_TESTS) || defined(__x86_64__) || defined(__i386__)
-#define DISABLED_ARM(name) name
-#else
-#define DISABLED_ARM(name) DISABLED_##name
-#endif
-
 static const int kBlurSize = 55;
-TEST_F(LibYUVPlanarTest, DISABLED_ARM(ARGBBlur_Any)) {
+TEST_F(LibYUVPlanarTest, ARGBBlur_Any) {
   int max_diff =
       TestBlur(benchmark_width_ + 1, benchmark_height_, benchmark_iterations_,
                disable_cpu_flags_, benchmark_cpu_info_, +1, 0, kBlurSize);
   ASSERT_LE(max_diff, 1);
 }
 
-TEST_F(LibYUVPlanarTest, DISABLED_ARM(ARGBBlur_Unaligned)) {
+TEST_F(LibYUVPlanarTest, ARGBBlur_Unaligned) {
   int max_diff =
       TestBlur(benchmark_width_, benchmark_height_, benchmark_iterations_,
                disable_cpu_flags_, benchmark_cpu_info_, +1, 1, kBlurSize);
   ASSERT_LE(max_diff, 1);
 }
 
-TEST_F(LibYUVPlanarTest, DISABLED_ARM(ARGBBlur_Invert)) {
+TEST_F(LibYUVPlanarTest, ARGBBlur_Invert) {
   int max_diff =
       TestBlur(benchmark_width_, benchmark_height_, benchmark_iterations_,
                disable_cpu_flags_, benchmark_cpu_info_, -1, 0, kBlurSize);
   ASSERT_LE(max_diff, 1);
 }
 
-TEST_F(LibYUVPlanarTest, DISABLED_ARM(ARGBBlur_Opt)) {
+TEST_F(LibYUVPlanarTest, ARGBBlur_Opt) {
   int max_diff =
       TestBlur(benchmark_width_, benchmark_height_, benchmark_iterations_,
                disable_cpu_flags_, benchmark_cpu_info_, +1, 0, kBlurSize);
@@ -2478,7 +2505,7 @@ TEST_F(LibYUVPlanarTest, DISABLED_ARM(ARGBBlur_Opt)) {
 }
 
 static const int kBlurSmallSize = 1;
-TEST_F(LibYUVPlanarTest, DISABLED_ARM(ARGBBlurSmall_Any)) {
+TEST_F(LibYUVPlanarTest, ARGBBlurSmall_Any) {
   int max_diff =
       TestBlur((benchmark_width_ + 3) / 4 + 1, (benchmark_height_ + 3) / 4,
                benchmark_iterations_, disable_cpu_flags_, benchmark_cpu_info_,
@@ -2486,7 +2513,7 @@ TEST_F(LibYUVPlanarTest, DISABLED_ARM(ARGBBlurSmall_Any)) {
   ASSERT_LE(max_diff, 1);
 }
 
-TEST_F(LibYUVPlanarTest, DISABLED_ARM(ARGBBlurSmall_Unaligned)) {
+TEST_F(LibYUVPlanarTest, ARGBBlurSmall_Unaligned) {
   int max_diff =
       TestBlur((benchmark_width_ + 3) / 4, (benchmark_height_ + 3) / 4,
                benchmark_iterations_, disable_cpu_flags_, benchmark_cpu_info_,
@@ -2494,7 +2521,7 @@ TEST_F(LibYUVPlanarTest, DISABLED_ARM(ARGBBlurSmall_Unaligned)) {
   ASSERT_LE(max_diff, 1);
 }
 
-TEST_F(LibYUVPlanarTest, DISABLED_ARM(ARGBBlurSmall_Invert)) {
+TEST_F(LibYUVPlanarTest, ARGBBlurSmall_Invert) {
   int max_diff =
       TestBlur((benchmark_width_ + 3) / 4, (benchmark_height_ + 3) / 4,
                benchmark_iterations_, disable_cpu_flags_, benchmark_cpu_info_,
@@ -2502,7 +2529,7 @@ TEST_F(LibYUVPlanarTest, DISABLED_ARM(ARGBBlurSmall_Invert)) {
   ASSERT_LE(max_diff, 1);
 }
 
-TEST_F(LibYUVPlanarTest, DISABLED_ARM(ARGBBlurSmall_Opt)) {
+TEST_F(LibYUVPlanarTest, ARGBBlurSmall_Opt) {
   int max_diff =
       TestBlur((benchmark_width_ + 3) / 4, (benchmark_height_ + 3) / 4,
                benchmark_iterations_, disable_cpu_flags_, benchmark_cpu_info_,
@@ -2596,6 +2623,8 @@ TEST_F(LibYUVPlanarTest, TestARGBPolynomial) {
     ASSERT_EQ(dst_pixels_c[i][3], dst_pixels_opt[i][3]);
   }
 }
+
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 static int TestHalfFloatPlane(int benchmark_width,
                               int benchmark_height,
@@ -2820,6 +2849,7 @@ TEST_F(LibYUVPlanarTest, TestByteToFloat) {
   ASSERT_EQ(0.f, diff);
 }
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 TEST_F(LibYUVPlanarTest, TestARGBLumaColorTable) {
   SIMD_ALIGNED(uint8_t orig_pixels[1280][4]);
   SIMD_ALIGNED(uint8_t dst_pixels_opt[1280][4]);
@@ -2897,6 +2927,8 @@ TEST_F(LibYUVPlanarTest, TestARGBLumaColorTable) {
 
   free_aligned_buffer_page_end(lumacolortable);
 }
+
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 static int TestARGBCopyAlpha(int width,
                              int height,
@@ -4034,12 +4066,14 @@ TEST_F(LibYUVPlanarTest, SplitMergePlane_ChannelOrder) {
   TESTQPLANAROTOPI(FUNC, STYPE, DTYPE, DEPTH, benchmark_width_, _Invert, -, 0) \
   TESTQPLANAROTOPI(FUNC, STYPE, DTYPE, DEPTH, benchmark_width_, _Opt, +, 0)
 
+#ifndef LIBYUV_DISABLE_AR64
 TESTQPLANARTOP(MergeAR64, uint16_t, uint16_t, 10)
 TESTQPLANARTOP(MergeAR64, uint16_t, uint16_t, 12)
 TESTQPLANARTOP(MergeAR64, uint16_t, uint16_t, 16)
 TESTQPLANARTOP(MergeARGB16To8, uint16_t, uint8_t, 10)
 TESTQPLANARTOP(MergeARGB16To8, uint16_t, uint8_t, 12)
 TESTQPLANARTOP(MergeARGB16To8, uint16_t, uint8_t, 16)
+#endif  // LIBYUV_DISABLE_AR64
 
 #define TESTTPLANARTOPI(FUNC, STYPE, DTYPE, DEPTH, W1280, N, NEG, OFF)      \
   TEST_F(LibYUVPlanarTest, FUNC##Plane_##DEPTH##N) {                        \
@@ -4348,6 +4382,38 @@ TEST_F(LibYUVPlanarTest, Convert16To8Plane) {
   free_aligned_buffer_page_end(src_pixels_y);
   free_aligned_buffer_page_end(dst_pixels_y_opt);
   free_aligned_buffer_page_end(dst_pixels_y_c);
+}
+
+TEST_F(LibYUVPlanarTest, Convert16To8Plane_MSB) {
+  const int widths[2] = {benchmark_width_, benchmark_width_ + 1};
+  for (int wi = 0; wi < 2; ++wi) {
+    const int kWidth = widths[wi];
+    const int kPixels = kWidth * benchmark_height_;
+    align_buffer_page_end(src_pixels_y, kPixels * 2);
+    align_buffer_page_end(dst_pixels_y_opt, kPixels);
+    align_buffer_page_end(dst_pixels_y_c, kPixels);
+
+    MemRandomize(src_pixels_y, kPixels * 2);
+    memset(dst_pixels_y_opt, 0, kPixels);
+    memset(dst_pixels_y_c, 1, kPixels);
+
+    MaskCpuFlags(disable_cpu_flags_);
+    Convert16To8Plane(reinterpret_cast<const uint16_t*>(src_pixels_y), kWidth,
+                      dst_pixels_y_c, kWidth, 256, kWidth, benchmark_height_);
+    MaskCpuFlags(benchmark_cpu_info_);
+
+    for (int i = 0; i < benchmark_iterations_; ++i) {
+      Convert16To8Plane(reinterpret_cast<const uint16_t*>(src_pixels_y), kWidth,
+                        dst_pixels_y_opt, kWidth, 256, kWidth,
+                        benchmark_height_);
+    }
+
+    ASSERT_EQ(0, memcmp(dst_pixels_y_opt, dst_pixels_y_c, kPixels));
+
+    free_aligned_buffer_page_end(src_pixels_y);
+    free_aligned_buffer_page_end(dst_pixels_y_opt);
+    free_aligned_buffer_page_end(dst_pixels_y_c);
+  }
 }
 
 TEST_F(LibYUVPlanarTest, Convert8To8Plane) {
@@ -4782,6 +4848,7 @@ TEST_F(LibYUVPlanarTest, RGB16ToYUVRow_Opt) {
       ASSERT_NEAR(dst_y_c[i], dst_y_opt[i], 1);
     }
 
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
     ARGB1555ToYRow_C(src0, dst_y_c, width);
     if (IS_ALIGNED(width, 32)) {
       ARGB1555ToYRow_AVX2(src0, dst_y_opt, width);
@@ -4801,6 +4868,7 @@ TEST_F(LibYUVPlanarTest, RGB16ToYUVRow_Opt) {
     for (int i = 0; i < width; ++i) {
       ASSERT_NEAR(dst_y_c[i], dst_y_opt[i], 1);
     }
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
 
     SIMD_ALIGNED(uint8_t src2rows[kMaxWidth * 2 * 2]);
     memcpy(src2rows, src0, stride);
@@ -4817,6 +4885,7 @@ TEST_F(LibYUVPlanarTest, RGB16ToYUVRow_Opt) {
       ASSERT_NEAR(dst_v_c[i], dst_v_opt[i], 2);
     }
 
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
     ARGB1555ToUVRow_C(src2rows, stride, dst_u_c, dst_v_c, width);
     if (IS_ALIGNED(width, 32)) {
       ARGB1555ToUVRow_AVX2(src2rows, stride, dst_u_opt, dst_v_opt, width);
@@ -4838,6 +4907,7 @@ TEST_F(LibYUVPlanarTest, RGB16ToYUVRow_Opt) {
       ASSERT_NEAR(dst_u_c[i], dst_u_opt[i], 2);
       ASSERT_NEAR(dst_v_c[i], dst_v_opt[i], 2);
     }
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
   }
 }
 #endif
@@ -4925,354 +4995,6 @@ TEST_F(LibYUVPlanarTest, Convert8To16Row_Opt) {
 }
 #endif  // HAS_CONVERT8TO16ROW_AVX512BW || HAS_CONVERT8TO16ROW_AVX2
 
-float TestScaleMaxSamples(int benchmark_width,
-                          int benchmark_height,
-                          int benchmark_iterations,
-                          float scale,
-                          bool opt) {
-  int i, j;
-  float max_c, max_opt = 0.f;
-  // NEON does multiple of 8, so round count up
-  const int kPixels = (benchmark_width * benchmark_height + 7) & ~7;
-  align_buffer_page_end(orig_y, kPixels * 4 * 3 + 48);
-  uint8_t* dst_c = orig_y + kPixels * 4 + 16;
-  uint8_t* dst_opt = orig_y + kPixels * 4 * 2 + 32;
-
-  // Randomize works but may contain some denormals affecting performance.
-  // MemRandomize(orig_y, kPixels * 4);
-  // large values are problematic.  audio is really -1 to 1.
-  for (i = 0; i < kPixels; ++i) {
-    (reinterpret_cast<float*>(orig_y))[i] = sinf(static_cast<float>(i) * 0.1f);
-  }
-  memset(dst_c, 0, kPixels * 4);
-  memset(dst_opt, 1, kPixels * 4);
-
-  max_c = ScaleMaxSamples_C(reinterpret_cast<float*>(orig_y),
-                            reinterpret_cast<float*>(dst_c), scale, kPixels);
-
-  for (j = 0; j < benchmark_iterations; j++) {
-    if (opt) {
-#ifdef HAS_SCALEMAXSAMPLES_NEON
-      if (TestCpuFlag(kCpuHasNEON)) {
-        max_opt = ScaleMaxSamples_NEON(reinterpret_cast<float*>(orig_y),
-                                       reinterpret_cast<float*>(dst_opt), scale,
-                                       kPixels);
-      } else {
-        max_opt = ScaleMaxSamples_C(reinterpret_cast<float*>(orig_y),
-                                    reinterpret_cast<float*>(dst_opt), scale,
-                                    kPixels);
-      }
-#elif defined(HAS_SCALEMAXSAMPLES_AVX2)
-      if (TestCpuFlag(kCpuHasAVX2)) {
-        max_opt = ScaleMaxSamples_AVX2(reinterpret_cast<float*>(orig_y),
-                                       reinterpret_cast<float*>(dst_opt), scale,
-                                       kPixels);
-      } else {
-        max_opt = ScaleMaxSamples_C(reinterpret_cast<float*>(orig_y),
-                                    reinterpret_cast<float*>(dst_opt), scale,
-                                    kPixels);
-      }
-#elif defined(HAS_SCALEMAXSAMPLES_LASX) || defined(HAS_SCALEMAXSAMPLES_LSX)
-#ifdef HAS_SCALEMAXSAMPLES_LASX
-      if (TestCpuFlag(kCpuHasLASX)) {
-        max_opt = ScaleMaxSamples_LASX(reinterpret_cast<float*>(orig_y),
-                                       reinterpret_cast<float*>(dst_opt), scale,
-                                       kPixels);
-      } else
-#endif
-#ifdef HAS_SCALEMAXSAMPLES_LSX
-          if (TestCpuFlag(kCpuHasLSX)) {
-        max_opt = ScaleMaxSamples_LSX(reinterpret_cast<float*>(orig_y),
-                                      reinterpret_cast<float*>(dst_opt), scale,
-                                      kPixels);
-      } else
-#endif
-      {
-        max_opt = ScaleMaxSamples_C(reinterpret_cast<float*>(orig_y),
-                                    reinterpret_cast<float*>(dst_opt), scale,
-                                    kPixels);
-      }
-#elif defined(HAS_SCALEMAXSAMPLES_WASMSIMD)
-      if (TestCpuFlag(kCpuHasWASMSIMD)) {
-        max_opt = ScaleMaxSamples_WASMSIMD(reinterpret_cast<float*>(orig_y),
-                                           reinterpret_cast<float*>(dst_opt),
-                                           scale, kPixels);
-      } else {
-        max_opt = ScaleMaxSamples_C(reinterpret_cast<float*>(orig_y),
-                                    reinterpret_cast<float*>(dst_opt), scale,
-                                    kPixels);
-      }
-#else
-      max_opt =
-          ScaleMaxSamples_C(reinterpret_cast<float*>(orig_y),
-                            reinterpret_cast<float*>(dst_opt), scale, kPixels);
-#endif
-    } else {
-      max_opt =
-          ScaleMaxSamples_C(reinterpret_cast<float*>(orig_y),
-                            reinterpret_cast<float*>(dst_opt), scale, kPixels);
-    }
-  }
-
-  float max_diff = FAbs(max_opt - max_c);
-  for (i = 0; i < kPixels; ++i) {
-    float abs_diff = FAbs((reinterpret_cast<float*>(dst_c)[i]) -
-                          (reinterpret_cast<float*>(dst_opt)[i]));
-    if (abs_diff > max_diff) {
-      max_diff = abs_diff;
-    }
-  }
-
-  free_aligned_buffer_page_end(orig_y);
-  return max_diff;
-}
-
-TEST_F(LibYUVPlanarTest, TestScaleMaxSamples_C) {
-  float diff = TestScaleMaxSamples(benchmark_width_, benchmark_height_,
-                                   benchmark_iterations_, 1.2f, false);
-  ASSERT_EQ(0, diff);
-}
-
-TEST_F(LibYUVPlanarTest, TestScaleMaxSamples_Opt) {
-  float diff = TestScaleMaxSamples(benchmark_width_, benchmark_height_,
-                                   benchmark_iterations_, 1.2f, true);
-  ASSERT_EQ(0, diff);
-}
-
-float TestScaleSumSamples(int benchmark_width,
-                          int benchmark_height,
-                          int benchmark_iterations,
-                          float scale,
-                          bool opt) {
-  int i, j;
-  float sum_c, sum_opt = 0.f;
-  // NEON does multiple of 8, so round count up
-  const int kPixels = (benchmark_width * benchmark_height + 7) & ~7;
-  if (kPixels <= 0) {
-    return 0.f;
-  }
-  align_buffer_page_end(orig_y, kPixels * 4 * 3);
-  uint8_t* dst_c = orig_y + kPixels * 4;
-  uint8_t* dst_opt = orig_y + kPixels * 4 * 2;
-
-  // Randomize works but may contain some denormals affecting performance.
-  // MemRandomize(orig_y, kPixels * 4);
-  // large values are problematic.  audio is really -1 to 1.
-  for (i = 0; i < kPixels; ++i) {
-    (reinterpret_cast<float*>(orig_y))[i] = sinf(static_cast<float>(i) * 0.1f);
-  }
-  memset(dst_c, 0, kPixels * 4);
-  memset(dst_opt, 1, kPixels * 4);
-
-  sum_c = ScaleSumSamples_C(reinterpret_cast<float*>(orig_y),
-                            reinterpret_cast<float*>(dst_c), scale, kPixels);
-
-  for (j = 0; j < benchmark_iterations; j++) {
-    if (opt) {
-#ifdef HAS_SCALESUMSAMPLES_NEON
-      if (TestCpuFlag(kCpuHasNEON)) {
-        sum_opt = ScaleSumSamples_NEON(reinterpret_cast<float*>(orig_y),
-                                       reinterpret_cast<float*>(dst_opt), scale,
-                                       kPixels);
-      } else {
-        sum_opt = ScaleSumSamples_C(reinterpret_cast<float*>(orig_y),
-                                    reinterpret_cast<float*>(dst_opt), scale,
-                                    kPixels);
-      }
-#elif defined(HAS_SCALESUMSAMPLES_AVX2)
-      if (TestCpuFlag(kCpuHasAVX2)) {
-        sum_opt = ScaleSumSamples_AVX2(reinterpret_cast<float*>(orig_y),
-                                       reinterpret_cast<float*>(dst_opt), scale,
-                                       kPixels);
-      } else {
-        sum_opt = ScaleSumSamples_C(reinterpret_cast<float*>(orig_y),
-                                    reinterpret_cast<float*>(dst_opt), scale,
-                                    kPixels);
-      }
-#elif defined(HAS_SCALESUMSAMPLES_LASX) || defined(HAS_SCALESUMSAMPLES_LSX)
-#ifdef HAS_SCALESUMSAMPLES_LASX
-      if (TestCpuFlag(kCpuHasLASX)) {
-        sum_opt = ScaleSumSamples_LASX(reinterpret_cast<float*>(orig_y),
-                                       reinterpret_cast<float*>(dst_opt), scale,
-                                       kPixels);
-      } else
-#endif
-#ifdef HAS_SCALESUMSAMPLES_LSX
-          if (TestCpuFlag(kCpuHasLSX)) {
-        sum_opt = ScaleSumSamples_LSX(reinterpret_cast<float*>(orig_y),
-                                      reinterpret_cast<float*>(dst_opt), scale,
-                                      kPixels);
-      } else
-#endif
-      {
-        sum_opt = ScaleSumSamples_C(reinterpret_cast<float*>(orig_y),
-                                    reinterpret_cast<float*>(dst_opt), scale,
-                                    kPixels);
-      }
-#elif defined(HAS_SCALESUMSAMPLES_WASMSIMD)
-      if (TestCpuFlag(kCpuHasWASMSIMD)) {
-        sum_opt = ScaleSumSamples_WASMSIMD(reinterpret_cast<float*>(orig_y),
-                                           reinterpret_cast<float*>(dst_opt),
-                                           scale, kPixels);
-      } else {
-        sum_opt = ScaleSumSamples_C(reinterpret_cast<float*>(orig_y),
-                                    reinterpret_cast<float*>(dst_opt), scale,
-                                    kPixels);
-      }
-#else
-      sum_opt =
-          ScaleSumSamples_C(reinterpret_cast<float*>(orig_y),
-                            reinterpret_cast<float*>(dst_opt), scale, kPixels);
-#endif
-    } else {
-      sum_opt =
-          ScaleSumSamples_C(reinterpret_cast<float*>(orig_y),
-                            reinterpret_cast<float*>(dst_opt), scale, kPixels);
-    }
-  }
-
-  float mse_opt = sum_opt / kPixels * 4;
-  float mse_c = sum_c / kPixels * 4;
-  float mse_error = FAbs(mse_opt - mse_c) / mse_c;
-
-  // If the sum of a float is more than 4 million, small adds are round down on
-  // float and produce different results with vectorized sum vs scalar sum.
-  // Ignore the difference if the sum is large.
-  float max_diff = 0.f;
-  if (mse_error > 0.0001 && sum_c < 4000000) {  // allow .01% difference of mse
-    max_diff = mse_error;
-  }
-
-  for (i = 0; i < kPixels; ++i) {
-    float abs_diff = FAbs((reinterpret_cast<float*>(dst_c)[i]) -
-                          (reinterpret_cast<float*>(dst_opt)[i]));
-    if (abs_diff > max_diff) {
-      max_diff = abs_diff;
-    }
-  }
-
-  free_aligned_buffer_page_end(orig_y);
-  return max_diff;
-}
-
-TEST_F(LibYUVPlanarTest, TestScaleSumSamples_C) {
-  float diff = TestScaleSumSamples(benchmark_width_, benchmark_height_,
-                                   benchmark_iterations_, 1.2f, false);
-  ASSERT_EQ(0, diff);
-}
-
-TEST_F(LibYUVPlanarTest, TestScaleSumSamples_Opt) {
-  float diff = TestScaleSumSamples(benchmark_width_, benchmark_height_,
-                                   benchmark_iterations_, 1.2f, true);
-  ASSERT_EQ(0, diff);
-}
-
-float TestScaleSamples(int benchmark_width,
-                       int benchmark_height,
-                       int benchmark_iterations,
-                       float scale,
-                       bool opt) {
-  int i, j;
-  // NEON does multiple of 8, so round count up
-  const int kPixels = (benchmark_width * benchmark_height + 7) & ~7;
-  if (kPixels <= 0) {
-    return 0.f;
-  }
-  align_buffer_page_end(orig_y, kPixels * 4 * 3);
-  uint8_t* dst_c = orig_y + kPixels * 4;
-  uint8_t* dst_opt = orig_y + kPixels * 4 * 2;
-
-  // Randomize works but may contain some denormals affecting performance.
-  // MemRandomize(orig_y, kPixels * 4);
-  // large values are problematic.  audio is really -1 to 1.
-  for (i = 0; i < kPixels; ++i) {
-    (reinterpret_cast<float*>(orig_y))[i] = sinf(static_cast<float>(i) * 0.1f);
-  }
-  memset(dst_c, 0, static_cast<size_t>(kPixels) * 4);
-  memset(dst_opt, 1, static_cast<size_t>(kPixels) * 4);
-
-  ScaleSamples_C(reinterpret_cast<float*>(orig_y),
-                 reinterpret_cast<float*>(dst_c), scale, kPixels);
-
-  for (j = 0; j < benchmark_iterations; j++) {
-    if (opt) {
-#ifdef HAS_SCALESAMPLES_NEON
-      if (TestCpuFlag(kCpuHasNEON)) {
-        ScaleSamples_NEON(reinterpret_cast<float*>(orig_y),
-                          reinterpret_cast<float*>(dst_opt), scale, kPixels);
-      } else {
-        ScaleSamples_C(reinterpret_cast<float*>(orig_y),
-                       reinterpret_cast<float*>(dst_opt), scale, kPixels);
-      }
-#elif defined(HAS_SCALESAMPLES_AVX2)
-      if (TestCpuFlag(kCpuHasAVX2)) {
-        ScaleSamples_AVX2(reinterpret_cast<float*>(orig_y),
-                          reinterpret_cast<float*>(dst_opt), scale, kPixels);
-      } else {
-        ScaleSamples_C(reinterpret_cast<float*>(orig_y),
-                       reinterpret_cast<float*>(dst_opt), scale, kPixels);
-      }
-#elif defined(HAS_SCALESAMPLES_LASX) || defined(HAS_SCALESAMPLES_LSX)
-#ifdef HAS_SCALESAMPLES_LASX
-      if (TestCpuFlag(kCpuHasLASX)) {
-        ScaleSamples_LASX(reinterpret_cast<float*>(orig_y),
-                          reinterpret_cast<float*>(dst_opt), scale, kPixels);
-      } else
-#endif
-#ifdef HAS_SCALESAMPLES_LSX
-          if (TestCpuFlag(kCpuHasLSX)) {
-        ScaleSamples_LSX(reinterpret_cast<float*>(orig_y),
-                         reinterpret_cast<float*>(dst_opt), scale, kPixels);
-      } else
-#endif
-      {
-        ScaleSamples_C(reinterpret_cast<float*>(orig_y),
-                       reinterpret_cast<float*>(dst_opt), scale, kPixels);
-      }
-#elif defined(HAS_SCALESAMPLES_WASMSIMD)
-      if (TestCpuFlag(kCpuHasWASMSIMD)) {
-        ScaleSamples_WASMSIMD(reinterpret_cast<float*>(orig_y),
-                              reinterpret_cast<float*>(dst_opt), scale,
-                              kPixels);
-      } else {
-        ScaleSamples_C(reinterpret_cast<float*>(orig_y),
-                       reinterpret_cast<float*>(dst_opt), scale, kPixels);
-      }
-#else
-      ScaleSamples_C(reinterpret_cast<float*>(orig_y),
-                     reinterpret_cast<float*>(dst_opt), scale, kPixels);
-#endif
-    } else {
-      ScaleSamples_C(reinterpret_cast<float*>(orig_y),
-                     reinterpret_cast<float*>(dst_opt), scale, kPixels);
-    }
-  }
-
-  float max_diff = 0.f;
-  for (i = 0; i < kPixels; ++i) {
-    float abs_diff = FAbs((reinterpret_cast<float*>(dst_c)[i]) -
-                          (reinterpret_cast<float*>(dst_opt)[i]));
-    if (abs_diff > max_diff) {
-      max_diff = abs_diff;
-    }
-  }
-
-  free_aligned_buffer_page_end(orig_y);
-  return max_diff;
-}
-
-TEST_F(LibYUVPlanarTest, TestScaleSamples_C) {
-  float diff = TestScaleSamples(benchmark_width_, benchmark_height_,
-                                benchmark_iterations_, 1.2f, false);
-  ASSERT_EQ(0, diff);
-}
-
-TEST_F(LibYUVPlanarTest, TestScaleSamples_Opt) {
-  float diff = TestScaleSamples(benchmark_width_, benchmark_height_,
-                                benchmark_iterations_, 1.2f, true);
-  ASSERT_EQ(0, diff);
-}
-
 float TestCopySamples(int benchmark_width,
                       int benchmark_height,
                       int benchmark_iterations,
@@ -5346,6 +5068,7 @@ TEST_F(LibYUVPlanarTest, TestCopySamples_Opt) {
   ASSERT_EQ(0, diff);
 }
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 extern "C" void GaussRow_NEON(const uint32_t* src, uint16_t* dst, int width);
 extern "C" void GaussRow_C(const uint32_t* src, uint16_t* dst, int width);
 
@@ -5375,6 +5098,41 @@ TEST_F(LibYUVPlanarTest, TestGaussRow_Opt) {
     int has_neon = TestCpuFlag(kCpuHasNEON);
     if (has_neon) {
       GaussRow_NEON(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+    } else {
+      GaussRow_C(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+    }
+#elif defined(HAS_GAUSSROW_WASMSIMD)
+    int has_wasmsimd = TestCpuFlag(kCpuHasWASMSIMD);
+    if (has_wasmsimd) {
+      GaussRow_WASMSIMD(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+    } else {
+      GaussRow_C(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+    }
+#elif defined(HAS_GAUSSROW_LASX)
+    if (TestCpuFlag(kCpuHasLASX)) {
+      GaussRow_LASX(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+#if defined(HAS_GAUSSROW_LSX)
+    } else if (TestCpuFlag(kCpuHasLSX)) {
+      GaussRow_LSX(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+#endif
+    } else {
+      GaussRow_C(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+    }
+#elif defined(HAS_GAUSSROW_LSX)
+    if (TestCpuFlag(kCpuHasLSX)) {
+      GaussRow_LSX(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+    } else {
+      GaussRow_C(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+    }
+#elif defined(HAS_GAUSSROW_RVV)
+    if (TestCpuFlag(kCpuHasRVV)) {
+      GaussRow_RVV(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+    } else {
+      GaussRow_C(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+    }
+#elif defined(HAS_GAUSSROW_HVX)
+    if (TestCpuFlag(kCpuHasHVX)) {
+      GaussRow_HVX(&orig_pixels[0], &dst_pixels_opt[0], 1280);
     } else {
       GaussRow_C(&orig_pixels[0], &dst_pixels_opt[0], 1280);
     }
@@ -5447,6 +5205,63 @@ TEST_F(LibYUVPlanarTest, TestGaussCol_Opt) {
                  &orig_pixels[1280 * 3], &orig_pixels[1280 * 4],
                  &dst_pixels_opt[0], 1280);
     }
+#elif defined(HAS_GAUSSCOL_WASMSIMD)
+    int has_wasmsimd = TestCpuFlag(kCpuHasWASMSIMD);
+    if (has_wasmsimd) {
+      GaussCol_WASMSIMD(&orig_pixels[0], &orig_pixels[1280],
+                        &orig_pixels[1280 * 2], &orig_pixels[1280 * 3],
+                        &orig_pixels[1280 * 4], &dst_pixels_opt[0], 1280);
+    } else {
+      GaussCol_C(&orig_pixels[0], &orig_pixels[1280], &orig_pixels[1280 * 2],
+                 &orig_pixels[1280 * 3], &orig_pixels[1280 * 4],
+                 &dst_pixels_opt[0], 1280);
+    }
+#elif defined(HAS_GAUSSCOL_LASX)
+    if (TestCpuFlag(kCpuHasLASX)) {
+      GaussCol_LASX(&orig_pixels[0], &orig_pixels[1280], &orig_pixels[1280 * 2],
+                    &orig_pixels[1280 * 3], &orig_pixels[1280 * 4],
+                    &dst_pixels_opt[0], 1280);
+#if defined(HAS_GAUSSCOL_LSX)
+    } else if (TestCpuFlag(kCpuHasLSX)) {
+      GaussCol_LSX(&orig_pixels[0], &orig_pixels[1280], &orig_pixels[1280 * 2],
+                   &orig_pixels[1280 * 3], &orig_pixels[1280 * 4],
+                   &dst_pixels_opt[0], 1280);
+#endif
+    } else {
+      GaussCol_C(&orig_pixels[0], &orig_pixels[1280], &orig_pixels[1280 * 2],
+                 &orig_pixels[1280 * 3], &orig_pixels[1280 * 4],
+                 &dst_pixels_opt[0], 1280);
+    }
+#elif defined(HAS_GAUSSCOL_LSX)
+    if (TestCpuFlag(kCpuHasLSX)) {
+      GaussCol_LSX(&orig_pixels[0], &orig_pixels[1280], &orig_pixels[1280 * 2],
+                   &orig_pixels[1280 * 3], &orig_pixels[1280 * 4],
+                   &dst_pixels_opt[0], 1280);
+    } else {
+      GaussCol_C(&orig_pixels[0], &orig_pixels[1280], &orig_pixels[1280 * 2],
+                 &orig_pixels[1280 * 3], &orig_pixels[1280 * 4],
+                 &dst_pixels_opt[0], 1280);
+    }
+#elif defined(HAS_GAUSSCOL_RVV)
+    if (TestCpuFlag(kCpuHasRVV)) {
+      GaussCol_RVV(&orig_pixels[0], &orig_pixels[1280], &orig_pixels[1280 * 2],
+                   &orig_pixels[1280 * 3], &orig_pixels[1280 * 4],
+                   &dst_pixels_opt[0], 1280);
+    } else {
+      GaussCol_C(&orig_pixels[0], &orig_pixels[1280], &orig_pixels[1280 * 2],
+                 &orig_pixels[1280 * 3], &orig_pixels[1280 * 4],
+                 &dst_pixels_opt[0], 1280);
+    }
+#elif defined(HAS_GAUSSCOL_HVX)
+    if (TestCpuFlag(kCpuHasHVX)) {
+      GaussCol_HVX(&orig_pixels[0], &orig_pixels[1280], &orig_pixels[1280 * 2],
+                   &orig_pixels[1280 * 3], &orig_pixels[1280 * 4],
+                   &dst_pixels_opt[0], 1280);
+    } else {
+      GaussCol_C(&orig_pixels[0], &orig_pixels[1280], &orig_pixels[1280 * 2],
+                 &orig_pixels[1280 * 3], &orig_pixels[1280 * 4],
+                 &dst_pixels_opt[0], 1280);
+    }
 #else
     GaussCol_C(&orig_pixels[0], &orig_pixels[1280], &orig_pixels[1280 * 2],
                &orig_pixels[1280 * 3], &orig_pixels[1280 * 4],
@@ -5484,6 +5299,41 @@ TEST_F(LibYUVPlanarTest, TestGaussRow_F32_Opt) {
     int has_neon = TestCpuFlag(kCpuHasNEON);
     if (has_neon) {
       GaussRow_F32_NEON(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+    } else {
+      GaussRow_F32_C(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+    }
+#elif defined(HAS_GAUSSROW_F32_WASMSIMD)
+    int has_wasmsimd = TestCpuFlag(kCpuHasWASMSIMD);
+    if (has_wasmsimd) {
+      GaussRow_F32_WASMSIMD(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+    } else {
+      GaussRow_F32_C(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+    }
+#elif defined(HAS_GAUSSROW_F32_LASX)
+    if (TestCpuFlag(kCpuHasLASX)) {
+      GaussRow_F32_LASX(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+#if defined(HAS_GAUSSROW_F32_LSX)
+    } else if (TestCpuFlag(kCpuHasLSX)) {
+      GaussRow_F32_LSX(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+#endif
+    } else {
+      GaussRow_F32_C(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+    }
+#elif defined(HAS_GAUSSROW_F32_LSX)
+    if (TestCpuFlag(kCpuHasLSX)) {
+      GaussRow_F32_LSX(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+    } else {
+      GaussRow_F32_C(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+    }
+#elif defined(HAS_GAUSSROW_F32_RVV)
+    if (TestCpuFlag(kCpuHasRVV)) {
+      GaussRow_F32_RVV(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+    } else {
+      GaussRow_F32_C(&orig_pixels[0], &dst_pixels_opt[0], 1280);
+    }
+#elif defined(HAS_GAUSSROW_F32_HVX)
+    if (TestCpuFlag(kCpuHasHVX)) {
+      GaussRow_F32_HVX(&orig_pixels[0], &dst_pixels_opt[0], 1280);
     } else {
       GaussRow_F32_C(&orig_pixels[0], &dst_pixels_opt[0], 1280);
     }
@@ -5536,6 +5386,63 @@ TEST_F(LibYUVPlanarTest, TestGaussCol_F32_Opt) {
                      &orig_pixels[1280 * 2], &orig_pixels[1280 * 3],
                      &orig_pixels[1280 * 4], &dst_pixels_opt[0], 1280);
     }
+#elif defined(HAS_GAUSSCOL_F32_WASMSIMD)
+    int has_wasmsimd = TestCpuFlag(kCpuHasWASMSIMD);
+    if (has_wasmsimd) {
+      GaussCol_F32_WASMSIMD(&orig_pixels[0], &orig_pixels[1280],
+                            &orig_pixels[1280 * 2], &orig_pixels[1280 * 3],
+                            &orig_pixels[1280 * 4], &dst_pixels_opt[0], 1280);
+    } else {
+      GaussCol_F32_C(&orig_pixels[0], &orig_pixels[1280],
+                     &orig_pixels[1280 * 2], &orig_pixels[1280 * 3],
+                     &orig_pixels[1280 * 4], &dst_pixels_opt[0], 1280);
+    }
+#elif defined(HAS_GAUSSCOL_F32_LASX)
+    if (TestCpuFlag(kCpuHasLASX)) {
+      GaussCol_F32_LASX(&orig_pixels[0], &orig_pixels[1280],
+                        &orig_pixels[1280 * 2], &orig_pixels[1280 * 3],
+                        &orig_pixels[1280 * 4], &dst_pixels_opt[0], 1280);
+#if defined(HAS_GAUSSCOL_F32_LSX)
+    } else if (TestCpuFlag(kCpuHasLSX)) {
+      GaussCol_F32_LSX(&orig_pixels[0], &orig_pixels[1280],
+                       &orig_pixels[1280 * 2], &orig_pixels[1280 * 3],
+                       &orig_pixels[1280 * 4], &dst_pixels_opt[0], 1280);
+#endif
+    } else {
+      GaussCol_F32_C(&orig_pixels[0], &orig_pixels[1280],
+                     &orig_pixels[1280 * 2], &orig_pixels[1280 * 3],
+                     &orig_pixels[1280 * 4], &dst_pixels_opt[0], 1280);
+    }
+#elif defined(HAS_GAUSSCOL_F32_LSX)
+    if (TestCpuFlag(kCpuHasLSX)) {
+      GaussCol_F32_LSX(&orig_pixels[0], &orig_pixels[1280],
+                       &orig_pixels[1280 * 2], &orig_pixels[1280 * 3],
+                       &orig_pixels[1280 * 4], &dst_pixels_opt[0], 1280);
+    } else {
+      GaussCol_F32_C(&orig_pixels[0], &orig_pixels[1280],
+                     &orig_pixels[1280 * 2], &orig_pixels[1280 * 3],
+                     &orig_pixels[1280 * 4], &dst_pixels_opt[0], 1280);
+    }
+#elif defined(HAS_GAUSSCOL_F32_RVV)
+    if (TestCpuFlag(kCpuHasRVV)) {
+      GaussCol_F32_RVV(&orig_pixels[0], &orig_pixels[1280],
+                       &orig_pixels[1280 * 2], &orig_pixels[1280 * 3],
+                       &orig_pixels[1280 * 4], &dst_pixels_opt[0], 1280);
+    } else {
+      GaussCol_F32_C(&orig_pixels[0], &orig_pixels[1280],
+                     &orig_pixels[1280 * 2], &orig_pixels[1280 * 3],
+                     &orig_pixels[1280 * 4], &dst_pixels_opt[0], 1280);
+    }
+#elif defined(HAS_GAUSSCOL_F32_HVX)
+    if (TestCpuFlag(kCpuHasHVX)) {
+      GaussCol_F32_HVX(&orig_pixels[0], &orig_pixels[1280],
+                       &orig_pixels[1280 * 2], &orig_pixels[1280 * 3],
+                       &orig_pixels[1280 * 4], &dst_pixels_opt[0], 1280);
+    } else {
+      GaussCol_F32_C(&orig_pixels[0], &orig_pixels[1280],
+                     &orig_pixels[1280 * 2], &orig_pixels[1280 * 3],
+                     &orig_pixels[1280 * 4], &dst_pixels_opt[0], 1280);
+    }
 #else
     GaussCol_F32_C(&orig_pixels[0], &orig_pixels[1280], &orig_pixels[1280 * 2],
                    &orig_pixels[1280 * 3], &orig_pixels[1280 * 4],
@@ -5548,6 +5455,8 @@ TEST_F(LibYUVPlanarTest, TestGaussCol_F32_Opt) {
   }
   free_aligned_buffer_page_end(orig_pixels_buf);
 }
+
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 TEST_F(LibYUVPlanarTest, SwapUVRow) {
   const int kPixels = benchmark_width_ * benchmark_height_;
@@ -7338,8 +7247,10 @@ TEST_F(LibYUVPlanarTest, ARGBChannelReorderRow_C_Test) {
                                               11, 8, 9, 10, 15, 12, 13, 14};
   static const uint8_t kShufRGBAToARGB[16] = {1, 2,  3,  0, 5,  6,  7,  4,
                                               9, 10, 11, 8, 13, 14, 15, 12};
+#ifndef LIBYUV_DISABLE_AR64
   static const uint8_t kShufAR64ToAB64[16] = {4,  5,  2,  3,  0, 1, 6,  7,
                                               12, 13, 10, 11, 8, 9, 14, 15};
+#endif  // LIBYUV_DISABLE_AR64
   align_buffer_page_end(src_argb, kPixels * 4);
   align_buffer_page_end(dst_row, kPixels * 4);
   align_buffer_page_end(dst_api, kPixels * 4);
@@ -7361,6 +7272,7 @@ TEST_F(LibYUVPlanarTest, ARGBChannelReorderRow_C_Test) {
   RGBAToARGB(src_argb, kPixels * 4, dst_api, kPixels * 4, kPixels, 1);
   ASSERT_EQ(0, memcmp(dst_row, dst_api, kPixels * 4));
 
+#ifndef LIBYUV_DISABLE_AR64
   align_buffer_page_end_16(src_ar64, kPixels * 4);
   align_buffer_page_end_16(dst_ab64_row, kPixels * 4);
   align_buffer_page_end_16(dst_ab64_api, kPixels * 4);
@@ -7376,6 +7288,7 @@ TEST_F(LibYUVPlanarTest, ARGBChannelReorderRow_C_Test) {
   free_aligned_buffer_page_end_16(src_ar64);
   free_aligned_buffer_page_end_16(dst_ab64_row);
   free_aligned_buffer_page_end_16(dst_ab64_api);
+#endif  // LIBYUV_DISABLE_AR64
   free_aligned_buffer_page_end(src_argb);
   free_aligned_buffer_page_end(dst_row);
   free_aligned_buffer_page_end(dst_api);
@@ -7409,6 +7322,7 @@ TEST_F(LibYUVPlanarTest, ARGBShuffle_Test) {
   free_aligned_buffer_page_end(dst_opt);
 }
 
+#ifndef LIBYUV_DISABLE_AR64
 TEST_F(LibYUVPlanarTest, AR64Shuffle_Test) {
   static const uint8_t kMasks[][16] = {
       {4, 5, 2, 3, 0, 1, 6, 7, 12, 13, 10, 11, 8, 9, 14, 15},
@@ -7437,7 +7351,9 @@ TEST_F(LibYUVPlanarTest, AR64Shuffle_Test) {
   free_aligned_buffer_page_end_16(dst_c);
   free_aligned_buffer_page_end_16(dst_opt);
 }
+#endif  // LIBYUV_DISABLE_AR64
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 TEST_F(LibYUVPlanarTest, TestGaussPlane_F32) {
   const int kSize = benchmark_width_ * benchmark_height_ * 4;
   align_buffer_page_end(orig_pixels, kSize);
@@ -7470,6 +7386,8 @@ TEST_F(LibYUVPlanarTest, TestGaussPlane_F32) {
   free_aligned_buffer_page_end(dst_pixels_opt);
   free_aligned_buffer_page_end(orig_pixels);
 }
+
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 TEST_F(LibYUVPlanarTest, HalfMergeUVPlane_Opt) {
   int dst_width = (benchmark_width_ + 1) / 2;
@@ -7696,30 +7614,30 @@ static int TestARGBOr(int width,
 }
 
 TEST_F(LibYUVPlanarTest, ARGBOr_Any) {
-  int max_diff = TestARGBOr(benchmark_width_ + 1, benchmark_height_,
-                            benchmark_iterations_, disable_cpu_flags_,
-                            benchmark_cpu_info_, +1, 0, 0xff000000u);
+  int max_diff =
+      TestARGBOr(benchmark_width_ + 1, benchmark_height_, benchmark_iterations_,
+                 disable_cpu_flags_, benchmark_cpu_info_, +1, 0, 0xff000000u);
   EXPECT_EQ(0, max_diff);
 }
 
 TEST_F(LibYUVPlanarTest, ARGBOr_Unaligned) {
-  int max_diff = TestARGBOr(benchmark_width_, benchmark_height_,
-                            benchmark_iterations_, disable_cpu_flags_,
-                            benchmark_cpu_info_, +1, 1, 0xff000000u);
+  int max_diff =
+      TestARGBOr(benchmark_width_, benchmark_height_, benchmark_iterations_,
+                 disable_cpu_flags_, benchmark_cpu_info_, +1, 1, 0xff000000u);
   EXPECT_EQ(0, max_diff);
 }
 
 TEST_F(LibYUVPlanarTest, ARGBOr_Invert) {
-  int max_diff = TestARGBOr(benchmark_width_, benchmark_height_,
-                            benchmark_iterations_, disable_cpu_flags_,
-                            benchmark_cpu_info_, -1, 0, 0xff000000u);
+  int max_diff =
+      TestARGBOr(benchmark_width_, benchmark_height_, benchmark_iterations_,
+                 disable_cpu_flags_, benchmark_cpu_info_, -1, 0, 0xff000000u);
   EXPECT_EQ(0, max_diff);
 }
 
 TEST_F(LibYUVPlanarTest, ARGBOr_Opt) {
-  int max_diff = TestARGBOr(benchmark_width_, benchmark_height_,
-                            benchmark_iterations_, disable_cpu_flags_,
-                            benchmark_cpu_info_, +1, 0, 0xff000000u);
+  int max_diff =
+      TestARGBOr(benchmark_width_, benchmark_height_, benchmark_iterations_,
+                 disable_cpu_flags_, benchmark_cpu_info_, +1, 0, 0xff000000u);
   EXPECT_EQ(0, max_diff);
 }
 
@@ -7943,8 +7861,10 @@ TEST_F(LibYUVPlanarTest, ARGBAlphaBlendVsUnattenuateBlend) {
     int da = 128 + y;
     for (int sa = 0; sa < 256; ++sa) {
       int idx = (y * 256 + sa) * 4;
-      src_argb_unatt[idx + 0] = static_cast<uint8_t>((sa * 7 + da * 3 + 13) & 255);
-      src_argb_unatt[idx + 1] = static_cast<uint8_t>((sa * 13 + da * 5 + 29) & 255);
+      src_argb_unatt[idx + 0] =
+          static_cast<uint8_t>((sa * 7 + da * 3 + 13) & 255);
+      src_argb_unatt[idx + 1] =
+          static_cast<uint8_t>((sa * 13 + da * 5 + 29) & 255);
       src_argb_unatt[idx + 2] =
           static_cast<uint8_t>((sa * 29 + da * 11 + 47) & 255);
       src_argb_unatt[idx + 3] = static_cast<uint8_t>(sa);
@@ -7965,8 +7885,8 @@ TEST_F(LibYUVPlanarTest, ARGBAlphaBlendVsUnattenuateBlend) {
   }
   ARGBUnattenuate(dst_blend, kStride, dst_blend, kStride, kWidth, 128);
   for (int i = 0; i < kStride * 128; ++i) {
-    int abs_diff =
-        abs(static_cast<int>(dst_alphablend[i]) - static_cast<int>(dst_blend[i]));
+    int abs_diff = abs(static_cast<int>(dst_alphablend[i]) -
+                       static_cast<int>(dst_blend[i]));
     if (abs_diff > max_semi_diff) {
       max_semi_diff = abs_diff;
     }
@@ -8537,6 +8457,7 @@ TEST_F(LibYUVPlanarTest, ConvertToLSBPlane_16_Depth16) {
   free_aligned_buffer_page_end_16(dst_opt);
 }
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 // Regression test for ARGBPolynomial saturation on outputs >= 32768 / 65536,
 // odd widths, and 4-byte-aligned (non-16-byte-aligned) polynomial arrays.
 TEST_F(LibYUVPlanarTest, ARGBPolynomial_LargeOutputAndUnalignedPoly) {
@@ -8650,6 +8571,8 @@ TEST_F(LibYUVPlanarTest, ARGBLumaColorTable_BrightPixels) {
   free_aligned_buffer_page_end(luma);
 }
 
+#endif  // LIBYUV_DISABLE_EFFECTS
+
 #if defined(ENABLE_ROW_TESTS) && !defined(LIBYUV_DISABLE_X86) &&   \
     (defined(_M_IX86) || defined(__x86_64__) || defined(_M_X64) || \
      defined(__i386__))
@@ -8745,6 +8668,7 @@ TEST_F(LibYUVPlanarTest, UnalignedMatrixConstantsAndCustomKAddUV) {
 }
 #endif  // ENABLE_ROW_TESTS
 
+#ifndef LIBYUV_DISABLE_AR64
 // Regression test for MergeAR64Plane depth=16 (UBSan shift) and
 // MergeARGB16To8Plane depth=8 saturation on out-of-range >255 samples.
 TEST_F(LibYUVPlanarTest, MergeAR64Depth16AndMergeARGB16To8Depth8Clamp) {
@@ -8791,6 +8715,7 @@ TEST_F(LibYUVPlanarTest, MergeAR64Depth16AndMergeARGB16To8Depth8Clamp) {
   free_aligned_buffer_page_end(argb_c);
   free_aligned_buffer_page_end(argb_opt);
 }
+#endif  // LIBYUV_DISABLE_AR64
 
 // Cross-platform bit-exact verification across all CPU dispatch modes.
 // Uses deterministic inputs and hardcoded HashDjb2 checksums so every platform
@@ -9065,7 +8990,8 @@ TEST_F(LibYUVPlanarTest, BitExactCrossPlatformChecksums) {
       ref_planar_hash = planar_hash;
       ref_scale_hash = scale_hash;
     } else {
-      EXPECT_EQ(ref_yuv_hash, yuv_hash) << "mode=" << m << " flags=" << modes[m];
+      EXPECT_EQ(ref_yuv_hash, yuv_hash)
+          << "mode=" << m << " flags=" << modes[m];
       EXPECT_EQ(ref_planar_hash, planar_hash)
           << "mode=" << m << " flags=" << modes[m];
       EXPECT_EQ(ref_scale_hash, scale_hash)
@@ -9110,6 +9036,331 @@ TEST_F(LibYUVPlanarTest, ARGBRect_InvertOffset) {
   }
 
   free_aligned_buffer_page_end(buf);
+}
+
+TEST_F(LibYUVPlanarTest, CopyPlane_Alignments) {
+  const int kWidths[] = {1,   7,   31,  63,  64,  65,  127, 128, 129,
+                         255, 256, 257, 511, 512, 513, 576, 577, 640};
+  const int kHeight = 3;
+  const int kGuard = 64;
+  const int kMaxStride = 640 + 73;
+  const int kBufSize = kGuard + 64 + kMaxStride * kHeight + kGuard;
+  const uint8_t kCanary = 0xa5;
+
+  align_buffer_page_end(src, kBufSize);
+  align_buffer_page_end(dst_c, kBufSize);
+  align_buffer_page_end(dst_opt, kBufSize);
+  MemRandomize(src, kBufSize);
+
+  int cpu_configs[2] = {benchmark_cpu_info_, 0};
+  int num_configs = 1;
+#if defined(__x86_64__) || defined(_M_X64)
+  if ((benchmark_cpu_info_ & kCpuHasAVX512BW) &&
+      (benchmark_cpu_info_ & kCpuHasAVX)) {
+    cpu_configs[num_configs++] = benchmark_cpu_info_ & ~kCpuHasAVX512BW;
+  }
+#endif
+
+  for (int ci = 0; ci < num_configs; ++ci) {
+    for (int width : kWidths) {
+      const int stride = width + 73;
+      for (int dst_off = 0; dst_off < 64; ++dst_off) {
+        const int src_offs[3] = {dst_off, (dst_off + 7) & 63, 0};
+        for (int src_off : src_offs) {
+          memset(dst_c, kCanary, kBufSize);
+          memset(dst_opt, kCanary, kBufSize);
+
+          MaskCpuFlags(disable_cpu_flags_);
+          CopyPlane(src + kGuard + src_off, stride, dst_c + kGuard + dst_off,
+                    stride, width, kHeight);
+          MaskCpuFlags(cpu_configs[ci]);
+          CopyPlane(src + kGuard + src_off, stride, dst_opt + kGuard + dst_off,
+                    stride, width, kHeight);
+
+          ASSERT_EQ(0, memcmp(dst_c, dst_opt, kBufSize))
+              << "ci=" << ci << " width=" << width << " src_off=" << src_off
+              << " dst_off=" << dst_off;
+        }
+      }
+    }
+  }
+  MaskCpuFlags(benchmark_cpu_info_);
+
+  free_aligned_buffer_page_end(src);
+  free_aligned_buffer_page_end(dst_c);
+  free_aligned_buffer_page_end(dst_opt);
+}
+
+TEST_F(LibYUVPlanarTest, CopyPlane_Large) {
+  const int kThreshold = 786432;
+  const int kGuard = 64;
+  const int kHeight = 2;
+  const int kMaxStride = kThreshold + 128;
+  const int kBufSize = kGuard + 64 + kMaxStride * kHeight + kGuard;
+  const uint8_t kCanary = 0xa5;
+
+  align_buffer_page_end(src, kBufSize);
+  align_buffer_page_end(dst_c, kBufSize);
+  align_buffer_page_end(dst_opt, kBufSize);
+  MemRandomize(src, kBufSize);
+
+  int cpu_configs[2] = {benchmark_cpu_info_, 0};
+  int num_configs = 1;
+#if defined(__x86_64__) || defined(_M_X64)
+  if ((benchmark_cpu_info_ & kCpuHasAVX512BW) &&
+      (benchmark_cpu_info_ & kCpuHasAVX)) {
+    cpu_configs[num_configs++] = benchmark_cpu_info_ & ~kCpuHasAVX512BW;
+  }
+#endif
+
+  struct Case {
+    int width;
+    int height;
+    int src_stride;
+    int dst_stride;
+    int src_off;
+    int dst_off;
+  };
+  const Case kCases[] = {
+      // Coalesced 720p Y plane (same 32B phase, including +32 and +7/+7).
+      {1280, 720, 1280, 1280, 0, 0},
+      {1280, 720, 1280, 1280, 0, 32},
+      {1280, 720, 1280, 1280, 7, 7},
+      // Coalesced 720p Y plane (diff phase -> stays on AVX/AVX-512).
+      {1280, 720, 1280, 1280, 0, 1},
+      {1280, 720, 1280, 1280, 0, 16},
+      // Odd width just above threshold (coalesced height=1).
+      {kThreshold + 37, 1, kThreshold + 37, kThreshold + 37, 0, 0},
+      {kThreshold + 37, 1, kThreshold + 37, kThreshold + 37, 5, 37},
+      {kThreshold + 37, 1, kThreshold + 37, kThreshold + 37, 0, 3},
+      // Strided multi-row above threshold (matching and differing stride phase,
+      // and inverted negative height).
+      {kThreshold + 13, 2, kThreshold + 64, kThreshold + 96, 0, 32},
+      {kThreshold + 13, 2, kThreshold + 64, kThreshold + 80, 0, 0},
+      {kThreshold + 13, -2, kThreshold + 64, kThreshold + 64, 0, 32},
+      {kThreshold + 13, -2, kThreshold + 65, kThreshold + 65, 0, 0},
+  };
+
+  for (int ci = 0; ci < num_configs; ++ci) {
+    for (const Case& tc : kCases) {
+      memset(dst_c, kCanary, kBufSize);
+      memset(dst_opt, kCanary, kBufSize);
+
+      MaskCpuFlags(disable_cpu_flags_);
+      CopyPlane(src + kGuard + tc.src_off, tc.src_stride,
+                dst_c + kGuard + tc.dst_off, tc.dst_stride, tc.width,
+                tc.height);
+      MaskCpuFlags(cpu_configs[ci]);
+      CopyPlane(src + kGuard + tc.src_off, tc.src_stride,
+                dst_opt + kGuard + tc.dst_off, tc.dst_stride, tc.width,
+                tc.height);
+
+      ASSERT_EQ(0, memcmp(dst_c, dst_opt, kBufSize))
+          << "ci=" << ci << " width=" << tc.width << " height=" << tc.height
+          << " src_stride=" << tc.src_stride << " dst_stride=" << tc.dst_stride
+          << " src_off=" << tc.src_off << " dst_off=" << tc.dst_off;
+    }
+  }
+  MaskCpuFlags(benchmark_cpu_info_);
+
+  free_aligned_buffer_page_end(src);
+  free_aligned_buffer_page_end(dst_c);
+  free_aligned_buffer_page_end(dst_opt);
+}
+
+TEST_F(LibYUVPlanarTest, CopyPlane_16_Alignments) {
+  const int kWidths[] = {1,   15,  31,  32,  33,  63,  64, 65,
+                         127, 128, 129, 255, 256, 257, 321};
+  const int kHeight = 3;
+  const int kGuard = 32;
+  const int kMaxStride = 321 + 37;
+  const int kBufElems = kGuard + 32 + kMaxStride * kHeight + kGuard;
+  const int kBufBytes = kBufElems * 2;
+  const uint8_t kCanary = 0x5a;
+
+  align_buffer_page_end_16(src, kBufElems);
+  align_buffer_page_end_16(dst_c, kBufElems);
+  align_buffer_page_end_16(dst_opt, kBufElems);
+  MemRandomize(reinterpret_cast<uint8_t*>(src), kBufBytes);
+
+  for (int width : kWidths) {
+    const int stride = width + 37;
+    for (int dst_off = 0; dst_off < 32; ++dst_off) {
+      const int src_offs[2] = {dst_off, (dst_off + 3) & 31};
+      for (int src_off : src_offs) {
+        memset(dst_c, kCanary, kBufBytes);
+        memset(dst_opt, kCanary, kBufBytes);
+
+        MaskCpuFlags(disable_cpu_flags_);
+        CopyPlane_16(src + kGuard + src_off, stride, dst_c + kGuard + dst_off,
+                     stride, width, kHeight);
+        MaskCpuFlags(benchmark_cpu_info_);
+        CopyPlane_16(src + kGuard + src_off, stride, dst_opt + kGuard + dst_off,
+                     stride, width, kHeight);
+
+        ASSERT_EQ(0, memcmp(dst_c, dst_opt, kBufBytes))
+            << "width=" << width << " src_off=" << src_off
+            << " dst_off=" << dst_off;
+      }
+    }
+  }
+
+  free_aligned_buffer_page_end_16(src);
+  free_aligned_buffer_page_end_16(dst_c);
+  free_aligned_buffer_page_end_16(dst_opt);
+}
+
+TEST_F(LibYUVPlanarTest, CopyPlane_16_Large) {
+  const int kThresholdElems = 786432 / 2;
+  const int kGuard = 32;
+  const int kHeight = 2;
+  const int kMaxStride = kThresholdElems + 64;
+  const int kPlaneElems =
+      1280 * 720 > kMaxStride * kHeight ? 1280 * 720 : kMaxStride * kHeight;
+  const int kBufElems = kGuard + 32 + kPlaneElems + kGuard;
+  const int kBufBytes = kBufElems * 2;
+  const uint8_t kCanary = 0x5a;
+
+  align_buffer_page_end_16(src, kBufElems);
+  align_buffer_page_end_16(dst_c, kBufElems);
+  align_buffer_page_end_16(dst_opt, kBufElems);
+  MemRandomize(reinterpret_cast<uint8_t*>(src), kBufBytes);
+
+  int cpu_configs[2] = {benchmark_cpu_info_, 0};
+  int num_configs = 1;
+#if defined(__x86_64__) || defined(_M_X64)
+  if ((benchmark_cpu_info_ & kCpuHasAVX512BW) &&
+      (benchmark_cpu_info_ & kCpuHasAVX2)) {
+    cpu_configs[num_configs++] = benchmark_cpu_info_ & ~kCpuHasAVX512BW;
+  }
+#endif
+
+  struct Case {
+    int width;
+    int height;
+    int src_stride;
+    int dst_stride;
+    int src_off;
+    int dst_off;
+  };
+  const Case kCases[] = {
+      // Coalesced 720p 16-bit Y plane (1.84 MB, same 32B phase & diff phase).
+      {1280, 720, 1280, 1280, 0, 0},
+      {1280, 720, 1280, 1280, 0, 16},
+      {1280, 720, 1280, 1280, 3, 3},
+      {1280, 720, 1280, 1280, 0, 1},
+      {1280, 720, 1280, 1280, 0, 8},
+      // Odd element width just above 768 KiB byte threshold.
+      {kThresholdElems + 19, 1, kThresholdElems + 19, kThresholdElems + 19, 0,
+       0},
+      {kThresholdElems + 19, 1, kThresholdElems + 19, kThresholdElems + 19, 3,
+       19},
+      {kThresholdElems + 19, 1, kThresholdElems + 19, kThresholdElems + 19, 0,
+       1},
+      // Strided multi-row above threshold (matching/differing phase & invert).
+      {kThresholdElems + 7, 2, kThresholdElems + 32, kThresholdElems + 48, 0,
+       16},
+      {kThresholdElems + 7, 2, kThresholdElems + 32, kThresholdElems + 40, 0,
+       0},
+      {kThresholdElems + 7, -2, kThresholdElems + 32, kThresholdElems + 32, 0,
+       16},
+      {kThresholdElems + 7, -2, kThresholdElems + 33, kThresholdElems + 33, 0,
+       0},
+  };
+
+  for (int ci = 0; ci < num_configs; ++ci) {
+    for (const Case& tc : kCases) {
+      memset(dst_c, kCanary, kBufBytes);
+      memset(dst_opt, kCanary, kBufBytes);
+
+      MaskCpuFlags(disable_cpu_flags_);
+      CopyPlane_16(src + kGuard + tc.src_off, tc.src_stride,
+                   dst_c + kGuard + tc.dst_off, tc.dst_stride, tc.width,
+                   tc.height);
+      MaskCpuFlags(cpu_configs[ci]);
+      CopyPlane_16(src + kGuard + tc.src_off, tc.src_stride,
+                   dst_opt + kGuard + tc.dst_off, tc.dst_stride, tc.width,
+                   tc.height);
+
+      ASSERT_EQ(0, memcmp(dst_c, dst_opt, kBufBytes))
+          << "ci=" << ci << " width=" << tc.width << " height=" << tc.height
+          << " src_stride=" << tc.src_stride << " dst_stride=" << tc.dst_stride
+          << " src_off=" << tc.src_off << " dst_off=" << tc.dst_off;
+    }
+  }
+  MaskCpuFlags(benchmark_cpu_info_);
+
+  free_aligned_buffer_page_end_16(src);
+  free_aligned_buffer_page_end_16(dst_c);
+  free_aligned_buffer_page_end_16(dst_opt);
+}
+
+TEST_F(LibYUVPlanarTest, SetPlane_Alignments) {
+  const int kWidths[] = {1,   7,   31,  63,  64,  65,  127, 128, 129,
+                         255, 256, 257, 511, 512, 513, 577, 640};
+  const int kHeight = 3;
+  const int kGuard = 64;
+  const int kMaxStride = 640 + 73;
+  const int kBufSize = kGuard + 64 + kMaxStride * kHeight + kGuard;
+  const uint8_t kCanary = 0xa5;
+  const int kFill = 0x3c;
+
+  align_buffer_page_end(dst_c, kBufSize);
+  align_buffer_page_end(dst_opt, kBufSize);
+
+  for (int width : kWidths) {
+    const int stride = width + 73;
+    for (int dst_off = 0; dst_off < 64; ++dst_off) {
+      memset(dst_c, kCanary, kBufSize);
+      memset(dst_opt, kCanary, kBufSize);
+
+      MaskCpuFlags(disable_cpu_flags_);
+      SetPlane(dst_c + kGuard + dst_off, stride, width, kHeight, kFill);
+      MaskCpuFlags(benchmark_cpu_info_);
+      SetPlane(dst_opt + kGuard + dst_off, stride, width, kHeight, kFill);
+
+      ASSERT_EQ(0, memcmp(dst_c, dst_opt, kBufSize))
+          << "width=" << width << " dst_off=" << dst_off;
+    }
+  }
+
+  free_aligned_buffer_page_end(dst_c);
+  free_aligned_buffer_page_end(dst_opt);
+}
+
+TEST_F(LibYUVPlanarTest, ARGBRect_Alignments) {
+  const int kWidths[] = {1,  2,  3,  4,  15,  16,  17,  31,  32,
+                         33, 63, 64, 65, 127, 128, 129, 145, 192};
+  const int kHeight = 3;
+  const int kGuard = 64;
+  const int kMaxStride = 192 * 4 + 73;
+  const int kBufSize = kGuard + 64 + kMaxStride * kHeight + kGuard;
+  const uint8_t kCanary = 0xa5;
+  const uint32_t kFill = 0x12345678u;
+
+  align_buffer_page_end(dst_c, kBufSize);
+  align_buffer_page_end(dst_opt, kBufSize);
+
+  for (int width : kWidths) {
+    const int stride = width * 4 + 73;
+    for (int dst_off = 0; dst_off < 64; ++dst_off) {
+      memset(dst_c, kCanary, kBufSize);
+      memset(dst_opt, kCanary, kBufSize);
+
+      MaskCpuFlags(disable_cpu_flags_);
+      EXPECT_EQ(0, ARGBRect(dst_c + kGuard + dst_off, stride, 0, 0, width,
+                            kHeight, kFill));
+      MaskCpuFlags(benchmark_cpu_info_);
+      EXPECT_EQ(0, ARGBRect(dst_opt + kGuard + dst_off, stride, 0, 0, width,
+                            kHeight, kFill));
+
+      ASSERT_EQ(0, memcmp(dst_c, dst_opt, kBufSize))
+          << "width=" << width << " dst_off=" << dst_off;
+    }
+  }
+
+  free_aligned_buffer_page_end(dst_c);
+  free_aligned_buffer_page_end(dst_opt);
 }
 
 }  // namespace libyuv

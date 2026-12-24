@@ -836,6 +836,7 @@ void I422ToRGB565Row_NEON(const uint8_t* src_y,
   "sri        v19.8h,  v17.8h, #6            \n" /* arrrrrgggggxxxxx */ \
   "sri        v19.8h,  v16.8h, #11           \n" /* arrrrrgggggbbbbb */
 
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
 void I422ToARGB1555Row_NEON(const uint8_t* src_y,
                             const uint8_t* src_u,
                             const uint8_t* src_v,
@@ -892,6 +893,7 @@ void I422ToARGB4444Row_NEON(const uint8_t* src_y,
         [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias)  // %[kRGBCoeffBias]
       : "cc", "memory", YUVTORGB_REGS, "v19");
 }
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
 
 void I400ToARGBRow_NEON(const uint8_t* src_y,
                         uint8_t* dst_argb,
@@ -1684,6 +1686,7 @@ void MergeXR30Row_10_NEON(const uint16_t* src_r,
       : "memory", "cc", "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7");
 }
 
+#ifndef LIBYUV_DISABLE_AR64
 void MergeAR64Row_NEON(const uint16_t* src_r,
                        const uint16_t* src_g,
                        const uint16_t* src_b,
@@ -1841,6 +1844,7 @@ void MergeXRGB16To8Row_NEON(const uint16_t* src_r,
       : "r"(shift)       // %5
       : "memory", "cc", "v0", "v1", "v2", "v3", "v31");
 }
+#endif  // LIBYUV_DISABLE_AR64
 
 // Copy multiple of 32.
 void CopyRow_NEON(const uint8_t* src, uint8_t* dst, int width) {
@@ -2145,6 +2149,7 @@ void RGB565ToARGBRow_NEON(const uint8_t* src_rgb565,
   "sri        v2.16b, v2.16b, #5          \n" /* RRRRRRRR */ \
   "sri        v1.16b, v1.16b, #5          \n" /* GGGGGGGG */
 
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
 void ARGB1555ToARGBRow_NEON(const uint8_t* src_argb1555,
                             uint8_t* dst_argb,
                             int width) {
@@ -2198,6 +2203,7 @@ void ARGB4444ToARGBRow_NEON(const uint8_t* src_argb4444,
       : "cc", "memory", "v0", "v1", "v2", "v3", "v4"  // Clobber List
   );
 }
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
 
 static const int16_t kAR30Row_BoxShifts[] = {0, -6, 0, -6, 0, -6, 0, -6};
 
@@ -2441,6 +2447,7 @@ void YUY2ToNVUVRow_NEON(const uint8_t* src_yuy2,
   );
 }
 
+#ifndef LIBYUV_DISABLE_AR64
 void AR64ShuffleRow_NEON(const uint8_t* src_ar64,
                          uint8_t* dst_ar64,
                          const uint8_t* shuffler,
@@ -2474,6 +2481,7 @@ void AR64ShuffleRow_NEON(const uint8_t* src_ar64,
       : "memory", "cc", "v0", "v1", "v2", "v3", "v4"  // Clobber List
   );
 }
+#endif  // LIBYUV_DISABLE_AR64
 
 // For BGRAToARGB, ABGRToARGB, RGBAToARGB, and ARGBToRGBA.
 void ARGBShuffleRow_NEON(const uint8_t* src_argb,
@@ -2598,6 +2606,7 @@ void ARGBToRGB565DitherRow_NEON(const uint8_t* src_argb,
       : "cc", "memory", "v1", "v16", "v17", "v18", "v19");
 }
 
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
 void ARGBToARGB1555Row_NEON(const uint8_t* src_argb,
                             uint8_t* dst_argb1555,
                             int width) {
@@ -2632,7 +2641,9 @@ void ARGBToARGB4444Row_NEON(const uint8_t* src_argb,
       :
       : "cc", "memory", "v16", "v17");
 }
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
 
+#ifndef LIBYUV_DISABLE_AR64
 #if defined(LIBYUV_USE_ST2)
 void ARGBToAR64Row_NEON(const uint8_t* src_argb,
                         uint16_t* dst_ar64,
@@ -2775,6 +2786,7 @@ void AB64ToARGBRow_NEON(const uint16_t* src_ab64,
       : "r"(&kShuffleAB64ToARGB)  // %3
       : "cc", "memory", "v0", "v1", "v2", "v3", "v4");
 }
+#endif  // LIBYUV_DISABLE_AR64
 
 void ARGBExtractAlphaRow_NEON(const uint8_t* src_argb,
                               uint8_t* dst_a,
@@ -2985,6 +2997,66 @@ void ARGBToUV444MatrixRow_NEON_I8MM(const uint8_t* src_argb,
       : [c] "r"(c)             // %[c]
       : "cc", "memory", "v0", "v1", "v2", "v3", "v4", "v5", "v16", "v17",
         "v29");
+}
+
+void RGBToUV444MatrixRow_NEON_I8MM(const uint8_t* src_rgb,
+                                   uint8_t* dst_u,
+                                   uint8_t* dst_v,
+                                   int width,
+                                   const struct ArgbConstants* c) {
+  static const uint8_t kTblRGB24ToBGR0[64] __attribute__((aligned(16))) = {
+      0,  1,  2,  255, 3,  4,  5,  255, 6,  7,  8,  255, 9,  10, 11, 255,
+      12, 13, 14, 255, 15, 16, 17, 255, 18, 19, 20, 255, 21, 22, 23, 255,
+      8,  9,  10, 255, 11, 12, 13, 255, 14, 15, 16, 255, 17, 18, 19, 255,
+      4,  5,  6,  255, 7,  8,  9,  255, 10, 11, 12, 255, 13, 14, 15, 255};
+  asm volatile(
+      "ldr         q16, [%[c], #16]              \n"  // kRGBToU
+      "ldr         q17, [%[c], #32]              \n"  // kRGBToV
+      "ldr         s0, [%[c], #64]               \n"  // kAddUV
+      "dup         v18.8h, v0.h[0]               \n"
+      "ldp         q28, q29, [%[tbl]]            \n"
+      "ldp         q30, q31, [%[tbl], #32]       \n"
+      "1:          \n"
+      "ld1         {v0.16b, v1.16b, v2.16b}, [%[src]], #48 \n"
+      "prfm        pldl1keep, [%[src], 448]      \n"
+      "subs        %w[width], %w[width], #16     \n"
+      "tbl         v4.16b, {v0.16b}, v28.16b     \n"
+      "tbl         v5.16b, {v0.16b, v1.16b}, v29.16b \n"
+      "tbl         v6.16b, {v1.16b, v2.16b}, v30.16b \n"
+      "tbl         v7.16b, {v2.16b}, v31.16b     \n"
+      "movi        v20.4s, #0                    \n"
+      "movi        v21.4s, #0                    \n"
+      "movi        v22.4s, #0                    \n"
+      "movi        v23.4s, #0                    \n"
+      "usdot       v20.4s, v4.16b, v16.16b       \n"
+      "usdot       v21.4s, v5.16b, v16.16b       \n"
+      "usdot       v22.4s, v6.16b, v16.16b       \n"
+      "usdot       v23.4s, v7.16b, v16.16b       \n"
+      "movi        v24.4s, #0                    \n"
+      "movi        v25.4s, #0                    \n"
+      "movi        v26.4s, #0                    \n"
+      "movi        v27.4s, #0                    \n"
+      "usdot       v24.4s, v4.16b, v17.16b       \n"
+      "usdot       v25.4s, v5.16b, v17.16b       \n"
+      "usdot       v26.4s, v6.16b, v17.16b       \n"
+      "usdot       v27.4s, v7.16b, v17.16b       \n"
+      "uzp1        v20.8h, v20.8h, v21.8h        \n"
+      "uzp1        v22.8h, v22.8h, v23.8h        \n"
+      "uzp1        v24.8h, v24.8h, v25.8h        \n"
+      "uzp1        v26.8h, v26.8h, v27.8h        \n"
+      "subhn       v0.8b, v18.8h, v20.8h         \n"
+      "subhn2      v0.16b, v18.8h, v22.8h        \n"
+      "subhn       v1.8b, v18.8h, v24.8h         \n"
+      "subhn2      v1.16b, v18.8h, v26.8h        \n"
+      "str         q0, [%[dst_u]], #16           \n"
+      "str         q1, [%[dst_v]], #16           \n"
+      "b.gt        1b                            \n"
+      : [src] "+r"(src_rgb), [dst_u] "+r"(dst_u), [dst_v] "+r"(dst_v),
+        [width] "+r"(width)
+      : [c] "r"(c), [tbl] "r"(kTblRGB24ToBGR0)
+      : "memory", "cc", "v0", "v1", "v2", "v4", "v5", "v6", "v7", "v16", "v17",
+        "v18", "v20", "v21", "v22", "v23", "v24", "v25", "v26", "v27", "v28",
+        "v29", "v30", "v31");
 }
 
 // RGB to BT601 coefficients
@@ -3287,6 +3359,7 @@ void RGB565ToUVRow_NEON(const uint8_t* src_rgb565,
 }
 
 // 16x2 pixels -> 8x1.  width is number of argb pixels. e.g. 16.
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
 void ARGB1555ToUVRow_NEON(const uint8_t* src_argb1555,
                           int src_stride_argb1555,
                           uint8_t* dst_u,
@@ -3375,6 +3448,7 @@ void ARGB4444ToUVRow_NEON(const uint8_t* src_argb4444,
 
   );
 }
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
 
 // Process any of ARGB, ABGR, BGRA, RGBA, by adjusting the ArgbConstants layout.
 static void ARGBToUVMatrixRow_NEON_I8MM_Impl(const uint8_t* src,
@@ -3487,6 +3561,7 @@ void RGB565ToYRow_NEON(const uint8_t* src_rgb565, uint8_t* dst_y, int width) {
         "v27");
 }
 
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
 void ARGB1555ToYRow_NEON(const uint8_t* src_argb1555,
                          uint8_t* dst_y,
                          int width) {
@@ -3552,6 +3627,7 @@ void ARGB4444ToYRow_NEON(const uint8_t* src_argb4444,
       : "memory", "cc", "v0", "v1", "v2", "v3", "v16", "v17", "v24", "v25",
         "v26", "v27");
 }
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
 
 // ARGB expects first 3 values to contain RGB and 4th value is ignored.
 void ARGBToYMatrixRow_NEON(const uint8_t* src_argb,
@@ -4022,6 +4098,7 @@ void ARGBAttenuateRow_NEON(const uint8_t* src_argb,
       : "cc", "memory", "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7");
 }
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 // Quantize 8 ARGB pixels (32 bytes).
 // dst = (dst * scale >> 16) * interval_size + interval_offset;
 void ARGBQuantizeRow_NEON(uint8_t* dst_argb,
@@ -4362,6 +4439,7 @@ void ARGBColorMatrixRow_NEON_I8MM(const uint8_t* src_argb,
       : "cc", "memory", "v0", "v1", "v16", "v17", "v18", "v19", "v20", "v21",
         "v22", "v23", "v31");
 }
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 // Multiply 2 rows of ARGB pixels together, 8 pixels at a time.
 void ARGBMultiplyRow_NEON(const uint8_t* src_argb,
@@ -4506,6 +4584,7 @@ void BlendPlaneRow_NEON(const uint8_t* src0,
         "v9", "v10", "v11", "v15");
 }
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 // Adds Sobel X and Sobel Y and stores Sobel into ARGB.
 // A = 255
 // R = Sobel
@@ -4878,6 +4957,7 @@ void SobelYRow_NEON(const uint8_t* src_y0,
       : "cc", "memory", "v0", "v1", "v2", "v3"  // Clobber List
   );
 }
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 void HalfFloatRow_NEON(const uint16_t* src,
                        uint16_t* dst,
@@ -5024,6 +5104,7 @@ void ConvertFP32ToFP16Row_NEON(const float* src,
       : "cc", "memory", "v1", "v2", "v3");
 }
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 // filter 5 rows with 1, 4, 6, 4, 1 coefficients to produce 1 row.
 void GaussCol_NEON(const uint16_t* src0,
                    const uint16_t* src1,
@@ -5187,6 +5268,7 @@ void GaussRow_F32_NEON(const float* src, float* dst, int width) {
         "r"(20LL)                  // %6
       : "cc", "memory", "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8");
 }
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 #if defined(LIBYUV_USE_ST3)
 // Convert biplanar NV21 to packed YUV24
@@ -5797,6 +5879,24 @@ void Convert16To8Row_NEON(const uint16_t* src_y,
       : "cc", "memory", "v0", "v1", "v2");
 }
 
+void Convert16To8MSBRow_NEON(const uint16_t* src_y, uint8_t* dst_y, int width) {
+  asm volatile(
+      "1:          \n"
+      "ldp         q0, q1, [%0], #32             \n"
+      "ldp         q2, q3, [%0], #32             \n"
+      "subs        %w2, %w2, #32                 \n"  // 32 src pixels per loop
+      "uzp2        v0.16b, v0.16b, v1.16b        \n"
+      "prfm        pldl1keep, [%0, 448]          \n"
+      "uzp2        v2.16b, v2.16b, v3.16b        \n"
+      "stp         q0, q2, [%1], #32             \n"  // store 32 pixels
+      "b.gt        1b                            \n"
+      : "+r"(src_y),  // %0
+        "+r"(dst_y),  // %1
+        "+r"(width)   // %2
+      :
+      : "cc", "memory", "v0", "v1", "v2", "v3");
+}
+
 void HalfRow_16To8_NEON(const uint16_t* src_uv,
                         ptrdiff_t src_uv_stride,
                         uint8_t* dst_uv,
@@ -6110,6 +6210,7 @@ void ARGBUnattenuateRow_NEON(const uint8_t* src_argb,
       : "memory", "cc", "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v16");
 }
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 void ARGBPolynomialRow_NEON(const uint8_t* src_argb,
                             uint8_t* dst_argb,
                             const float* poly,
@@ -6341,6 +6442,7 @@ void ARGBLumaColorTableRow_NEON(const uint8_t* src_argb,
         "r"(&kLumaTblIdx)  // %9
       : "memory", "cc", "v0", "v1", "v2", "v3", "v4", "v5", "v6");
 }
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 #if defined(__clang__)
 #pragma clang attribute pop

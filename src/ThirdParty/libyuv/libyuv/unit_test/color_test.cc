@@ -613,7 +613,6 @@ static void PrintHistogram(int rh[256], int gh[256], int bh[256]) {
 #endif
 
 // BT.601 limited range.
-#ifndef DISABLE_SLOW_TESTS
 TEST_F(LibYUVColorTest, TestFullYUV) {
   int rh[256] = {
       0,
@@ -792,7 +791,6 @@ TEST_F(LibYUVColorTest, TestFullYUVV) {
   }
   PrintHistogram(rh, gh, bh);
 }
-#endif  // DISABLE_SLOW_TESTS
 
 #undef FASTSTEP
 

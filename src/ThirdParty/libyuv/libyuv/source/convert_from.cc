@@ -21,6 +21,8 @@
 #include "libyuv/scale.h"  // For ScalePlane()
 #include "libyuv/video_common.h"
 
+LIBYUV_OPTIMIZE_SIZE_BEGIN
+
 #ifdef __cplusplus
 namespace libyuv {
 extern "C" {
@@ -1215,6 +1217,7 @@ int ConvertFromI420(const uint8_t* y,
                        dst_sample_stride ? dst_sample_stride : width * 2, width,
                        height);
       break;
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
     case FOURCC_RGBO:
       r = I420ToARGB1555(y, y_stride, u, u_stride, v, v_stride, dst_sample,
                          dst_sample_stride ? dst_sample_stride : width * 2,
@@ -1225,6 +1228,7 @@ int ConvertFromI420(const uint8_t* y,
                          dst_sample_stride ? dst_sample_stride : width * 2,
                          width, height);
       break;
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
     case FOURCC_24BG:
       r = I420ToRGB24(y, y_stride, u, u_stride, v, v_stride, dst_sample,
                       dst_sample_stride ? dst_sample_stride : width * 3, width,
@@ -1443,3 +1447,5 @@ int ConvertFromI420(const uint8_t* y,
 }  // extern "C"
 }  // namespace libyuv
 #endif
+
+LIBYUV_OPTIMIZE_SIZE_END

@@ -45,9 +45,8 @@ luci.project(
         acl.entry(acl.LOGDOG_READER, groups = ["all"]),
         acl.entry(acl.LOGDOG_WRITER, groups = ["luci-logdog-chromium-writers"]),
         acl.entry(acl.SCHEDULER_READER, groups = ["all"]),
-        acl.entry(acl.SCHEDULER_OWNER, groups = ["project-libyuv-admins"]),
+        acl.entry(acl.SCHEDULER_OPERATOR, groups = ["project-libyuv-admins"]),
         acl.entry(acl.BUILDBUCKET_READER, groups = ["all"]),
-        acl.entry(acl.BUILDBUCKET_OWNER, groups = ["project-libyuv-admins"]),
     ],
     bindings = [
         luci.binding(
@@ -162,8 +161,14 @@ luci.cq_group(
 
 # Generates cr-buildbucket.cfg
 
+# Granted on every bucket except `cron`.
+_ADMIN_BUCKET_ACLS = [
+    acl.entry(acl.BUILDBUCKET_OWNER, groups = ["project-libyuv-admins"]),
+]
+
 luci.bucket(
     name = "ci",
+    acls = _ADMIN_BUCKET_ACLS,
     constraints = luci.bucket_constraints(
         pools = ["luci.flex.ci"],
     ),
@@ -171,6 +176,7 @@ luci.bucket(
 luci.bucket(
     name = "ci.shadow",
     shadows = "ci",
+    acls = _ADMIN_BUCKET_ACLS,
     constraints = luci.bucket_constraints(
         pools = ["luci.flex.ci"],
         service_accounts = [
@@ -193,7 +199,7 @@ luci.bucket(
 )
 luci.bucket(
     name = "try",
-    acls = [
+    acls = _ADMIN_BUCKET_ACLS + [
         acl.entry(acl.BUILDBUCKET_TRIGGERER, groups = [
             "project-libyuv-tryjob-access",
             "service-account-cq",
@@ -209,6 +215,7 @@ luci.bucket(
 luci.bucket(
     name = "try.shadow",
     shadows = "try",
+    acls = _ADMIN_BUCKET_ACLS,
     constraints = luci.bucket_constraints(
         pools = ["luci.flex.try"],
         service_accounts = [
@@ -229,6 +236,7 @@ luci.bucket(
     ],
     dynamic = True,
 )
+
 luci.bucket(
     name = "cron",
 )
@@ -294,9 +302,14 @@ def ci_builder(name, os, category, short_name = None):
     properties = get_build_properties("ci")
 
     dimensions["pool"] = "luci.flex.ci"
+    if os == "android":
+        # Chromium's default_min_sdk_version is API 29 (Android 10 / Q);
+        # avoid Android 9 walleye bots in luci.flex.ci that fail with
+        # missing __tls_get_addr.
+        dimensions["device_os"] = "Q"
     properties["builder_group"] = "client.libyuv"
 
-    triggered_by = ["master-gitiles-trigger" if os != "android" else "Android Debug"]
+    triggered_by = ["master-gitiles-trigger"]
     libyuv_ci_view(name, category, short_name)
     return libyuv_ci_builder(name, dimensions, properties, triggered_by)
 
@@ -305,6 +318,11 @@ def try_builder(name, os, experiment_percentage = None):
     properties = get_build_properties("try")
 
     dimensions["pool"] = "luci.flex.try"
+    if name == "android_arm64":
+        # Chromium's default_min_sdk_version is API 29 (Android 10 / Q); the
+        # walleye bots in luci.flex.try run Android 9 (P) and fail to run
+        # libyuv_unittest. Use the arm64 frankel bots in luci.flex.try instead.
+        dimensions["device_type"] = "frankel"
     properties["builder_group"] = "tryserver.libyuv"
 
     if name == "presubmit":
@@ -337,14 +355,11 @@ luci.builder(
     ),
 )
 
-ci_builder("Android ARM64 Debug", "linux", "Android|Builder", "dbg")
-ci_builder("Android Debug", "linux", "Android|Builder", "dbg")
-ci_builder("Android Release", "linux", "Android|Builder", "rel")
+ci_builder("Android ARM64 Debug", "android", "Android|ARM 64", "dbg")
+ci_builder("Android Debug", "android", "Android|ARM 32", "dbg")
+ci_builder("Android Release", "android", "Android|ARM 32", "rel")
 ci_builder("Android32 x86 Debug", "linux", "Android|Builder|x86", "dbg")
 ci_builder("Android64 x64 Debug", "linux", "Android|Builder|x64", "dbg")
-ci_builder("Android Tester ARM32 Debug (Nexus 5X)", "android", "Android|Tester|ARM 32", "dbg")
-ci_builder("Android Tester ARM32 Release (Nexus 5X)", "android", "Android|Tester|ARM 32", "rel")
-ci_builder("Android Tester ARM64 Debug (Nexus 5X)", "android", "Android|Tester|ARM 64", "dbg")
 ci_builder("Linux Asan", "linux", "Linux", "asan")
 ci_builder("Linux MSan", "linux", "Linux", "msan")
 ci_builder("Linux Tsan v2", "linux", "Linux", "tsan")
@@ -379,7 +394,6 @@ try_builder("ios_arm64", "ios")
 try_builder("ios_arm64_rel", "ios")
 try_builder("linux", "linux")
 try_builder("linux_asan", "linux")
-try_builder("linux_gcc", "linux", experiment_percentage = 100)
 
 # TODO(libyuv:388428508): Make linux_msan not experimental.
 try_builder("linux_msan", "linux", experiment_percentage = 100)

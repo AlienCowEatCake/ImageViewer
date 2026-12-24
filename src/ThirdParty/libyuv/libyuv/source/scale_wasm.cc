@@ -14,6 +14,7 @@
 #if (!defined(LIBYUV_DISABLE_WASMSIMD) ||     \
      !defined(LIBYUV_DISABLE_RELAXEDSIMD)) && \
     defined(__wasm_simd128__)
+#include <assert.h>
 #include <wasm_simd128.h>
 
 #ifdef __cplusplus
@@ -57,25 +58,6 @@ void ScaleRowDown2_WASMSIMD(const uint8_t* src_ptr,
   }
 }
 
-// Average pairs of pixels: (s0 + s1 + 1) >> 1.
-void ScaleRowDown2Linear_WASMSIMD(const uint8_t* src_ptr,
-                                  ptrdiff_t src_stride,
-                                  uint8_t* dst_ptr,
-                                  int dst_width) {
-  const v128_t zero = wasm_i16x8_const_splat(0);
-  (void)src_stride;
-  while (dst_width > 0) {
-    v128_t a = wasm_u16x8_extadd_pairwise_u8x16(wasm_v128_load(src_ptr));
-    v128_t b = wasm_u16x8_extadd_pairwise_u8x16(wasm_v128_load(src_ptr + 16));
-    a = wasm_u16x8_avgr(a, zero);
-    b = wasm_u16x8_avgr(b, zero);
-    wasm_v128_store(dst_ptr, wasm_u8x16_narrow_i16x8(a, b));
-    src_ptr += 32;
-    dst_ptr += 16;
-    dst_width -= 16;
-  }
-}
-
 // Average 2x2 boxes: (s0 + s1 + t0 + t1 + 2) >> 2.
 void ScaleRowDown2Box_WASMSIMD(const uint8_t* src_ptr,
                                ptrdiff_t src_stride,
@@ -100,6 +82,49 @@ void ScaleRowDown2Box_WASMSIMD(const uint8_t* src_ptr,
   }
 }
 #endif  // HAS_SCALEROWDOWN2_WASMSIMD
+
+#ifdef HAS_SCALEROWDOWN2_16_WASMSIMD
+// Point sample 16 uint16 pixels to 8, keeping the odd pixels.
+void ScaleRowDown2_16_WASMSIMD(const uint16_t* src_ptr,
+                               ptrdiff_t src_stride,
+                               uint16_t* dst_ptr,
+                               int dst_width) {
+  (void)src_stride;
+  while (dst_width > 0) {
+    v128_t a = wasm_v128_load(src_ptr);
+    v128_t b = wasm_v128_load(src_ptr + 8);
+    wasm_v128_store(dst_ptr,
+                    wasm_i16x8_shuffle(a, b, 1, 3, 5, 7, 9, 11, 13, 15));
+    src_ptr += 16;
+    dst_ptr += 8;
+    dst_width -= 8;
+  }
+}
+
+// Average 2x2 boxes of uint16: (s0 + s1 + t0 + t1 + 2) >> 2.
+void ScaleRowDown2Box_16_WASMSIMD(const uint16_t* src_ptr,
+                                  ptrdiff_t src_stride,
+                                  uint16_t* dst_ptr,
+                                  int dst_width) {
+  const uint16_t* t = src_ptr + src_stride;
+  const v128_t two = wasm_i32x4_const_splat(2);
+  while (dst_width > 0) {
+    v128_t a = wasm_i32x4_add(
+        wasm_u32x4_extadd_pairwise_u16x8(wasm_v128_load(src_ptr)),
+        wasm_u32x4_extadd_pairwise_u16x8(wasm_v128_load(t)));
+    v128_t b = wasm_i32x4_add(
+        wasm_u32x4_extadd_pairwise_u16x8(wasm_v128_load(src_ptr + 8)),
+        wasm_u32x4_extadd_pairwise_u16x8(wasm_v128_load(t + 8)));
+    a = wasm_u32x4_shr(wasm_i32x4_add(a, two), 2);
+    b = wasm_u32x4_shr(wasm_i32x4_add(b, two), 2);
+    wasm_v128_store(dst_ptr, wasm_u16x8_narrow_i32x4(a, b));
+    src_ptr += 16;
+    t += 16;
+    dst_ptr += 8;
+    dst_width -= 8;
+  }
+}
+#endif  // HAS_SCALEROWDOWN2_16_WASMSIMD
 
 #ifdef HAS_SCALEROWDOWN4_WASMSIMD
 // Point sample 64 pixels to 16, keeping pixel 2 of every 4.  Odd 16 bit
@@ -514,6 +539,79 @@ void ScaleFilterCols_WASMSIMD(uint8_t* dst_ptr,
 }
 #endif  // HAS_SCALEFILTERCOLS_WASMSIMD
 
+#ifdef HAS_SCALEFILTERCOLS_16_WASMSIMD
+void ScaleFilterCols_16_WASMSIMD(uint16_t* dst_ptr,
+                                 const uint16_t* src_ptr,
+                                 int dst_width,
+                                 int x,
+                                 int dx) {
+  if (dst_width <= 0) {
+    return;
+  }
+  int64_t x_last = (int64_t)x + (int64_t)(dst_width - 1) * (int64_t)dx;
+  if (x < 0 || x_last < 0 || x_last > 0x7fff0000LL) {
+    ScaleFilterCols_16_C(dst_ptr, src_ptr, dst_width, x, dx);
+    return;
+  }
+  uint32_t ux = (uint32_t)x;
+  const uint32_t udx = (uint32_t)dx;
+  v128_t xv0 =
+      wasm_i32x4_make((int32_t)ux, (int32_t)(ux + udx), (int32_t)(ux + udx * 2),
+                      (int32_t)(ux + udx * 3));
+  v128_t xv1 =
+      wasm_i32x4_make((int32_t)(ux + udx * 4), (int32_t)(ux + udx * 5),
+                      (int32_t)(ux + udx * 6), (int32_t)(ux + udx * 7));
+  const v128_t dx8 = wasm_i32x4_splat((int32_t)(udx * 8));
+  const v128_t mask_ffff = wasm_i32x4_const_splat(0xffff);
+  const v128_t half = wasm_i32x4_const_splat(0x8000);
+  while (dst_width >= 8) {
+    uint32_t q0, q1, q2, q3, q4, q5, q6, q7;
+    __builtin_memcpy(&q0, src_ptr + (ux >> 16), 4);
+    ux += udx;
+    __builtin_memcpy(&q1, src_ptr + (ux >> 16), 4);
+    ux += udx;
+    __builtin_memcpy(&q2, src_ptr + (ux >> 16), 4);
+    ux += udx;
+    __builtin_memcpy(&q3, src_ptr + (ux >> 16), 4);
+    ux += udx;
+    __builtin_memcpy(&q4, src_ptr + (ux >> 16), 4);
+    ux += udx;
+    __builtin_memcpy(&q5, src_ptr + (ux >> 16), 4);
+    ux += udx;
+    __builtin_memcpy(&q6, src_ptr + (ux >> 16), 4);
+    ux += udx;
+    __builtin_memcpy(&q7, src_ptr + (ux >> 16), 4);
+    ux += udx;
+    v128_t p0 =
+        wasm_i32x4_make((int32_t)q0, (int32_t)q1, (int32_t)q2, (int32_t)q3);
+    v128_t p1 =
+        wasm_i32x4_make((int32_t)q4, (int32_t)q5, (int32_t)q6, (int32_t)q7);
+
+    v128_t a0 = wasm_v128_and(p0, mask_ffff);
+    v128_t b0 = wasm_u32x4_shr(p0, 16);
+    v128_t f0 = wasm_v128_and(xv0, mask_ffff);
+    xv0 = wasm_i32x4_add(xv0, dx8);
+    v128_t s0 = wasm_i32x4_add(wasm_i32x4_add(wasm_i32x4_shl(a0, 16), half),
+                               wasm_i32x4_mul(wasm_i32x4_sub(b0, a0), f0));
+
+    v128_t a1 = wasm_v128_and(p1, mask_ffff);
+    v128_t b1 = wasm_u32x4_shr(p1, 16);
+    v128_t f1 = wasm_v128_and(xv1, mask_ffff);
+    xv1 = wasm_i32x4_add(xv1, dx8);
+    v128_t s1 = wasm_i32x4_add(wasm_i32x4_add(wasm_i32x4_shl(a1, 16), half),
+                               wasm_i32x4_mul(wasm_i32x4_sub(b1, a1), f1));
+
+    v128_t out = wasm_i16x8_shuffle(s0, s1, 1, 3, 5, 7, 9, 11, 13, 15);
+    wasm_v128_store(dst_ptr, out);
+    dst_ptr += 8;
+    dst_width -= 8;
+  }
+  if (dst_width > 0) {
+    ScaleFilterCols_16_C(dst_ptr, src_ptr, dst_width, (int)ux, dx);
+  }
+}
+#endif  // HAS_SCALEFILTERCOLS_16_WASMSIMD
+
 #ifdef HAS_SCALEUVFILTERCOLS_WASMSIMD
 void ScaleUVFilterCols_WASMSIMD(uint8_t* dst_uv,
                                 const uint8_t* src_uv,
@@ -595,24 +693,6 @@ void ScaleARGBRowDown2_WASMSIMD(const uint8_t* src_argb,
     v128_t a = wasm_v128_load(src_argb);
     v128_t b = wasm_v128_load(src_argb + 16);
     wasm_v128_store(dst_argb, wasm_i32x4_shuffle(a, b, 1, 3, 5, 7));
-    src_argb += 32;
-    dst_argb += 16;
-    dst_width -= 4;
-  }
-}
-
-// Average pairs of ARGB pixels.
-void ScaleARGBRowDown2Linear_WASMSIMD(const uint8_t* src_argb,
-                                      ptrdiff_t src_stride,
-                                      uint8_t* dst_argb,
-                                      int dst_width) {
-  (void)src_stride;
-  while (dst_width > 0) {
-    v128_t a = wasm_v128_load(src_argb);
-    v128_t b = wasm_v128_load(src_argb + 16);
-    wasm_v128_store(dst_argb,
-                    wasm_u8x16_avgr(wasm_i32x4_shuffle(a, b, 0, 2, 4, 6),
-                                    wasm_i32x4_shuffle(a, b, 1, 3, 5, 7)));
     src_argb += 32;
     dst_argb += 16;
     dst_width -= 4;
@@ -764,7 +844,7 @@ void ScaleARGBFilterCols_WASMSIMD(uint8_t* dst_argb,
 #endif  // HAS_SCALEARGBFILTERCOLS_WASMSIMD
 
 #ifdef HAS_SCALEARGBCOLSUP2_WASMSIMD
-// Point sample ARGB up by 2x.  8 pixels per loop.
+// Point sample ARGB up by 2x.  8 pixels per loop, with inline tail.
 void ScaleARGBColsUp2_WASMSIMD(uint8_t* dst_argb,
                                const uint8_t* src_argb,
                                int dst_width,
@@ -772,7 +852,7 @@ void ScaleARGBColsUp2_WASMSIMD(uint8_t* dst_argb,
                                int dx) {
   (void)x;
   (void)dx;
-  while (dst_width > 0) {
+  while (dst_width >= 8) {
     // V8 lowers an Arm zip of a vector with itself to several instructions,
     // so zip with copies of the pixels loaded by load64_splat instead.
     v128_t s = wasm_v128_load(src_argb);
@@ -783,6 +863,18 @@ void ScaleARGBColsUp2_WASMSIMD(uint8_t* dst_argb,
     src_argb += 16;
     dst_argb += 32;
     dst_width -= 8;
+  }
+  while (dst_width >= 2) {
+    uint32_t p;
+    __builtin_memcpy(&p, src_argb, 4);
+    __builtin_memcpy(dst_argb, &p, 4);
+    __builtin_memcpy(dst_argb + 4, &p, 4);
+    src_argb += 4;
+    dst_argb += 8;
+    dst_width -= 2;
+  }
+  if (dst_width > 0) {
+    __builtin_memcpy(dst_argb, src_argb, 4);
   }
 }
 #endif  // HAS_SCALEARGBCOLSUP2_WASMSIMD
@@ -806,6 +898,43 @@ void ScaleAddRow_WASMSIMD(const uint8_t* src_ptr,
   }
 }
 #endif  // HAS_SCALEADDROW_WASMSIMD
+
+#ifdef HAS_SCALEADDROW_16_WASMSIMD
+// Reads 16 shorts (32 bytes) per main loop iteration (with 8-short tail) and
+// accumulates to uint32_t.
+void ScaleAddRow_16_WASMSIMD(const uint16_t* src_ptr,
+                             uint32_t* dst_ptr,
+                             int src_width) {
+  while (src_width >= 16) {
+    v128_t s0 = wasm_v128_load(src_ptr);
+    v128_t s1 = wasm_v128_load(src_ptr + 8);
+    v128_t d0 = wasm_v128_load(dst_ptr);
+    v128_t d1 = wasm_v128_load(dst_ptr + 4);
+    v128_t d2 = wasm_v128_load(dst_ptr + 8);
+    v128_t d3 = wasm_v128_load(dst_ptr + 12);
+    wasm_v128_store(dst_ptr,
+                    wasm_i32x4_add(d0, wasm_u32x4_extend_low_u16x8(s0)));
+    wasm_v128_store(dst_ptr + 4,
+                    wasm_i32x4_add(d1, wasm_u32x4_extend_high_u16x8(s0)));
+    wasm_v128_store(dst_ptr + 8,
+                    wasm_i32x4_add(d2, wasm_u32x4_extend_low_u16x8(s1)));
+    wasm_v128_store(dst_ptr + 12,
+                    wasm_i32x4_add(d3, wasm_u32x4_extend_high_u16x8(s1)));
+    src_ptr += 16;
+    dst_ptr += 16;
+    src_width -= 16;
+  }
+  if (src_width > 0) {
+    v128_t s = wasm_v128_load(src_ptr);
+    v128_t d0 = wasm_v128_load(dst_ptr);
+    v128_t d1 = wasm_v128_load(dst_ptr + 4);
+    wasm_v128_store(dst_ptr,
+                    wasm_i32x4_add(d0, wasm_u32x4_extend_low_u16x8(s)));
+    wasm_v128_store(dst_ptr + 4,
+                    wasm_i32x4_add(d1, wasm_u32x4_extend_high_u16x8(s)));
+  }
+}
+#endif  // HAS_SCALEADDROW_16_WASMSIMD
 
 #ifdef HAS_SCALEUVADDCOLS3_WASMSIMD
 // Reads 24 UV pixels (48 uint16_t) and writes 8 UV pixels (16 bytes).
@@ -854,43 +983,6 @@ void ScaleUVAddCols3_WASMSIMD(int dst_width,
   }
 }
 #endif  // HAS_SCALEUVADDCOLS3_WASMSIMD
-
-#ifdef HAS_SCALEUVROWDOWN2_WASMSIMD
-void ScaleUVRowDown2_WASMSIMD(const uint8_t* src_uv,
-                              ptrdiff_t src_stride,
-                              uint8_t* dst_uv,
-                              int dst_width) {
-  int x;
-  (void)src_stride;
-  for (x = 0; x < dst_width - 7; x += 8) {
-    const v128_t s0 = wasm_v128_load(src_uv);
-    const v128_t s1 = wasm_v128_load(src_uv + 16);
-    src_uv += 32;
-    const v128_t d = wasm_i16x8_shuffle(s0, s1, 1, 3, 5, 7, 9, 11, 13, 15);
-    wasm_v128_store(dst_uv, d);
-    dst_uv += 16;
-  }
-}
-#endif  // HAS_SCALEUVROWDOWN2_WASMSIMD
-
-#ifdef HAS_SCALEUVROWDOWN2LINEAR_WASMSIMD
-void ScaleUVRowDown2Linear_WASMSIMD(const uint8_t* src_uv,
-                                    ptrdiff_t src_stride,
-                                    uint8_t* dst_uv,
-                                    int dst_width) {
-  int x;
-  (void)src_stride;
-  for (x = 0; x < dst_width - 7; x += 8) {
-    const v128_t s0 = wasm_v128_load(src_uv);
-    const v128_t s1 = wasm_v128_load(src_uv + 16);
-    src_uv += 32;
-    const v128_t even = wasm_i16x8_shuffle(s0, s1, 0, 2, 4, 6, 8, 10, 12, 14);
-    const v128_t odd = wasm_i16x8_shuffle(s0, s1, 1, 3, 5, 7, 9, 11, 13, 15);
-    wasm_v128_store(dst_uv, wasm_u8x16_avgr(even, odd));
-    dst_uv += 16;
-  }
-}
-#endif  // HAS_SCALEUVROWDOWN2LINEAR_WASMSIMD
 
 #ifdef HAS_SCALEUVROWDOWN2BOX_WASMSIMD
 void ScaleUVRowDown2Box_WASMSIMD(const uint8_t* src_uv,
@@ -1268,77 +1360,897 @@ void ScaleUVRowUp2_Bilinear_RELAXEDSIMD(const uint8_t* src_ptr,
 }
 #endif  // HAS_SCALEUVROWUP2_BILINEAR_RELAXEDSIMD
 
-#ifdef HAS_SCALESAMPLES_WASMSIMD
-void ScaleSamples_WASMSIMD(const float* src,
-                           float* dst,
-                           float scale,
-                           int width) {
-  const v128_t vscale = wasm_f32x4_splat(scale);
-  for (; width >= 4; width -= 4) {
-    const v128_t v = wasm_v128_load(src);
-    src += 4;
-    wasm_v128_store(dst, wasm_f32x4_mul(v, vscale));
-    dst += 4;
-  }
-  for (; width > 0; --width) {
-    *dst++ = *src++ * scale;
+// Rounding-down 16-bit unsigned average: (a + b) >> 1.
+#if defined(HAS_SCALEROWDOWN34_16_WASMSIMD) ||     \
+    defined(HAS_SCALEROWUP2_LINEAR_16_WASMSIMD) || \
+    defined(HAS_SCALEUVROWUP2_LINEAR_16_WASMSIMD)
+static inline v128_t AvgFloor16(v128_t a, v128_t b) {
+  return wasm_i16x8_sub(
+      wasm_u16x8_avgr(a, b),
+      wasm_v128_and(wasm_v128_xor(a, b), wasm_i16x8_const_splat(1)));
+}
+#endif
+
+#ifdef HAS_SCALEROWDOWN4_16_WASMSIMD
+// Point sample 32 uint16 pixels to 8, keeping pixel 2 of every 4.
+void ScaleRowDown4_16_WASMSIMD(const uint16_t* src_ptr,
+                               ptrdiff_t src_stride,
+                               uint16_t* dst_ptr,
+                               int dst_width) {
+  (void)src_stride;
+  while (dst_width > 0) {
+    v128_t a =
+        wasm_i16x8_shuffle(wasm_v128_load(src_ptr), wasm_v128_load(src_ptr + 8),
+                           2, 6, 10, 14, 0, 0, 0, 0);
+    v128_t b = wasm_i16x8_shuffle(wasm_v128_load(src_ptr + 16),
+                                  wasm_v128_load(src_ptr + 24), 2, 6, 10, 14, 0,
+                                  0, 0, 0);
+    wasm_v128_store(dst_ptr, wasm_i64x2_shuffle(a, b, 0, 2));
+    src_ptr += 32;
+    dst_ptr += 8;
+    dst_width -= 8;
   }
 }
-#endif  // HAS_SCALESAMPLES_WASMSIMD
 
-#ifdef HAS_SCALESUMSAMPLES_WASMSIMD
-float ScaleSumSamples_WASMSIMD(const float* src,
-                               float* dst,
-                               float scale,
-                               int width) {
-  v128_t vsum = wasm_f32x4_splat(0.f);
-  const v128_t vscale = wasm_f32x4_splat(scale);
-  for (; width >= 4; width -= 4) {
-    const v128_t v = wasm_v128_load(src);
-    src += 4;
-    vsum = wasm_f32x4_add(vsum, wasm_f32x4_mul(v, v));
-    wasm_v128_store(dst, wasm_f32x4_mul(v, vscale));
-    dst += 4;
-  }
-  vsum = wasm_f32x4_add(vsum, wasm_i32x4_shuffle(vsum, vsum, 2, 3, 0, 1));
-  vsum = wasm_f32x4_add(vsum, wasm_i32x4_shuffle(vsum, vsum, 1, 0, 3, 2));
-  float fsum = wasm_f32x4_extract_lane(vsum, 0);
-  for (; width > 0; --width) {
-    const float v = *src++;
-    fsum += v * v;
-    *dst++ = v * scale;
-  }
-  return fsum;
-}
-#endif  // HAS_SCALESUMSAMPLES_WASMSIMD
-
-#ifdef HAS_SCALEMAXSAMPLES_WASMSIMD
-float ScaleMaxSamples_WASMSIMD(const float* src,
-                               float* dst,
-                               float scale,
-                               int width) {
-  v128_t vmax = wasm_f32x4_splat(0.f);
-  const v128_t vscale = wasm_f32x4_splat(scale);
-  for (; width >= 4; width -= 4) {
-    const v128_t v = wasm_v128_load(src);
-    src += 4;
-    vmax = wasm_f32x4_pmax(vmax, v);
-    wasm_v128_store(dst, wasm_f32x4_mul(v, vscale));
-    dst += 4;
-  }
-  vmax = wasm_f32x4_pmax(vmax, wasm_i32x4_shuffle(vmax, vmax, 2, 3, 0, 1));
-  vmax = wasm_f32x4_pmax(vmax, wasm_i32x4_shuffle(vmax, vmax, 1, 0, 3, 2));
-  float fmax = wasm_f32x4_extract_lane(vmax, 0);
-  for (; width > 0; --width) {
-    const float v = *src++;
-    if (v > fmax) {
-      fmax = v;
+// Average 4x4 boxes of uint16: (sum + 8) >> 4.  4 pixels per loop.
+void ScaleRowDown4Box_16_WASMSIMD(const uint16_t* src_ptr,
+                                  ptrdiff_t src_stride,
+                                  uint16_t* dst_ptr,
+                                  int dst_width) {
+  const v128_t eight = wasm_i32x4_const_splat(8);
+  while (dst_width > 0) {
+    v128_t a = wasm_i32x4_const_splat(0);
+    v128_t b = wasm_i32x4_const_splat(0);
+    const uint16_t* s = src_ptr;
+    for (int i = 0; i < 4; ++i) {
+      a = wasm_i32x4_add(a,
+                         wasm_u32x4_extadd_pairwise_u16x8(wasm_v128_load(s)));
+      b = wasm_i32x4_add(
+          b, wasm_u32x4_extadd_pairwise_u16x8(wasm_v128_load(s + 8)));
+      s += src_stride;
     }
-    *dst++ = v * scale;
+    v128_t sum = wasm_i32x4_add(wasm_i32x4_shuffle(a, b, 0, 2, 4, 6),
+                                wasm_i32x4_shuffle(a, b, 1, 3, 5, 7));
+    v128_t avg = wasm_u32x4_shr(wasm_i32x4_add(sum, eight), 4);
+    wasm_v128_store64_lane(dst_ptr, wasm_u16x8_narrow_i32x4(avg, avg), 0);
+    src_ptr += 16;
+    dst_ptr += 4;
+    dst_width -= 4;
   }
-  return fmax;
 }
-#endif  // HAS_SCALEMAXSAMPLES_WASMSIMD
+#endif  // HAS_SCALEROWDOWN4_16_WASMSIMD
+
+#ifdef HAS_SCALEROWDOWN34_16_WASMSIMD
+// Point sample 8 uint16 pixels to 6, keeping pixels 0, 1 and 3 of every 4.
+void ScaleRowDown34_16_WASMSIMD(const uint16_t* src_ptr,
+                                ptrdiff_t src_stride,
+                                uint16_t* dst_ptr,
+                                int dst_width) {
+  (void)src_stride;
+  while (dst_width > 0) {
+    v128_t s = wasm_v128_load(src_ptr);
+    v128_t d = wasm_i16x8_shuffle(s, s, 0, 1, 3, 4, 5, 7, 0, 0);
+    wasm_v128_store64_lane(dst_ptr, d, 0);
+    wasm_v128_store32_lane(dst_ptr + 4, d, 2);
+    src_ptr += 8;
+    dst_ptr += 6;
+    dst_width -= 6;
+  }
+}
+
+// Horizontal 4-to-3 filter of 8 uint16 pixels packed directly into lanes 0..5.
+static inline v128_t Filter34_16(v128_t s) {
+  v128_t p = wasm_i16x8_shuffle(s, s, 0, 1, 3, 4, 5, 7, 0, 0);
+  v128_t a = wasm_i16x8_shuffle(s, s, 0, 2, 2, 4, 6, 6, 0, 0);
+  v128_t b = wasm_i16x8_shuffle(s, s, 1, 2, 3, 5, 6, 7, 0, 0);
+  return wasm_u16x8_avgr(p, AvgFloor16(a, b));
+}
+
+void ScaleRowDown34_0_Box_16_WASMSIMD(const uint16_t* src_ptr,
+                                      ptrdiff_t src_stride,
+                                      uint16_t* dst_ptr,
+                                      int dst_width) {
+  const uint16_t* t = src_ptr + src_stride;
+  while (dst_width > 0) {
+    v128_t f0 = Filter34_16(wasm_v128_load(src_ptr));
+    v128_t f1 = Filter34_16(wasm_v128_load(t));
+    v128_t d = wasm_u16x8_avgr(f0, AvgFloor16(f0, f1));
+    wasm_v128_store64_lane(dst_ptr, d, 0);
+    wasm_v128_store32_lane(dst_ptr + 4, d, 2);
+    src_ptr += 8;
+    t += 8;
+    dst_ptr += 6;
+    dst_width -= 6;
+  }
+}
+
+void ScaleRowDown34_1_Box_16_WASMSIMD(const uint16_t* src_ptr,
+                                      ptrdiff_t src_stride,
+                                      uint16_t* dst_ptr,
+                                      int dst_width) {
+  const uint16_t* t = src_ptr + src_stride;
+  while (dst_width > 0) {
+    v128_t f0 = Filter34_16(wasm_v128_load(src_ptr));
+    v128_t f1 = Filter34_16(wasm_v128_load(t));
+    v128_t d = wasm_u16x8_avgr(f0, f1);
+    wasm_v128_store64_lane(dst_ptr, d, 0);
+    wasm_v128_store32_lane(dst_ptr + 4, d, 2);
+    src_ptr += 8;
+    t += 8;
+    dst_ptr += 6;
+    dst_width -= 6;
+  }
+}
+#endif  // HAS_SCALEROWDOWN34_16_WASMSIMD
+
+#ifdef HAS_SCALEROWDOWN38_16_WASMSIMD
+// Point sample 16 uint16 pixels to 6, keeping pixels 0, 3 and 6 of every 8.
+void ScaleRowDown38_16_WASMSIMD(const uint16_t* src_ptr,
+                                ptrdiff_t src_stride,
+                                uint16_t* dst_ptr,
+                                int dst_width) {
+  (void)src_stride;
+  while (dst_width > 0) {
+    v128_t d =
+        wasm_i16x8_shuffle(wasm_v128_load(src_ptr), wasm_v128_load(src_ptr + 8),
+                           0, 3, 6, 8, 11, 14, 0, 0);
+    wasm_v128_store64_lane(dst_ptr, d, 0);
+    wasm_v128_store32_lane(dst_ptr + 4, d, 2);
+    src_ptr += 16;
+    dst_ptr += 6;
+    dst_width -= 6;
+  }
+}
+
+// Horizontal 8-to-3 sum of u32 column sums (lo = cols 0..3, hi = cols 4..7),
+// scaled by k in lanes 0..2 (lane 3 of k is 0).
+static inline v128_t Sum38_16(v128_t lo, v128_t hi, v128_t k) {
+  v128_t v0 = wasm_i32x4_shuffle(lo, hi, 0, 3, 6, 6);
+  v128_t v1 = wasm_i32x4_shuffle(lo, hi, 1, 4, 7, 7);
+  v128_t v2 =
+      wasm_i32x4_replace_lane(wasm_i32x4_shuffle(lo, hi, 2, 5, 0, 0), 2, 0);
+  v128_t sum = wasm_i32x4_add(wasm_i32x4_add(v0, v1), v2);
+  return wasm_u32x4_shr(wasm_i32x4_mul(sum, k), 16);
+}
+
+static inline void Store38_16(uint16_t* dst_ptr, v128_t r0, v128_t r1) {
+  v128_t p = wasm_u16x8_narrow_i32x4(r0, r1);
+  v128_t d = wasm_i16x8_shuffle(p, p, 0, 1, 2, 4, 5, 6, 0, 0);
+  wasm_v128_store64_lane(dst_ptr, d, 0);
+  wasm_v128_store32_lane(dst_ptr + 4, d, 2);
+}
+
+void ScaleRowDown38_3_Box_16_WASMSIMD(const uint16_t* src_ptr,
+                                      ptrdiff_t src_stride,
+                                      uint16_t* dst_ptr,
+                                      int dst_width) {
+  const v128_t k = wasm_i32x4_const(65536 / 9, 65536 / 9, 65536 / 6, 0);
+  while (dst_width > 0) {
+    v128_t r[2];
+    for (int g = 0; g < 2; ++g) {
+      const uint16_t* p = src_ptr + g * 8;
+      v128_t s0 = wasm_v128_load(p);
+      v128_t s1 = wasm_v128_load(p + src_stride);
+      v128_t s2 = wasm_v128_load(p + src_stride * 2);
+      v128_t lo =
+          wasm_i32x4_add(wasm_i32x4_add(wasm_u32x4_extend_low_u16x8(s0),
+                                        wasm_u32x4_extend_low_u16x8(s1)),
+                         wasm_u32x4_extend_low_u16x8(s2));
+      v128_t hi =
+          wasm_i32x4_add(wasm_i32x4_add(wasm_u32x4_extend_high_u16x8(s0),
+                                        wasm_u32x4_extend_high_u16x8(s1)),
+                         wasm_u32x4_extend_high_u16x8(s2));
+      r[g] = Sum38_16(lo, hi, k);
+    }
+    Store38_16(dst_ptr, r[0], r[1]);
+    src_ptr += 16;
+    dst_ptr += 6;
+    dst_width -= 6;
+  }
+}
+
+void ScaleRowDown38_2_Box_16_WASMSIMD(const uint16_t* src_ptr,
+                                      ptrdiff_t src_stride,
+                                      uint16_t* dst_ptr,
+                                      int dst_width) {
+  const v128_t k = wasm_i32x4_const(65536 / 6, 65536 / 6, 65536 / 4, 0);
+  while (dst_width > 0) {
+    v128_t r[2];
+    for (int g = 0; g < 2; ++g) {
+      const uint16_t* p = src_ptr + g * 8;
+      v128_t s0 = wasm_v128_load(p);
+      v128_t s1 = wasm_v128_load(p + src_stride);
+      v128_t lo = wasm_i32x4_add(wasm_u32x4_extend_low_u16x8(s0),
+                                 wasm_u32x4_extend_low_u16x8(s1));
+      v128_t hi = wasm_i32x4_add(wasm_u32x4_extend_high_u16x8(s0),
+                                 wasm_u32x4_extend_high_u16x8(s1));
+      r[g] = Sum38_16(lo, hi, k);
+    }
+    Store38_16(dst_ptr, r[0], r[1]);
+    src_ptr += 16;
+    dst_ptr += 6;
+    dst_width -= 6;
+  }
+}
+#endif  // HAS_SCALEROWDOWN38_16_WASMSIMD
+
+#ifdef HAS_SCALEROWUP2_LINEAR_16_WASMSIMD
+void ScaleRowUp2_Linear_16_WASMSIMD(const uint16_t* src_ptr,
+                                    uint16_t* dst_ptr,
+                                    int dst_width) {
+  while (dst_width >= 8) {
+    v128_t s0 = wasm_v128_load64_zero(src_ptr);
+    v128_t s1 = wasm_v128_load64_zero(src_ptr + 1);
+    v128_t near = wasm_i16x8_shuffle(s0, s1, 0, 8, 1, 9, 2, 10, 3, 11);
+    v128_t far = wasm_i16x8_shuffle(s0, s1, 8, 0, 9, 1, 10, 2, 11, 3);
+    wasm_v128_store(dst_ptr, wasm_u16x8_avgr(near, AvgFloor16(near, far)));
+    src_ptr += 4;
+    dst_ptr += 8;
+    dst_width -= 8;
+  }
+}
+#endif  // HAS_SCALEROWUP2_LINEAR_16_WASMSIMD
+
+#ifdef HAS_SCALEROWUP2_BILINEAR_16_WASMSIMD
+static inline void ScaleRowUp2Madd31_16_Wasm(const uint16_t* src,
+                                             v128_t* out_lo,
+                                             v128_t* out_hi) {
+  v128_t s0 = wasm_u32x4_load16x4(src);
+  v128_t s1 = wasm_u32x4_load16x4(src + 1);
+  v128_t near_lo = wasm_i32x4_shuffle(s0, s1, 0, 4, 1, 5);
+  v128_t far_lo = wasm_i32x4_shuffle(s0, s1, 4, 0, 5, 1);
+  v128_t near_hi = wasm_i32x4_shuffle(s0, s1, 2, 6, 3, 7);
+  v128_t far_hi = wasm_i32x4_shuffle(s0, s1, 6, 2, 7, 3);
+  *out_lo = wasm_i32x4_add(wasm_i32x4_add(wasm_i32x4_shl(near_lo, 1), near_lo),
+                           far_lo);
+  *out_hi = wasm_i32x4_add(wasm_i32x4_add(wasm_i32x4_shl(near_hi, 1), near_hi),
+                           far_hi);
+}
+
+void ScaleRowUp2_Bilinear_16_WASMSIMD(const uint16_t* src_ptr,
+                                      ptrdiff_t src_stride,
+                                      uint16_t* dst_ptr,
+                                      ptrdiff_t dst_stride,
+                                      int dst_width) {
+  const uint16_t* s = src_ptr;
+  const uint16_t* t = src_ptr + src_stride;
+  uint16_t* d = dst_ptr;
+  uint16_t* e = dst_ptr + dst_stride;
+  const v128_t kEight = wasm_i32x4_const_splat(8);
+  while (dst_width >= 8) {
+    v128_t s_lo, s_hi, t_lo, t_hi;
+    ScaleRowUp2Madd31_16_Wasm(s, &s_lo, &s_hi);
+    ScaleRowUp2Madd31_16_Wasm(t, &t_lo, &t_hi);
+    s += 4;
+    t += 4;
+    v128_t d_lo = wasm_u32x4_shr(
+        wasm_i32x4_add(wasm_i32x4_add(wasm_i32x4_shl(s_lo, 1), s_lo),
+                       wasm_i32x4_add(t_lo, kEight)),
+        4);
+    v128_t d_hi = wasm_u32x4_shr(
+        wasm_i32x4_add(wasm_i32x4_add(wasm_i32x4_shl(s_hi, 1), s_hi),
+                       wasm_i32x4_add(t_hi, kEight)),
+        4);
+    v128_t e_lo = wasm_u32x4_shr(
+        wasm_i32x4_add(wasm_i32x4_add(wasm_i32x4_shl(t_lo, 1), t_lo),
+                       wasm_i32x4_add(s_lo, kEight)),
+        4);
+    v128_t e_hi = wasm_u32x4_shr(
+        wasm_i32x4_add(wasm_i32x4_add(wasm_i32x4_shl(t_hi, 1), t_hi),
+                       wasm_i32x4_add(s_hi, kEight)),
+        4);
+    wasm_v128_store(d, wasm_u16x8_narrow_i32x4(d_lo, d_hi));
+    wasm_v128_store(e, wasm_u16x8_narrow_i32x4(e_lo, e_hi));
+    d += 8;
+    e += 8;
+    dst_width -= 8;
+  }
+}
+#endif  // HAS_SCALEROWUP2_BILINEAR_16_WASMSIMD
+
+#ifdef HAS_SCALEUVROWUP2_LINEAR_16_WASMSIMD
+void ScaleUVRowUp2_Linear_16_WASMSIMD(const uint16_t* src_ptr,
+                                      uint16_t* dst_ptr,
+                                      int dst_width) {
+  while (dst_width >= 4) {
+    v128_t s0 = wasm_v128_load64_zero(src_ptr);
+    v128_t s1 = wasm_v128_load64_zero(src_ptr + 2);
+    v128_t near = wasm_i16x8_shuffle(s0, s1, 0, 1, 8, 9, 2, 3, 10, 11);
+    v128_t far = wasm_i16x8_shuffle(s0, s1, 8, 9, 0, 1, 10, 11, 2, 3);
+    wasm_v128_store(dst_ptr, wasm_u16x8_avgr(near, AvgFloor16(near, far)));
+    src_ptr += 4;
+    dst_ptr += 8;
+    dst_width -= 4;
+  }
+}
+#endif  // HAS_SCALEUVROWUP2_LINEAR_16_WASMSIMD
+
+#ifdef HAS_SCALEUVROWUP2_BILINEAR_16_WASMSIMD
+static inline void ScaleUVRowUp2Madd31_16_Wasm(const uint16_t* src,
+                                               v128_t* out_lo,
+                                               v128_t* out_hi) {
+  v128_t s0 = wasm_u32x4_load16x4(src);
+  v128_t s1 = wasm_u32x4_load16x4(src + 2);
+  v128_t near_lo = wasm_i32x4_shuffle(s0, s1, 0, 1, 4, 5);
+  v128_t far_lo = wasm_i32x4_shuffle(s0, s1, 4, 5, 0, 1);
+  v128_t near_hi = wasm_i32x4_shuffle(s0, s1, 2, 3, 6, 7);
+  v128_t far_hi = wasm_i32x4_shuffle(s0, s1, 6, 7, 2, 3);
+  *out_lo = wasm_i32x4_add(wasm_i32x4_add(wasm_i32x4_shl(near_lo, 1), near_lo),
+                           far_lo);
+  *out_hi = wasm_i32x4_add(wasm_i32x4_add(wasm_i32x4_shl(near_hi, 1), near_hi),
+                           far_hi);
+}
+
+void ScaleUVRowUp2_Bilinear_16_WASMSIMD(const uint16_t* src_ptr,
+                                        ptrdiff_t src_stride,
+                                        uint16_t* dst_ptr,
+                                        ptrdiff_t dst_stride,
+                                        int dst_width) {
+  const uint16_t* s = src_ptr;
+  const uint16_t* t = src_ptr + src_stride;
+  uint16_t* d = dst_ptr;
+  uint16_t* e = dst_ptr + dst_stride;
+  const v128_t kEight = wasm_i32x4_const_splat(8);
+  while (dst_width >= 4) {
+    v128_t s_lo, s_hi, t_lo, t_hi;
+    ScaleUVRowUp2Madd31_16_Wasm(s, &s_lo, &s_hi);
+    ScaleUVRowUp2Madd31_16_Wasm(t, &t_lo, &t_hi);
+    s += 4;
+    t += 4;
+    v128_t d_lo = wasm_u32x4_shr(
+        wasm_i32x4_add(wasm_i32x4_add(wasm_i32x4_shl(s_lo, 1), s_lo),
+                       wasm_i32x4_add(t_lo, kEight)),
+        4);
+    v128_t d_hi = wasm_u32x4_shr(
+        wasm_i32x4_add(wasm_i32x4_add(wasm_i32x4_shl(s_hi, 1), s_hi),
+                       wasm_i32x4_add(t_hi, kEight)),
+        4);
+    v128_t e_lo = wasm_u32x4_shr(
+        wasm_i32x4_add(wasm_i32x4_add(wasm_i32x4_shl(t_lo, 1), t_lo),
+                       wasm_i32x4_add(s_lo, kEight)),
+        4);
+    v128_t e_hi = wasm_u32x4_shr(
+        wasm_i32x4_add(wasm_i32x4_add(wasm_i32x4_shl(t_hi, 1), t_hi),
+                       wasm_i32x4_add(s_hi, kEight)),
+        4);
+    wasm_v128_store(d, wasm_u16x8_narrow_i32x4(d_lo, d_hi));
+    wasm_v128_store(e, wasm_u16x8_narrow_i32x4(e_lo, e_hi));
+    d += 8;
+    e += 8;
+    dst_width -= 4;
+  }
+}
+#endif  // HAS_SCALEUVROWUP2_BILINEAR_16_WASMSIMD
+
+#ifdef HAS_SCALECOLS_WASMSIMD
+void ScaleCols_WASMSIMD(uint8_t* dst_ptr,
+                        const uint8_t* src_ptr,
+                        int dst_width,
+                        int x,
+                        int dx) {
+  int64_t x64 = (int64_t)x;
+  v128_t v = wasm_i8x16_const_splat(0);
+  while (dst_width >= 16) {
+    v = wasm_v128_load8_lane(src_ptr + (x64 >> 16), v, 0);
+    x64 += dx;
+    v = wasm_v128_load8_lane(src_ptr + (x64 >> 16), v, 1);
+    x64 += dx;
+    v = wasm_v128_load8_lane(src_ptr + (x64 >> 16), v, 2);
+    x64 += dx;
+    v = wasm_v128_load8_lane(src_ptr + (x64 >> 16), v, 3);
+    x64 += dx;
+    v = wasm_v128_load8_lane(src_ptr + (x64 >> 16), v, 4);
+    x64 += dx;
+    v = wasm_v128_load8_lane(src_ptr + (x64 >> 16), v, 5);
+    x64 += dx;
+    v = wasm_v128_load8_lane(src_ptr + (x64 >> 16), v, 6);
+    x64 += dx;
+    v = wasm_v128_load8_lane(src_ptr + (x64 >> 16), v, 7);
+    x64 += dx;
+    v = wasm_v128_load8_lane(src_ptr + (x64 >> 16), v, 8);
+    x64 += dx;
+    v = wasm_v128_load8_lane(src_ptr + (x64 >> 16), v, 9);
+    x64 += dx;
+    v = wasm_v128_load8_lane(src_ptr + (x64 >> 16), v, 10);
+    x64 += dx;
+    v = wasm_v128_load8_lane(src_ptr + (x64 >> 16), v, 11);
+    x64 += dx;
+    v = wasm_v128_load8_lane(src_ptr + (x64 >> 16), v, 12);
+    x64 += dx;
+    v = wasm_v128_load8_lane(src_ptr + (x64 >> 16), v, 13);
+    x64 += dx;
+    v = wasm_v128_load8_lane(src_ptr + (x64 >> 16), v, 14);
+    x64 += dx;
+    v = wasm_v128_load8_lane(src_ptr + (x64 >> 16), v, 15);
+    x64 += dx;
+    wasm_v128_store(dst_ptr, v);
+    dst_ptr += 16;
+    dst_width -= 16;
+  }
+  while (dst_width > 0) {
+    *dst_ptr++ = src_ptr[x64 >> 16];
+    x64 += dx;
+    --dst_width;
+  }
+}
+#endif  // HAS_SCALECOLS_WASMSIMD
+
+#ifdef HAS_SCALECOLS_16_WASMSIMD
+void ScaleCols_16_WASMSIMD(uint16_t* dst_ptr,
+                           const uint16_t* src_ptr,
+                           int dst_width,
+                           int x,
+                           int dx) {
+  int64_t x64 = (int64_t)x;
+  v128_t v = wasm_i16x8_const_splat(0);
+  while (dst_width >= 8) {
+    v = wasm_v128_load16_lane(src_ptr + (x64 >> 16), v, 0);
+    x64 += dx;
+    v = wasm_v128_load16_lane(src_ptr + (x64 >> 16), v, 1);
+    x64 += dx;
+    v = wasm_v128_load16_lane(src_ptr + (x64 >> 16), v, 2);
+    x64 += dx;
+    v = wasm_v128_load16_lane(src_ptr + (x64 >> 16), v, 3);
+    x64 += dx;
+    v = wasm_v128_load16_lane(src_ptr + (x64 >> 16), v, 4);
+    x64 += dx;
+    v = wasm_v128_load16_lane(src_ptr + (x64 >> 16), v, 5);
+    x64 += dx;
+    v = wasm_v128_load16_lane(src_ptr + (x64 >> 16), v, 6);
+    x64 += dx;
+    v = wasm_v128_load16_lane(src_ptr + (x64 >> 16), v, 7);
+    x64 += dx;
+    wasm_v128_store(dst_ptr, v);
+    dst_ptr += 8;
+    dst_width -= 8;
+  }
+  while (dst_width > 0) {
+    *dst_ptr++ = src_ptr[x64 >> 16];
+    x64 += dx;
+    --dst_width;
+  }
+}
+#endif  // HAS_SCALECOLS_16_WASMSIMD
+
+#ifdef HAS_SCALECOLSUP2_WASMSIMD
+void ScaleColsUp2_WASMSIMD(uint8_t* dst_ptr,
+                           const uint8_t* src_ptr,
+                           int dst_width,
+                           int x,
+                           int dx) {
+  (void)x;
+  (void)dx;
+  while (dst_width >= 16) {
+    v128_t s = wasm_v128_load64_zero(src_ptr);
+    v128_t t = wasm_v128_load64_splat(src_ptr);
+    wasm_v128_store(
+        dst_ptr, wasm_i8x16_shuffle(s, t, 0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5,
+                                    21, 6, 22, 7, 23));
+    src_ptr += 8;
+    dst_ptr += 16;
+    dst_width -= 16;
+  }
+  while (dst_width >= 2) {
+    uint8_t p = *src_ptr++;
+    dst_ptr[0] = p;
+    dst_ptr[1] = p;
+    dst_ptr += 2;
+    dst_width -= 2;
+  }
+  if (dst_width > 0) {
+    dst_ptr[0] = src_ptr[0];
+  }
+}
+#endif  // HAS_SCALECOLSUP2_WASMSIMD
+
+#ifdef HAS_SCALECOLSUP2_16_WASMSIMD
+void ScaleColsUp2_16_WASMSIMD(uint16_t* dst_ptr,
+                              const uint16_t* src_ptr,
+                              int dst_width,
+                              int x,
+                              int dx) {
+  (void)x;
+  (void)dx;
+  while (dst_width >= 8) {
+    v128_t s = wasm_v128_load64_zero(src_ptr);
+    v128_t t = wasm_v128_load64_splat(src_ptr);
+    wasm_v128_store(dst_ptr,
+                    wasm_i16x8_shuffle(s, t, 0, 8, 1, 9, 2, 10, 3, 11));
+    src_ptr += 4;
+    dst_ptr += 8;
+    dst_width -= 8;
+  }
+  while (dst_width >= 2) {
+    uint16_t p = *src_ptr++;
+    dst_ptr[0] = p;
+    dst_ptr[1] = p;
+    dst_ptr += 2;
+    dst_width -= 2;
+  }
+  if (dst_width > 0) {
+    dst_ptr[0] = src_ptr[0];
+  }
+}
+#endif  // HAS_SCALECOLSUP2_16_WASMSIMD
+
+#ifdef HAS_SCALEUVROWDOWNEVENBOX_WASMSIMD
+void ScaleUVRowDownEvenBox_WASMSIMD(const uint8_t* src_uv,
+                                    ptrdiff_t src_stride,
+                                    int src_stepx,
+                                    uint8_t* dst_uv,
+                                    int dst_width) {
+  const ptrdiff_t step = (ptrdiff_t)src_stepx * 2;
+  const uint8_t* t_uv = src_uv + src_stride;
+  const v128_t kTwo = wasm_i16x8_const_splat(2);
+  while (dst_width >= 4) {
+    v128_t s = wasm_v128_load32_zero(src_uv);
+    s = wasm_v128_load32_lane(src_uv + step, s, 1);
+    s = wasm_v128_load32_lane(src_uv + step * 2, s, 2);
+    s = wasm_v128_load32_lane(src_uv + step * 3, s, 3);
+    v128_t t = wasm_v128_load32_zero(t_uv);
+    t = wasm_v128_load32_lane(t_uv + step, t, 1);
+    t = wasm_v128_load32_lane(t_uv + step * 2, t, 2);
+    t = wasm_v128_load32_lane(t_uv + step * 3, t, 3);
+    v128_t sa = wasm_u16x8_extend_low_u8x16(
+        wasm_i16x8_shuffle(s, s, 0, 2, 4, 6, 0, 2, 4, 6));
+    v128_t sb = wasm_u16x8_extend_low_u8x16(
+        wasm_i16x8_shuffle(s, s, 1, 3, 5, 7, 1, 3, 5, 7));
+    v128_t ta = wasm_u16x8_extend_low_u8x16(
+        wasm_i16x8_shuffle(t, t, 0, 2, 4, 6, 0, 2, 4, 6));
+    v128_t tb = wasm_u16x8_extend_low_u8x16(
+        wasm_i16x8_shuffle(t, t, 1, 3, 5, 7, 1, 3, 5, 7));
+    v128_t sum = wasm_i16x8_add(wasm_i16x8_add(sa, sb), wasm_i16x8_add(ta, tb));
+    v128_t avg = wasm_u16x8_shr(wasm_i16x8_add(sum, kTwo), 2);
+    wasm_v128_store64_lane(dst_uv, wasm_u8x16_narrow_i16x8(avg, avg), 0);
+    src_uv += step * 4;
+    t_uv += step * 4;
+    dst_uv += 8;
+    dst_width -= 4;
+  }
+}
+#endif  // HAS_SCALEUVROWDOWNEVENBOX_WASMSIMD
+
+#if defined(HAS_SCALEADDCOLS1_16_WASMSIMD) || \
+    defined(HAS_SCALEADDCOLS2_16_WASMSIMD)
+static inline uint32_t SumU32_Wasm(const uint32_t* p, int n) {
+  v128_t acc = wasm_i32x4_const_splat(0);
+  while (n >= 4) {
+    acc = wasm_i32x4_add(acc, wasm_v128_load(p));
+    p += 4;
+    n -= 4;
+  }
+  acc = wasm_i32x4_add(acc, wasm_i32x4_shuffle(acc, acc, 2, 3, 0, 1));
+  uint32_t sum = (uint32_t)wasm_i32x4_extract_lane(acc, 0) +
+                 (uint32_t)wasm_i32x4_extract_lane(acc, 1);
+  while (n > 0) {
+    sum += *p++;
+    --n;
+  }
+  return sum;
+}
+#endif
+
+#ifdef HAS_SCALEADDCOLS1_16_WASMSIMD
+void ScaleAddCols1_16_WASMSIMD(int dst_width,
+                               int boxheight,
+                               int x,
+                               int dx,
+                               const uint32_t* src_ptr,
+                               uint16_t* dst_ptr) {
+  int boxwidth = (dx >> 16) < 1 ? 1 : (dx >> 16);
+  uint32_t scaleval = 65536u / (uint32_t)(boxwidth * boxheight);
+  const v128_t scalev = wasm_i32x4_splat((int32_t)scaleval);
+  const uint32_t* s = src_ptr + (x >> 16);
+  if (boxwidth == 3) {
+    while (dst_width >= 4) {
+      v128_t s0 = wasm_v128_load(s);
+      v128_t s1 = wasm_v128_load(s + 4);
+      v128_t s2 = wasm_v128_load(s + 8);
+      v128_t a = wasm_i32x4_shuffle(wasm_i32x4_shuffle(s0, s1, 0, 3, 6, 0), s2,
+                                    0, 1, 2, 5);
+      v128_t b = wasm_i32x4_shuffle(wasm_i32x4_shuffle(s0, s1, 1, 4, 7, 0), s2,
+                                    0, 1, 2, 6);
+      v128_t c = wasm_i32x4_shuffle(wasm_i32x4_shuffle(s0, s1, 2, 5, 0, 0), s2,
+                                    0, 1, 4, 7);
+      v128_t sum = wasm_i32x4_add(wasm_i32x4_add(a, b), c);
+      v128_t res = wasm_u32x4_shr(wasm_i32x4_mul(sum, scalev), 16);
+      wasm_v128_store64_lane(dst_ptr, wasm_u16x8_narrow_i32x4(res, res), 0);
+      s += 12;
+      dst_ptr += 4;
+      dst_width -= 4;
+    }
+    while (dst_width > 0) {
+      uint32_t sum = s[0] + s[1] + s[2];
+      *dst_ptr++ = (uint16_t)((sum * scaleval) >> 16);
+      s += 3;
+      --dst_width;
+    }
+    return;
+  }
+  while (dst_width >= 4) {
+    uint32_t s0 = SumU32_Wasm(s, boxwidth);
+    s += boxwidth;
+    uint32_t s1 = SumU32_Wasm(s, boxwidth);
+    s += boxwidth;
+    uint32_t s2 = SumU32_Wasm(s, boxwidth);
+    s += boxwidth;
+    uint32_t s3 = SumU32_Wasm(s, boxwidth);
+    s += boxwidth;
+    v128_t sum =
+        wasm_i32x4_make((int32_t)s0, (int32_t)s1, (int32_t)s2, (int32_t)s3);
+    v128_t res = wasm_u32x4_shr(wasm_i32x4_mul(sum, scalev), 16);
+    wasm_v128_store64_lane(dst_ptr, wasm_u16x8_narrow_i32x4(res, res), 0);
+    dst_ptr += 4;
+    dst_width -= 4;
+  }
+  while (dst_width > 0) {
+    *dst_ptr++ = (uint16_t)((SumU32_Wasm(s, boxwidth) * scaleval) >> 16);
+    s += boxwidth;
+    --dst_width;
+  }
+}
+#endif  // HAS_SCALEADDCOLS1_16_WASMSIMD
+
+#ifdef HAS_SCALEADDCOLS2_16_WASMSIMD
+void ScaleAddCols2_16_WASMSIMD(int dst_width,
+                               int boxheight,
+                               int x,
+                               int dx,
+                               const uint32_t* src_ptr,
+                               uint16_t* dst_ptr) {
+  int minboxwidth = dx >> 16;
+  int w0 = minboxwidth < 1 ? 1 : minboxwidth;
+  int w1 = (minboxwidth + 1) < 1 ? 1 : (minboxwidth + 1);
+  uint32_t scaletbl[2];
+  scaletbl[0] = 65536u / (uint32_t)(w0 * boxheight);
+  scaletbl[1] = 65536u / (uint32_t)(w1 * boxheight);
+  while (dst_width >= 4) {
+    uint32_t sums[4];
+    uint32_t scales[4];
+    for (int k = 0; k < 4; ++k) {
+      int ix = x >> 16;
+      x += dx;
+      int bw = (x >> 16) - ix;
+      bw = bw < 1 ? 1 : bw;
+      sums[k] = SumU32_Wasm(src_ptr + ix, bw);
+      scales[k] = scaletbl[bw - minboxwidth];
+    }
+    v128_t sumv = wasm_v128_load(sums);
+    v128_t scalev = wasm_v128_load(scales);
+    v128_t res = wasm_u32x4_shr(wasm_i32x4_mul(sumv, scalev), 16);
+    wasm_v128_store64_lane(dst_ptr, wasm_u16x8_narrow_i32x4(res, res), 0);
+    dst_ptr += 4;
+    dst_width -= 4;
+  }
+  while (dst_width > 0) {
+    int ix = x >> 16;
+    x += dx;
+    int bw = (x >> 16) - ix;
+    bw = bw < 1 ? 1 : bw;
+    *dst_ptr++ = (uint16_t)((SumU32_Wasm(src_ptr + ix, bw) *
+                             scaletbl[bw - minboxwidth]) >>
+                            16);
+    --dst_width;
+  }
+}
+#endif  // HAS_SCALEADDCOLS2_16_WASMSIMD
+
+#if defined(HAS_SCALEADDCOLS_LARGE_WASMSIMD) || \
+    defined(HAS_SCALEADDCOLS_LARGE_16_WASMSIMD)
+static inline uint64_t SumU64_1_Wasm(const uint32_t* p, int n) {
+  v128_t acc = wasm_i64x2_const_splat(0);
+  while (n >= 4) {
+    v128_t v = wasm_v128_load(p);
+    acc = wasm_i64x2_add(acc, wasm_u64x2_extend_low_u32x4(v));
+    acc = wasm_i64x2_add(acc, wasm_u64x2_extend_high_u32x4(v));
+    p += 4;
+    n -= 4;
+  }
+  uint64_t sum = (uint64_t)wasm_i64x2_extract_lane(acc, 0) +
+                 (uint64_t)wasm_i64x2_extract_lane(acc, 1);
+  while (n > 0) {
+    sum += *p++;
+    --n;
+  }
+  return sum;
+}
+
+static inline void SumU64_2_Wasm(const uint32_t* p,
+                                 int n,
+                                 uint64_t* sum0,
+                                 uint64_t* sum1) {
+  v128_t acc = wasm_i64x2_const_splat(0);
+  while (n >= 2) {
+    v128_t v = wasm_v128_load(p);
+    acc = wasm_i64x2_add(acc, wasm_u64x2_extend_low_u32x4(v));
+    acc = wasm_i64x2_add(acc, wasm_u64x2_extend_high_u32x4(v));
+    p += 4;
+    n -= 2;
+  }
+  uint64_t s0 = (uint64_t)wasm_i64x2_extract_lane(acc, 0);
+  uint64_t s1 = (uint64_t)wasm_i64x2_extract_lane(acc, 1);
+  if (n > 0) {
+    s0 += p[0];
+    s1 += p[1];
+  }
+  *sum0 = s0;
+  *sum1 = s1;
+}
+#endif
+
+#ifdef HAS_SCALEADDCOLS_LARGE_WASMSIMD
+void ScaleAddCols_Large_WASMSIMD(int dst_width,
+                                 int boxheight,
+                                 int x,
+                                 int dx,
+                                 int channels,
+                                 const uint32_t* src_ptr,
+                                 uint8_t* dst_ptr) {
+  assert(channels == 1 || channels == 2);
+  uint64_t ux = (uint32_t)x;
+  uint64_t udx = (uint32_t)dx;
+  if (channels == 1) {
+    for (int i = 0; i < dst_width; ++i) {
+      int ix = (int)(ux >> 16);
+      ux += udx;
+      int bw = (int)(ux >> 16) - ix;
+      bw = bw < 1 ? 1 : bw;
+      uint64_t area = (uint64_t)bw * boxheight;
+      uint64_t half = area >> 1;
+      *dst_ptr++ = (uint8_t)((SumU64_1_Wasm(src_ptr + ix, bw) + half) / area);
+    }
+  } else {
+    for (int i = 0; i < dst_width; ++i) {
+      int ix = (int)(ux >> 16);
+      ux += udx;
+      int bw = (int)(ux >> 16) - ix;
+      bw = bw < 1 ? 1 : bw;
+      uint64_t area = (uint64_t)bw * boxheight;
+      uint64_t half = area >> 1;
+      uint64_t s0, s1;
+      SumU64_2_Wasm(src_ptr + (ptrdiff_t)ix * 2, bw, &s0, &s1);
+      dst_ptr[0] = (uint8_t)((s0 + half) / area);
+      dst_ptr[1] = (uint8_t)((s1 + half) / area);
+      dst_ptr += 2;
+    }
+  }
+}
+#endif  // HAS_SCALEADDCOLS_LARGE_WASMSIMD
+
+#ifdef HAS_SCALEADDCOLS_LARGE_16_WASMSIMD
+void ScaleAddCols_Large_16_WASMSIMD(int dst_width,
+                                    int boxheight,
+                                    int x,
+                                    int dx,
+                                    int channels,
+                                    const uint32_t* src_ptr,
+                                    uint16_t* dst_ptr) {
+  assert(channels == 1 || channels == 2);
+  uint64_t ux = (uint32_t)x;
+  uint64_t udx = (uint32_t)dx;
+  if (channels == 1) {
+    for (int i = 0; i < dst_width; ++i) {
+      int ix = (int)(ux >> 16);
+      ux += udx;
+      int bw = (int)(ux >> 16) - ix;
+      bw = bw < 1 ? 1 : bw;
+      uint64_t area = (uint64_t)bw * boxheight;
+      uint64_t half = area >> 1;
+      *dst_ptr++ = (uint16_t)((SumU64_1_Wasm(src_ptr + ix, bw) + half) / area);
+    }
+  } else {
+    for (int i = 0; i < dst_width; ++i) {
+      int ix = (int)(ux >> 16);
+      ux += udx;
+      int bw = (int)(ux >> 16) - ix;
+      bw = bw < 1 ? 1 : bw;
+      uint64_t area = (uint64_t)bw * boxheight;
+      uint64_t half = area >> 1;
+      uint64_t s0, s1;
+      SumU64_2_Wasm(src_ptr + (ptrdiff_t)ix * 2, bw, &s0, &s1);
+      dst_ptr[0] = (uint16_t)((s0 + half) / area);
+      dst_ptr[1] = (uint16_t)((s1 + half) / area);
+      dst_ptr += 2;
+    }
+  }
+}
+#endif  // HAS_SCALEADDCOLS_LARGE_16_WASMSIMD
+
+#ifdef HAS_SCALEARGBROWDOWN4BOX_WASMSIMD
+void ScaleARGBRowDown4Box_WASMSIMD(const uint8_t* src_argb,
+                                   ptrdiff_t src_stride,
+                                   uint8_t* dst_argb,
+                                   int dst_width) {
+  const v128_t round8 = wasm_i16x8_const_splat(8);
+  while (dst_width > 0) {
+    v128_t a0 = wasm_i16x8_const_splat(0);
+    v128_t a1 = wasm_i16x8_const_splat(0);
+    const uint8_t* s = src_argb;
+    for (int r = 0; r < 4; ++r) {
+      v128_t v0 = wasm_v128_load(s);
+      v128_t v1 = wasm_v128_load(s + 16);
+      a0 = wasm_i16x8_add(a0, wasm_i16x8_add(wasm_u16x8_extend_low_u8x16(v0),
+                                             wasm_u16x8_extend_high_u8x16(v0)));
+      a1 = wasm_i16x8_add(a1, wasm_i16x8_add(wasm_u16x8_extend_low_u8x16(v1),
+                                             wasm_u16x8_extend_high_u8x16(v1)));
+      s += src_stride;
+    }
+    v128_t sum = wasm_i16x8_add(wasm_i64x2_shuffle(a0, a1, 0, 2),
+                                wasm_i64x2_shuffle(a0, a1, 1, 3));
+    sum = wasm_u16x8_shr(wasm_i16x8_add(sum, round8), 4);
+    wasm_v128_store64_lane(dst_argb, wasm_u8x16_narrow_i16x8(sum, sum), 0);
+    src_argb += 32;
+    dst_argb += 8;
+    dst_width -= 2;
+  }
+}
+#endif  // HAS_SCALEARGBROWDOWN4BOX_WASMSIMD
+
+#ifdef HAS_SCALEUVROWDOWN4BOX_WASMSIMD
+void ScaleUVRowDown4Box_WASMSIMD(const uint8_t* src_uv,
+                                 ptrdiff_t src_stride,
+                                 uint8_t* dst_uv,
+                                 int dst_width) {
+  const v128_t round8 = wasm_i16x8_const_splat(8);
+  while (dst_width > 0) {
+    v128_t a0 = wasm_i16x8_const_splat(0);
+    v128_t a1 = wasm_i16x8_const_splat(0);
+    v128_t a2 = wasm_i16x8_const_splat(0);
+    v128_t a3 = wasm_i16x8_const_splat(0);
+    const uint8_t* s = src_uv;
+    for (int r = 0; r < 4; ++r) {
+      v128_t v0 = wasm_v128_load(s);
+      v128_t v1 = wasm_v128_load(s + 16);
+      a0 = wasm_i16x8_add(a0, wasm_u16x8_extend_low_u8x16(v0));
+      a1 = wasm_i16x8_add(a1, wasm_u16x8_extend_high_u8x16(v0));
+      a2 = wasm_i16x8_add(a2, wasm_u16x8_extend_low_u8x16(v1));
+      a3 = wasm_i16x8_add(a3, wasm_u16x8_extend_high_u8x16(v1));
+      s += src_stride;
+    }
+    v128_t s01 = wasm_i16x8_add(wasm_i64x2_shuffle(a0, a1, 0, 2),
+                                wasm_i64x2_shuffle(a0, a1, 1, 3));
+    v128_t s23 = wasm_i16x8_add(wasm_i64x2_shuffle(a2, a3, 0, 2),
+                                wasm_i64x2_shuffle(a2, a3, 1, 3));
+    v128_t sum = wasm_i16x8_add(wasm_i32x4_shuffle(s01, s23, 0, 2, 4, 6),
+                                wasm_i32x4_shuffle(s01, s23, 1, 3, 5, 7));
+    sum = wasm_u16x8_shr(wasm_i16x8_add(sum, round8), 4);
+    wasm_v128_store64_lane(dst_uv, wasm_u8x16_narrow_i16x8(sum, sum), 0);
+    src_uv += 32;
+    dst_uv += 8;
+    dst_width -= 4;
+  }
+}
+#endif  // HAS_SCALEUVROWDOWN4BOX_WASMSIMD
+
+#ifdef HAS_SCALEUVROWDOWN4BOX_16_WASMSIMD
+void ScaleUVRowDown4Box_16_WASMSIMD(const uint16_t* src_uv,
+                                    ptrdiff_t src_stride,
+                                    uint16_t* dst_uv,
+                                    int dst_width) {
+  const v128_t round8 = wasm_i32x4_const_splat(8);
+  while (dst_width > 0) {
+    v128_t a0 = wasm_i32x4_const_splat(0);
+    v128_t a1 = wasm_i32x4_const_splat(0);
+    const uint16_t* s = src_uv;
+    for (int r = 0; r < 4; ++r) {
+      v128_t v0 = wasm_v128_load(s);
+      v128_t v1 = wasm_v128_load(s + 8);
+      a0 = wasm_i32x4_add(a0, wasm_i32x4_add(wasm_u32x4_extend_low_u16x8(v0),
+                                             wasm_u32x4_extend_high_u16x8(v0)));
+      a1 = wasm_i32x4_add(a1, wasm_i32x4_add(wasm_u32x4_extend_low_u16x8(v1),
+                                             wasm_u32x4_extend_high_u16x8(v1)));
+      s += src_stride;
+    }
+    v128_t sum = wasm_i32x4_add(wasm_i64x2_shuffle(a0, a1, 0, 2),
+                                wasm_i64x2_shuffle(a0, a1, 1, 3));
+    sum = wasm_u32x4_shr(wasm_i32x4_add(sum, round8), 4);
+    wasm_v128_store64_lane(dst_uv, wasm_u16x8_narrow_i32x4(sum, sum), 0);
+    src_uv += 16;
+    dst_uv += 4;
+    dst_width -= 2;
+  }
+}
+#endif  // HAS_SCALEUVROWDOWN4BOX_16_WASMSIMD
 
 #ifdef __cplusplus
 }  // namespace libyuv

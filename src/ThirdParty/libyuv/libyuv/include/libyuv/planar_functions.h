@@ -288,6 +288,7 @@ void MergeXR30Plane(const uint16_t* src_r,
                     int height,
                     int depth);
 
+#ifndef LIBYUV_DISABLE_AR64
 // Merge separate 'depth' bit R, G, B and A planes stored in lsb
 // into one interleaved AR64 plane.
 // src_a can be NULL to fill opaque value to alpha.
@@ -325,6 +326,7 @@ void MergeARGB16To8Plane(const uint16_t* src_r,
                          int width,
                          int height,
                          int depth);
+#endif  // LIBYUV_DISABLE_AR64
 
 // Copy I400.  Supports inverting.
 LIBYUV_API
@@ -669,32 +671,30 @@ int ARGBRect(uint8_t* dst_argb,
              int height,
              uint32_t value);
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 // Convert ARGB to gray scale ARGB.
-LIBYUV_API
-int ARGBGrayTo(const uint8_t* src_argb,
-               int src_stride_argb,
-               uint8_t* dst_argb,
-               int dst_stride_argb,
-               int width,
-               int height);
+LIBYUV_API LIBYUV_DEPRECATED int ARGBGrayTo(const uint8_t* src_argb,
+                                            int src_stride_argb,
+                                            uint8_t* dst_argb,
+                                            int dst_stride_argb,
+                                            int width,
+                                            int height);
 
 // Make a rectangle of ARGB gray scale.
-LIBYUV_API
-int ARGBGray(uint8_t* dst_argb,
-             int dst_stride_argb,
-             int dst_x,
-             int dst_y,
-             int width,
-             int height);
+LIBYUV_API LIBYUV_DEPRECATED int ARGBGray(uint8_t* dst_argb,
+                                          int dst_stride_argb,
+                                          int dst_x,
+                                          int dst_y,
+                                          int width,
+                                          int height);
 
 // Make a rectangle of ARGB Sepia tone.
-LIBYUV_API
-int ARGBSepia(uint8_t* dst_argb,
-              int dst_stride_argb,
-              int dst_x,
-              int dst_y,
-              int width,
-              int height);
+LIBYUV_API LIBYUV_DEPRECATED int ARGBSepia(uint8_t* dst_argb,
+                                           int dst_stride_argb,
+                                           int dst_x,
+                                           int dst_y,
+                                           int width,
+                                           int height);
 
 // Apply a matrix rotation to each ARGB pixel.
 // matrix_argb is 4 signed ARGB values. -128 to 127 representing -2 to 2.
@@ -702,14 +702,13 @@ int ARGBSepia(uint8_t* dst_argb,
 // The next 4 coefficients apply to B, G, R, A and produce G of the output.
 // The next 4 coefficients apply to B, G, R, A and produce R of the output.
 // The last 4 coefficients apply to B, G, R, A and produce A of the output.
-LIBYUV_API
-int ARGBColorMatrix(const uint8_t* src_argb,
-                    int src_stride_argb,
-                    uint8_t* dst_argb,
-                    int dst_stride_argb,
-                    const int8_t* matrix_argb,
-                    int width,
-                    int height);
+LIBYUV_API LIBYUV_DEPRECATED int ARGBColorMatrix(const uint8_t* src_argb,
+                                                 int src_stride_argb,
+                                                 uint8_t* dst_argb,
+                                                 int dst_stride_argb,
+                                                 const int8_t* matrix_argb,
+                                                 int width,
+                                                 int height);
 
 // Deprecated. Use ARGBColorMatrix instead.
 // Apply a matrix rotation to each ARGB pixel.
@@ -717,48 +716,44 @@ int ARGBColorMatrix(const uint8_t* src_argb,
 // The first 4 coefficients apply to B, G, R, A and produce B of the output.
 // The next 4 coefficients apply to B, G, R, A and produce G of the output.
 // The last 4 coefficients apply to B, G, R, A and produce R of the output.
-LIBYUV_API
-int RGBColorMatrix(uint8_t* dst_argb,
-                   int dst_stride_argb,
-                   const int8_t* matrix_rgb,
-                   int dst_x,
-                   int dst_y,
-                   int width,
-                   int height);
+LIBYUV_API LIBYUV_DEPRECATED int RGBColorMatrix(uint8_t* dst_argb,
+                                                int dst_stride_argb,
+                                                const int8_t* matrix_rgb,
+                                                int dst_x,
+                                                int dst_y,
+                                                int width,
+                                                int height);
 
 // Apply a color table each ARGB pixel.
 // Table contains 256 ARGB values.
-LIBYUV_API
-int ARGBColorTable(uint8_t* dst_argb,
-                   int dst_stride_argb,
-                   const uint8_t* table_argb,
-                   int dst_x,
-                   int dst_y,
-                   int width,
-                   int height);
+LIBYUV_API LIBYUV_DEPRECATED int ARGBColorTable(uint8_t* dst_argb,
+                                                int dst_stride_argb,
+                                                const uint8_t* table_argb,
+                                                int dst_x,
+                                                int dst_y,
+                                                int width,
+                                                int height);
 
 // Apply a color table each ARGB pixel but preserve destination alpha.
 // Table contains 256 ARGB values.
-LIBYUV_API
-int RGBColorTable(uint8_t* dst_argb,
-                  int dst_stride_argb,
-                  const uint8_t* table_argb,
-                  int dst_x,
-                  int dst_y,
-                  int width,
-                  int height);
+LIBYUV_API LIBYUV_DEPRECATED int RGBColorTable(uint8_t* dst_argb,
+                                               int dst_stride_argb,
+                                               const uint8_t* table_argb,
+                                               int dst_x,
+                                               int dst_y,
+                                               int width,
+                                               int height);
 
 // Apply a luma/color table each ARGB pixel but preserve destination alpha.
 // Table contains 32768 values indexed by [Y][C] where 7 it 7 bit luma from
 // RGB (YJ style) and C is an 8 bit color component (R, G or B).
-LIBYUV_API
-int ARGBLumaColorTable(const uint8_t* src_argb,
-                       int src_stride_argb,
-                       uint8_t* dst_argb,
-                       int dst_stride_argb,
-                       const uint8_t* luma,
-                       int width,
-                       int height);
+LIBYUV_API LIBYUV_DEPRECATED int ARGBLumaColorTable(const uint8_t* src_argb,
+                                                    int src_stride_argb,
+                                                    uint8_t* dst_argb,
+                                                    int dst_stride_argb,
+                                                    const uint8_t* luma,
+                                                    int width,
+                                                    int height);
 
 // Apply a 3 term polynomial to ARGB values.
 // poly points to a 4x4 matrix.  The first row is constants.  The 2nd row is
@@ -768,14 +763,14 @@ int ARGBLumaColorTable(const uint8_t* src_argb,
 // result clamped to 0 to 255.
 // A polynomial approximation can be dirived using software such as 'R'.
 
-LIBYUV_API
-int ARGBPolynomial(const uint8_t* src_argb,
-                   int src_stride_argb,
-                   uint8_t* dst_argb,
-                   int dst_stride_argb,
-                   const float* poly,
-                   int width,
-                   int height);
+LIBYUV_API LIBYUV_DEPRECATED int ARGBPolynomial(const uint8_t* src_argb,
+                                                int src_stride_argb,
+                                                uint8_t* dst_argb,
+                                                int dst_stride_argb,
+                                                const float* poly,
+                                                int width,
+                                                int height);
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 // Convert plane of 16 bit shorts to half floats.
 // Source values are multiplied by scale before storing as half float.
@@ -796,20 +791,21 @@ int HalfFloatPlane(const uint16_t* src_y,
 LIBYUV_API
 int ByteToFloat(const uint8_t* src_y, float* dst_y, float scale, int width);
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 // Quantize a rectangle of ARGB. Alpha unaffected.
 // scale is a 16 bit fractional fixed point scaler between 0 and 65535.
 // interval_size should be a value between 1 and 255.
 // interval_offset should be a value between 0 and 255.
-LIBYUV_API
-int ARGBQuantize(uint8_t* dst_argb,
-                 int dst_stride_argb,
-                 int scale,
-                 int interval_size,
-                 int interval_offset,
-                 int dst_x,
-                 int dst_y,
-                 int width,
-                 int height);
+LIBYUV_API LIBYUV_DEPRECATED int ARGBQuantize(uint8_t* dst_argb,
+                                              int dst_stride_argb,
+                                              int scale,
+                                              int interval_size,
+                                              int interval_offset,
+                                              int dst_x,
+                                              int dst_y,
+                                              int width,
+                                              int height);
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 // Copy ARGB to ARGB.
 LIBYUV_API
@@ -1001,16 +997,17 @@ int ARGBUnattenuate(const uint8_t* src_argb,
                     int width,
                     int height);
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 // Internal function - do not call directly.
 // Computes table of cumulative sum for image where the value is the sum
 // of all values above and to the left of the entry. Used by ARGBBlur.
-LIBYUV_API
-int ARGBComputeCumulativeSum(const uint8_t* src_argb,
-                             int src_stride_argb,
-                             int32_t* dst_cumsum,
-                             int dst_stride32_cumsum,
-                             int width,
-                             int height);
+LIBYUV_API LIBYUV_DEPRECATED int ARGBComputeCumulativeSum(
+    const uint8_t* src_argb,
+    int src_stride_argb,
+    int32_t* dst_cumsum,
+    int dst_stride32_cumsum,
+    int width,
+    int height);
 
 // Blur ARGB image.
 // dst_cumsum table of width * (height + 1) * 16 bytes aligned to
@@ -1018,39 +1015,37 @@ int ARGBComputeCumulativeSum(const uint8_t* src_argb,
 // dst_stride32_cumsum is number of ints in a row (width * 4).
 // radius is number of pixels around the center.  e.g. 1 = 3x3. 2=5x5.
 // Blur is optimized for radius of 5 (11x11) or less.
-LIBYUV_API
-int ARGBBlur(const uint8_t* src_argb,
-             int src_stride_argb,
-             uint8_t* dst_argb,
-             int dst_stride_argb,
-             int32_t* dst_cumsum,
-             int dst_stride32_cumsum,
-             int width,
-             int height,
-             int radius);
+LIBYUV_API LIBYUV_DEPRECATED int ARGBBlur(const uint8_t* src_argb,
+                                          int src_stride_argb,
+                                          uint8_t* dst_argb,
+                                          int dst_stride_argb,
+                                          int32_t* dst_cumsum,
+                                          int dst_stride32_cumsum,
+                                          int width,
+                                          int height,
+                                          int radius);
 
 // Gaussian 5x5 blur a float plane.
 // Coefficients of 1, 4, 6, 4, 1.
 // Each destination pixel is a blur of the 5x5
 // pixels from the source.
 // Source edges are clamped.
-LIBYUV_API
-int GaussPlane_F32(const float* src,
-                   int src_stride,
-                   float* dst,
-                   int dst_stride,
-                   int width,
-                   int height);
+LIBYUV_API LIBYUV_DEPRECATED int GaussPlane_F32(const float* src,
+                                                int src_stride,
+                                                float* dst,
+                                                int dst_stride,
+                                                int width,
+                                                int height);
 
 // Multiply ARGB image by ARGB value.
-LIBYUV_API
-int ARGBShade(const uint8_t* src_argb,
-              int src_stride_argb,
-              uint8_t* dst_argb,
-              int dst_stride_argb,
-              int width,
-              int height,
-              uint32_t value);
+LIBYUV_API LIBYUV_DEPRECATED int ARGBShade(const uint8_t* src_argb,
+                                           int src_stride_argb,
+                                           uint8_t* dst_argb,
+                                           int dst_stride_argb,
+                                           int width,
+                                           int height,
+                                           uint32_t value);
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 // Interpolate between two images using specified amount of interpolation
 // (0 to 255) and store to destination.
@@ -1132,6 +1127,7 @@ int ARGBShuffle(const uint8_t* src_argb,
                 int width,
                 int height);
 
+#ifndef LIBYUV_DISABLE_AR64
 // Shuffle AR64 channel order.  e.g. AR64 to AB64.
 // shuffler is 16 bytes.
 LIBYUV_API
@@ -1142,33 +1138,33 @@ int AR64Shuffle(const uint16_t* src_ar64,
                 const uint8_t* shuffler,
                 int width,
                 int height);
+#endif  // LIBYUV_DISABLE_AR64
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 // Sobel ARGB effect with planar output.
-LIBYUV_API
-int ARGBSobelToPlane(const uint8_t* src_argb,
-                     int src_stride_argb,
-                     uint8_t* dst_y,
-                     int dst_stride_y,
-                     int width,
-                     int height);
+LIBYUV_API LIBYUV_DEPRECATED int ARGBSobelToPlane(const uint8_t* src_argb,
+                                                  int src_stride_argb,
+                                                  uint8_t* dst_y,
+                                                  int dst_stride_y,
+                                                  int width,
+                                                  int height);
 
 // Sobel ARGB effect.
-LIBYUV_API
-int ARGBSobel(const uint8_t* src_argb,
-              int src_stride_argb,
-              uint8_t* dst_argb,
-              int dst_stride_argb,
-              int width,
-              int height);
+LIBYUV_API LIBYUV_DEPRECATED int ARGBSobel(const uint8_t* src_argb,
+                                           int src_stride_argb,
+                                           uint8_t* dst_argb,
+                                           int dst_stride_argb,
+                                           int width,
+                                           int height);
 
 // Sobel ARGB effect w/ Sobel X, Sobel, Sobel Y in ARGB.
-LIBYUV_API
-int ARGBSobelXY(const uint8_t* src_argb,
-                int src_stride_argb,
-                uint8_t* dst_argb,
-                int dst_stride_argb,
-                int width,
-                int height);
+LIBYUV_API LIBYUV_DEPRECATED int ARGBSobelXY(const uint8_t* src_argb,
+                                             int src_stride_argb,
+                                             uint8_t* dst_argb,
+                                             int dst_stride_argb,
+                                             int width,
+                                             int height);
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 #ifdef __cplusplus
 }  // extern "C"

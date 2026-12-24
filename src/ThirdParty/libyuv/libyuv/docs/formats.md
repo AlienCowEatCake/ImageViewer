@@ -55,9 +55,6 @@ The following is extracted from video_common.h as a complete list of formats sup
       FOURCC_I010 = FOURCC('I', '0', '1', '0'),  // bt.601 10 bit 420
       FOURCC_I210 = FOURCC('I', '2', '1', '0'),  // bt.601 10 bit 422
 
-      // 1 Secondary YUV format: row biplanar.
-      FOURCC_M420 = FOURCC('M', '4', '2', '0'),  // deprecated.
-
       // 13 Primary RGB formats: 4 32 bpp, 2 24 bpp, 3 16 bpp, 1 10 bpc, 2 64 bpp
       FOURCC_ARGB = FOURCC('A', 'R', 'G', 'B'),
       FOURCC_BGRA = FOURCC('B', 'G', 'R', 'A'),

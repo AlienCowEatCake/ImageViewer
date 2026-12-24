@@ -12,6 +12,8 @@
 #include "libyuv/row.h"
 #include "libyuv/video_common.h"
 
+#ifndef LIBYUV_DISABLE_COMPARE
+
 #ifdef __cplusplus
 namespace libyuv {
 extern "C" {
@@ -85,9 +87,11 @@ uint32_t HammingDistance_SSE42(const uint8_t* src_a,
 #if defined(HAS_HAMMINGDISTANCE_SSSE3) || defined(HAS_HAMMINGDISTANCE_AVX2) || \
     defined(HAS_HAMMINGDISTANCE_AVX512BW) ||                                   \
     defined(HAS_HAMMINGDISTANCE_AVX512VNNI)
-static const vec8 kNibbleMask = {15, 15, 15, 15, 15, 15, 15, 15,
-                                 15, 15, 15, 15, 15, 15, 15, 15};
-static const vec8 kBitCount = {0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4};
+static const lvec8 kNibbleMask = {15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15,
+                                  15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15,
+                                  15, 15, 15, 15, 15, 15, 15, 15, 15, 15};
+static const lvec8 kBitCount = {0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4,
+                                0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4};
 #endif
 
 #ifdef HAS_HAMMINGDISTANCE_SSSE3
@@ -297,6 +301,82 @@ uint32_t SumSquareError_AVX2(const uint8_t* src_a,
   return sse;
 }
 #endif  // HAS_SUMSQUAREERROR_AVX2
+
+#ifdef HAS_SUMSQUAREERROR_AVXVNNI
+LIBYUV_TARGET_AVXVNNI
+uint32_t SumSquareError_AVXVNNI(const uint8_t* src_a,
+                                const uint8_t* src_b,
+                                int count) {
+  uint32_t sse;
+  asm volatile(
+      "vpxor       %%ymm0,%%ymm0,%%ymm0          \n"
+      "vpxor       %%ymm1,%%ymm1,%%ymm1          \n"
+      "vpxor       %%ymm5,%%ymm5,%%ymm5          \n"
+      "vpxor       %%ymm6,%%ymm6,%%ymm6          \n"
+      "vpxor       %%ymm7,%%ymm7,%%ymm7          \n"
+      "sub         %[src_a],%[src_b]             \n"
+      "sub         $0x40,%[count]                \n"
+      "jl          2f                            \n"
+
+      // Process 64 bytes per loop with 4 accumulators to hide vpdpwssd latency.
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu     (%[src_a]),%%ymm2             \n"
+      "vmovdqu     (%[src_a],%[src_b]),%%ymm3    \n"
+      "vpsubusb    %%ymm3,%%ymm2,%%ymm4          \n"
+      "vpsubusb    %%ymm2,%%ymm3,%%ymm2          \n"
+      "vpor        %%ymm2,%%ymm4,%%ymm2          \n"
+      "vpunpcklbw  %%ymm5,%%ymm2,%%ymm3          \n"
+      "vpunpckhbw  %%ymm5,%%ymm2,%%ymm2          \n"
+      "%{vex%} vpdpwssd %%ymm3,%%ymm3,%%ymm0     \n"
+      "%{vex%} vpdpwssd %%ymm2,%%ymm2,%%ymm1     \n"
+
+      "vmovdqu     0x20(%[src_a]),%%ymm2         \n"
+      "vmovdqu     0x20(%[src_a],%[src_b]),%%ymm3 \n"
+      "add         $0x40,%[src_a]                \n"
+      "vpsubusb    %%ymm3,%%ymm2,%%ymm4          \n"
+      "vpsubusb    %%ymm2,%%ymm3,%%ymm2          \n"
+      "vpor        %%ymm2,%%ymm4,%%ymm2          \n"
+      "vpunpcklbw  %%ymm5,%%ymm2,%%ymm3          \n"
+      "vpunpckhbw  %%ymm5,%%ymm2,%%ymm2          \n"
+      "%{vex%} vpdpwssd %%ymm3,%%ymm3,%%ymm6     \n"
+      "%{vex%} vpdpwssd %%ymm2,%%ymm2,%%ymm7     \n"
+      "sub         $0x40,%[count]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%[count]                \n"
+      "jle         3f                            \n"
+      "vmovdqu     (%[src_a]),%%ymm2             \n"
+      "vmovdqu     (%[src_a],%[src_b]),%%ymm3    \n"
+      "vpsubusb    %%ymm3,%%ymm2,%%ymm4          \n"
+      "vpsubusb    %%ymm2,%%ymm3,%%ymm2          \n"
+      "vpor        %%ymm2,%%ymm4,%%ymm2          \n"
+      "vpunpcklbw  %%ymm5,%%ymm2,%%ymm3          \n"
+      "vpunpckhbw  %%ymm5,%%ymm2,%%ymm2          \n"
+      "%{vex%} vpdpwssd %%ymm3,%%ymm3,%%ymm0     \n"
+      "%{vex%} vpdpwssd %%ymm2,%%ymm2,%%ymm1     \n"
+
+      "3:          \n"
+      "vpaddd      %%ymm6,%%ymm0,%%ymm0          \n"
+      "vpaddd      %%ymm7,%%ymm1,%%ymm1          \n"
+      "vpaddd      %%ymm1,%%ymm0,%%ymm0          \n"
+      "vextracti128 $1,%%ymm0,%%xmm1             \n"
+      "vpaddd      %%xmm1,%%xmm0,%%xmm0          \n"
+      "vpshufd     $0xee,%%xmm0,%%xmm1           \n"
+      "vpaddd      %%xmm1,%%xmm0,%%xmm0          \n"
+      "vpshufd     $0x1,%%xmm0,%%xmm1            \n"
+      "vpaddd      %%xmm1,%%xmm0,%%xmm0          \n"
+      "vmovd       %%xmm0,%[sse]                 \n"
+      "vzeroupper  \n"
+      : [src_a] "+r"(src_a), [src_b] "+r"(src_b), [count] "+r"(count),
+        [sse] "=r"(sse)
+      :
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7");
+  return sse;
+}
+#endif  // HAS_SUMSQUAREERROR_AVXVNNI
 
 #ifdef HAS_HASHDJB2_SSE41
 static const uvec32 kHash16x33 = {0x92d9e201, 0, 0, 0};  // 33 ^ 16
@@ -1087,6 +1167,92 @@ void Ssim4x4Row_AVX2(const uint8_t* src_a,
 #undef SSIM_ROW_AVX2
 #endif  // HAS_SSIM4X4ROW_AVX2
 
+#ifdef HAS_SSIM4X4ROW_AVXVNNI
+#define SSIM_ROW_AVXVNNI(LOAD_A, LOAD_B)          \
+  LOAD_A                                          \
+  LOAD_B                                          \
+  "%{vex%} vpdpbusd %%ymm8,%%ymm0,%%ymm4      \n" \
+  "%{vex%} vpdpbusd %%ymm8,%%ymm1,%%ymm5      \n" \
+  "vpsrlw      $0x8,%%ymm0,%%ymm2             \n" \
+  "vpsrlw      $0x8,%%ymm1,%%ymm3             \n" \
+  "vpand       %%ymm9,%%ymm0,%%ymm0           \n" \
+  "vpand       %%ymm9,%%ymm1,%%ymm1           \n" \
+  "%{vex%} vpdpwssd %%ymm0,%%ymm0,%%ymm6      \n" \
+  "%{vex%} vpdpwssd %%ymm2,%%ymm2,%%ymm10     \n" \
+  "%{vex%} vpdpwssd %%ymm1,%%ymm1,%%ymm11     \n" \
+  "%{vex%} vpdpwssd %%ymm3,%%ymm3,%%ymm12     \n" \
+  "%{vex%} vpdpwssd %%ymm1,%%ymm0,%%ymm7      \n" \
+  "%{vex%} vpdpwssd %%ymm3,%%ymm2,%%ymm13     \n"
+
+LIBYUV_TARGET_AVXVNNI
+void Ssim4x4Row_AVXVNNI(const uint8_t* src_a,
+                        int stride_a,
+                        const uint8_t* src_b,
+                        int stride_b,
+                        uint32_t* dst,
+                        int width) {
+  asm volatile(
+      "vpcmpeqb    %%ymm8,%%ymm8,%%ymm8          \n"
+      "vpsrlw      $0x8,%%ymm8,%%ymm9            \n"  // 0x00ff00ff
+      "vpabsb      %%ymm8,%%ymm8                 \n"  // 0x01010101
+
+      LABELALIGN
+      "1:                                        \n"
+      "vpxor       %%ymm4,%%ymm4,%%ymm4          \n"
+      "vpxor       %%ymm5,%%ymm5,%%ymm5          \n"
+      "vpxor       %%ymm6,%%ymm6,%%ymm6          \n"
+      "vpxor       %%ymm7,%%ymm7,%%ymm7          \n"
+      "vpxor       %%ymm10,%%ymm10,%%ymm10       \n"
+      "vpxor       %%ymm11,%%ymm11,%%ymm11       \n"
+      "vpxor       %%ymm12,%%ymm12,%%ymm12       \n"
+      "vpxor       %%ymm13,%%ymm13,%%ymm13       \n"  //
+      SSIM_ROW_AVXVNNI("vmovdqu (%[src_a]),%%ymm0\n",
+                       "vmovdqu (%[src_b]),%%ymm1\n")  //
+      "add         %[stride_a],%[src_a]          \n"
+      "add         %[stride_b],%[src_b]          \n"  //
+      SSIM_ROW_AVXVNNI("vmovdqu (%[src_a]),%%ymm0\n",
+                       "vmovdqu (%[src_b]),%%ymm1\n")  //
+      SSIM_ROW_AVXVNNI("vmovdqu (%[src_a],%[stride_a]),%%ymm0\n",
+                       "vmovdqu (%[src_b],%[stride_b]),%%ymm1\n")  //
+      SSIM_ROW_AVXVNNI("vmovdqu (%[src_a],%[stride_a],2),%%ymm0\n",
+                       "vmovdqu (%[src_b],%[stride_b],2),%%ymm1\n")  //
+      "sub         %[stride_a],%[src_a]          \n"
+      "sub         %[stride_b],%[src_b]          \n"
+      "add         $0x20,%[src_a]                \n"
+      "add         $0x20,%[src_b]                \n"
+      "vpaddd      %%ymm10,%%ymm6,%%ymm6         \n"
+      "vpaddd      %%ymm12,%%ymm11,%%ymm11       \n"
+      "vpaddd      %%ymm11,%%ymm6,%%ymm6         \n"
+      "vpaddd      %%ymm13,%%ymm7,%%ymm7         \n"
+      "vpunpckldq  %%ymm5,%%ymm4,%%ymm0          \n"
+      "vpunpckhdq  %%ymm5,%%ymm4,%%ymm1          \n"
+      "vpunpckldq  %%ymm7,%%ymm6,%%ymm2          \n"
+      "vpunpckhdq  %%ymm7,%%ymm6,%%ymm3          \n"
+      "vpunpcklqdq %%ymm2,%%ymm0,%%ymm4          \n"
+      "vpunpckhqdq %%ymm2,%%ymm0,%%ymm5          \n"
+      "vpunpcklqdq %%ymm3,%%ymm1,%%ymm6          \n"
+      "vpunpckhqdq %%ymm3,%%ymm1,%%ymm7          \n"
+      "vperm2i128  $0x20,%%ymm5,%%ymm4,%%ymm0    \n"
+      "vperm2i128  $0x20,%%ymm7,%%ymm6,%%ymm1    \n"
+      "vperm2i128  $0x31,%%ymm5,%%ymm4,%%ymm2    \n"
+      "vperm2i128  $0x31,%%ymm7,%%ymm6,%%ymm3    \n"
+      "vmovdqu     %%ymm0,0x00(%[dst])           \n"
+      "vmovdqu     %%ymm1,0x20(%[dst])           \n"
+      "vmovdqu     %%ymm2,0x40(%[dst])           \n"
+      "vmovdqu     %%ymm3,0x60(%[dst])           \n"
+      "add         $0x80,%[dst]                  \n"
+      "subl        $0x20,%[width]                \n"
+      "jg          1b                            \n"
+      "vzeroupper  \n"
+      : [src_a] "+r"(src_a), [src_b] "+r"(src_b), [dst] "+r"(dst),
+        [width] "+rm"(width)
+      : [stride_a] "r"((ptrdiff_t)stride_a), [stride_b] "r"((ptrdiff_t)stride_b)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7", "xmm8", "xmm9", "xmm10", "xmm11", "xmm12", "xmm13");
+}
+#undef SSIM_ROW_AVXVNNI
+#endif  // HAS_SSIM4X4ROW_AVXVNNI
+
 #ifdef HAS_SSIM4X4ROW_AVX512BW
 #define SSIM_ROW0_AVX512BW(LOAD_A, LOAD_B)       \
   LOAD_A                                         \
@@ -1238,6 +1404,145 @@ void Ssim4x4Row_AVX512BW(const uint8_t* src_a,
 #undef SSIM_ROW_AVX512BW
 #undef SSIM_TRANSPOSE_AVX512BW
 #endif  // HAS_SSIM4X4ROW_AVX512BW
+
+#ifdef HAS_SSIM4X4ROW_AVX512VNNI
+#define SSIM_ROW_AVX512VNNI(LOAD_A, LOAD_B)      \
+  LOAD_A                                         \
+  LOAD_B                                         \
+  "vpdpbusd    %%zmm8,%%zmm0,%%zmm4          \n" \
+  "vpdpbusd    %%zmm8,%%zmm1,%%zmm5          \n" \
+  "vpsrlw      $0x8,%%zmm0,%%zmm2            \n" \
+  "vpsrlw      $0x8,%%zmm1,%%zmm3            \n" \
+  "vpandq      %%zmm9,%%zmm0,%%zmm0          \n" \
+  "vpandq      %%zmm9,%%zmm1,%%zmm1          \n" \
+  "vpdpwssd    %%zmm0,%%zmm0,%%zmm6          \n" \
+  "vpdpwssd    %%zmm2,%%zmm2,%%zmm10         \n" \
+  "vpdpwssd    %%zmm1,%%zmm1,%%zmm11         \n" \
+  "vpdpwssd    %%zmm3,%%zmm3,%%zmm12         \n" \
+  "vpdpwssd    %%zmm1,%%zmm0,%%zmm7          \n" \
+  "vpdpwssd    %%zmm3,%%zmm2,%%zmm13         \n"
+
+#define SSIM_TRANSPOSE_AVX512VNNI                \
+  "vpaddd      %%zmm10,%%zmm6,%%zmm6         \n" \
+  "vpaddd      %%zmm12,%%zmm11,%%zmm11       \n" \
+  "vpaddd      %%zmm11,%%zmm6,%%zmm6         \n" \
+  "vpaddd      %%zmm13,%%zmm7,%%zmm7         \n" \
+  "vpunpckldq  %%zmm5,%%zmm4,%%zmm0          \n" \
+  "vpunpckhdq  %%zmm5,%%zmm4,%%zmm1          \n" \
+  "vpunpckldq  %%zmm7,%%zmm6,%%zmm2          \n" \
+  "vpunpckhdq  %%zmm7,%%zmm6,%%zmm3          \n" \
+  "vpunpcklqdq %%zmm2,%%zmm0,%%zmm4          \n" \
+  "vpunpckhqdq %%zmm2,%%zmm0,%%zmm5          \n" \
+  "vpunpcklqdq %%zmm3,%%zmm1,%%zmm6          \n" \
+  "vpunpckhqdq %%zmm3,%%zmm1,%%zmm7          \n" \
+  "vshufi32x4  $0x44,%%zmm5,%%zmm4,%%zmm0    \n" \
+  "vshufi32x4  $0x44,%%zmm7,%%zmm6,%%zmm1    \n" \
+  "vshufi32x4  $0xee,%%zmm5,%%zmm4,%%zmm2    \n" \
+  "vshufi32x4  $0xee,%%zmm7,%%zmm6,%%zmm3    \n" \
+  "vshufi32x4  $0x88,%%zmm1,%%zmm0,%%zmm4    \n" \
+  "vshufi32x4  $0xdd,%%zmm1,%%zmm0,%%zmm5    \n" \
+  "vshufi32x4  $0x88,%%zmm3,%%zmm2,%%zmm6    \n" \
+  "vshufi32x4  $0xdd,%%zmm3,%%zmm2,%%zmm7    \n"
+
+// Process 64 pixels (16 4x4 tiles) per loop and the remainder of 4 to 60
+// pixels (1 to 15 tiles) with masked loads and stores.
+LIBYUV_TARGET_AVX512VNNI
+void Ssim4x4Row_AVX512VNNI(const uint8_t* src_a,
+                           int stride_a,
+                           const uint8_t* src_b,
+                           int stride_b,
+                           uint32_t* dst,
+                           int width) {
+  const int rem = width & 60;
+  const uint16_t load_mask = rem ? (uint16_t)((1U << (rem >> 2)) - 1U) : 0U;
+  const uint64_t store_mask = LowBytesMask64(rem);
+  asm volatile(
+      "vpternlogd  $0xff,%%zmm8,%%zmm8,%%zmm8    \n"
+      "vpsrlw      $0x8,%%zmm8,%%zmm9            \n"  // 0x00ff00ff
+      "vpabsb      %%zmm8,%%zmm8                 \n"  // 0x01010101
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vpxord      %%zmm4,%%zmm4,%%zmm4          \n"
+      "vpxord      %%zmm5,%%zmm5,%%zmm5          \n"
+      "vpxord      %%zmm6,%%zmm6,%%zmm6          \n"
+      "vpxord      %%zmm7,%%zmm7,%%zmm7          \n"
+      "vpxord      %%zmm10,%%zmm10,%%zmm10       \n"
+      "vpxord      %%zmm11,%%zmm11,%%zmm11       \n"
+      "vpxord      %%zmm12,%%zmm12,%%zmm12       \n"
+      "vpxord      %%zmm13,%%zmm13,%%zmm13       \n"  //
+      SSIM_ROW_AVX512VNNI("vmovdqu8 (%[src_a]),%%zmm0\n",
+                          "vmovdqu8 (%[src_b]),%%zmm1\n")  //
+      "add         %[stride_a],%[src_a]          \n"
+      "add         %[stride_b],%[src_b]          \n"  //
+      SSIM_ROW_AVX512VNNI("vmovdqu8 (%[src_a]),%%zmm0\n",
+                          "vmovdqu8 (%[src_b]),%%zmm1\n")  //
+      SSIM_ROW_AVX512VNNI("vmovdqu8 (%[src_a],%[stride_a]),%%zmm0\n",
+                          "vmovdqu8 (%[src_b],%[stride_b]),%%zmm1\n")  //
+      SSIM_ROW_AVX512VNNI("vmovdqu8 (%[src_a],%[stride_a],2),%%zmm0\n",
+                          "vmovdqu8 (%[src_b],%[stride_b],2),%%zmm1\n")  //
+      "sub         %[stride_a],%[src_a]          \n"
+      "sub         %[stride_b],%[src_b]          \n"
+      "add         $0x40,%[src_a]                \n"
+      "add         $0x40,%[src_b]                \n"  //
+      SSIM_TRANSPOSE_AVX512VNNI
+      "vmovdqu32   %%zmm4,0x00(%[dst])           \n"
+      "vmovdqu32   %%zmm5,0x40(%[dst])           \n"
+      "vmovdqu32   %%zmm6,0x80(%[dst])           \n"
+      "vmovdqu32   %%zmm7,0xc0(%[dst])           \n"
+      "add         $0x100,%[dst]                 \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x40,%[width]                \n"
+      "je          3f                            \n"
+      "kmovw       %[load_mask],%%k1             \n"
+      "vpxord      %%zmm4,%%zmm4,%%zmm4          \n"
+      "vpxord      %%zmm5,%%zmm5,%%zmm5          \n"
+      "vpxord      %%zmm6,%%zmm6,%%zmm6          \n"
+      "vpxord      %%zmm7,%%zmm7,%%zmm7          \n"
+      "vpxord      %%zmm10,%%zmm10,%%zmm10       \n"
+      "vpxord      %%zmm11,%%zmm11,%%zmm11       \n"
+      "vpxord      %%zmm12,%%zmm12,%%zmm12       \n"
+      "vpxord      %%zmm13,%%zmm13,%%zmm13       \n"  //
+      SSIM_ROW_AVX512VNNI("vmovdqu32 (%[src_a]),%%zmm0%{%%k1%}%{z%}\n",
+                          "vmovdqu32 (%[src_b]),%%zmm1%{%%k1%}%{z%}\n")  //
+      "add         %[stride_a],%[src_a]          \n"
+      "add         %[stride_b],%[src_b]          \n"  //
+      SSIM_ROW_AVX512VNNI("vmovdqu32 (%[src_a]),%%zmm0%{%%k1%}%{z%}\n",
+                          "vmovdqu32 (%[src_b]),%%zmm1%{%%k1%}%{z%}\n")  //
+      SSIM_ROW_AVX512VNNI(
+          "vmovdqu32 (%[src_a],%[stride_a]),%%zmm0%{%%k1%}%{z%}\n",
+          "vmovdqu32 (%[src_b],%[stride_b]),%%zmm1%{%%k1%}%{z%}\n")  //
+      SSIM_ROW_AVX512VNNI(
+          "vmovdqu32 (%[src_a],%[stride_a],2),%%zmm0%{%%k1%}%{z%}\n",
+          "vmovdqu32 (%[src_b],%[stride_b],2),%%zmm1%{%%k1%}%{z%}\n")  //
+      SSIM_TRANSPOSE_AVX512VNNI
+      "kmovq       %[store_mask],%%k1            \n"
+      "vmovdqu32   %%zmm4,0x00(%[dst])%{%%k1%}   \n"
+      "kshiftrq    $0x10,%%k1,%%k1               \n"
+      "vmovdqu32   %%zmm5,0x40(%[dst])%{%%k1%}   \n"
+      "kshiftrq    $0x10,%%k1,%%k1               \n"
+      "vmovdqu32   %%zmm6,0x80(%[dst])%{%%k1%}   \n"
+      "kshiftrq    $0x10,%%k1,%%k1               \n"
+      "vmovdqu32   %%zmm7,0xc0(%[dst])%{%%k1%}   \n"
+
+      "3:                                        \n"
+      "vzeroupper  \n"
+      : [src_a] "+r"(src_a), [src_b] "+r"(src_b), [dst] "+r"(dst),
+        [width] "+r"(width)
+      : [stride_a] "r"((ptrdiff_t)stride_a),
+        [stride_b] "r"((ptrdiff_t)stride_b), [load_mask] "m"(load_mask),
+        [store_mask] "m"(store_mask)
+      : "memory", "cc", "k1", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+        "xmm6", "xmm7", "xmm8", "xmm9", "xmm10", "xmm11", "xmm12", "xmm13");
+}
+#undef SSIM_ROW_AVX512VNNI
+#undef SSIM_TRANSPOSE_AVX512VNNI
+#endif  // HAS_SSIM4X4ROW_AVX512VNNI
 
 #if defined(HAS_SSIMWINDOWROW_SSE2) || defined(HAS_SSIMWINDOWROW_AVX2) || \
     defined(HAS_SSIMWINDOWROW_AVX512BW)
@@ -1580,3 +1885,5 @@ uint32_t ARGBDetectRow_AVX2(const uint8_t* argb, int width) {
 }  // extern "C"
 }  // namespace libyuv
 #endif
+
+#endif  // LIBYUV_DISABLE_COMPARE

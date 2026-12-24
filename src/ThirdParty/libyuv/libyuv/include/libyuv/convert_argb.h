@@ -1008,8 +1008,10 @@ int RGBAToARGB(const uint8_t* src_rgba,
                int width,
                int height);
 
+#ifndef LIBYUV_DISABLE_LEGACY_API
 // Deprecated function name.
 #define BG24ToARGB RGB24ToARGB
+#endif  // LIBYUV_DISABLE_LEGACY_API
 
 // RGB little endian (bgr in memory) to ARGB.
 LIBYUV_API
@@ -1038,7 +1040,7 @@ int RAWToRGBA(const uint8_t* src_raw,
               int width,
               int height);
 
-// RGB16 (RGBP fourcc) little endian to ARGB. Deprecated.
+// RGB16 (RGBP fourcc) little endian to ARGB.
 LIBYUV_API
 int RGB565ToARGB(const uint8_t* src_rgb565,
                  int src_stride_rgb565,
@@ -1047,23 +1049,23 @@ int RGB565ToARGB(const uint8_t* src_rgb565,
                  int width,
                  int height);
 
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
 // RGB15 (RGBO fourcc) little endian to ARGB. Deprecated.
-LIBYUV_API
-int ARGB1555ToARGB(const uint8_t* src_argb1555,
-                   int src_stride_argb1555,
-                   uint8_t* dst_argb,
-                   int dst_stride_argb,
-                   int width,
-                   int height);
+LIBYUV_API LIBYUV_DEPRECATED int ARGB1555ToARGB(const uint8_t* src_argb1555,
+                                                int src_stride_argb1555,
+                                                uint8_t* dst_argb,
+                                                int dst_stride_argb,
+                                                int width,
+                                                int height);
 
 // RGB12 (R444 fourcc) little endian to ARGB. Deprecated.
-LIBYUV_API
-int ARGB4444ToARGB(const uint8_t* src_argb4444,
-                   int src_stride_argb4444,
-                   uint8_t* dst_argb,
-                   int dst_stride_argb,
-                   int width,
-                   int height);
+LIBYUV_API LIBYUV_DEPRECATED int ARGB4444ToARGB(const uint8_t* src_argb4444,
+                                                int src_stride_argb4444,
+                                                uint8_t* dst_argb,
+                                                int dst_stride_argb,
+                                                int width,
+                                                int height);
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
 
 // Aliases
 #define AB30ToARGB AR30ToABGR
@@ -1097,6 +1099,7 @@ int AR30ToAB30(const uint8_t* src_ar30,
                int width,
                int height);
 
+#ifndef LIBYUV_DISABLE_AR64
 // Convert AR64 to ARGB.
 LIBYUV_API
 int AR64ToARGB(const uint16_t* src_ar64,
@@ -1132,6 +1135,7 @@ int AR64ToAB64(const uint16_t* src_ar64,
 
 // Convert AB64 To AR64.
 #define AB64ToAR64 AR64ToAB64
+#endif  // LIBYUV_DISABLE_AR64
 
 // src_width/height provided by capture
 // dst_width/height for clipping determine final size.
@@ -1173,7 +1177,7 @@ int Android420ToABGR(const uint8_t* src_y,
                      int width,
                      int height);
 
-// Convert NV12 to RGB565. Deprecated.
+// Convert NV12 to RGB565.
 LIBYUV_API
 int NV12ToRGB565(const uint8_t* src_y,
                  int src_stride_y,
@@ -1369,7 +1373,7 @@ int I422ToRAW(const uint8_t* src_y,
               int width,
               int height);
 
-// Convert I420 to RGB565. Deprecated.
+// Convert I420 to RGB565.
 LIBYUV_API
 int I420ToRGB565(const uint8_t* src_y,
                  int src_stride_y,
@@ -1382,7 +1386,7 @@ int I420ToRGB565(const uint8_t* src_y,
                  int width,
                  int height);
 
-// Convert J420 to RGB565. Deprecated.
+// Convert J420 to RGB565.
 LIBYUV_API
 int J420ToRGB565(const uint8_t* src_y,
                  int src_stride_y,
@@ -1395,7 +1399,7 @@ int J420ToRGB565(const uint8_t* src_y,
                  int width,
                  int height);
 
-// Convert H420 to RGB565. Deprecated.
+// Convert H420 to RGB565.
 LIBYUV_API
 int H420ToRGB565(const uint8_t* src_y,
                  int src_stride_y,
@@ -1408,7 +1412,7 @@ int H420ToRGB565(const uint8_t* src_y,
                  int width,
                  int height);
 
-// Convert I422 to RGB565. Deprecated.
+// Convert I422 to RGB565.
 LIBYUV_API
 int I422ToRGB565(const uint8_t* src_y,
                  int src_stride_y,
@@ -1421,7 +1425,7 @@ int I422ToRGB565(const uint8_t* src_y,
                  int width,
                  int height);
 
-// Convert I420 To RGB565 with 4x4 dither matrix (16 bytes). Deprecated.
+// Convert I420 To RGB565 with 4x4 dither matrix (16 bytes).
 // Values in dither matrix from 0 to 7 recommended.
 // The order of the dither matrix is first byte is upper left.
 
@@ -1438,31 +1442,31 @@ int I420ToRGB565Dither(const uint8_t* src_y,
                        int width,
                        int height);
 
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
 // Convert I420 to ARGB1555. Deprecated.
-LIBYUV_API
-int I420ToARGB1555(const uint8_t* src_y,
-                   int src_stride_y,
-                   const uint8_t* src_u,
-                   int src_stride_u,
-                   const uint8_t* src_v,
-                   int src_stride_v,
-                   uint8_t* dst_argb1555,
-                   int dst_stride_argb1555,
-                   int width,
-                   int height);
+LIBYUV_API LIBYUV_DEPRECATED int I420ToARGB1555(const uint8_t* src_y,
+                                                int src_stride_y,
+                                                const uint8_t* src_u,
+                                                int src_stride_u,
+                                                const uint8_t* src_v,
+                                                int src_stride_v,
+                                                uint8_t* dst_argb1555,
+                                                int dst_stride_argb1555,
+                                                int width,
+                                                int height);
 
 // Convert I420 to ARGB4444. Deprecated.
-LIBYUV_API
-int I420ToARGB4444(const uint8_t* src_y,
-                   int src_stride_y,
-                   const uint8_t* src_u,
-                   int src_stride_u,
-                   const uint8_t* src_v,
-                   int src_stride_v,
-                   uint8_t* dst_argb4444,
-                   int dst_stride_argb4444,
-                   int width,
-                   int height);
+LIBYUV_API LIBYUV_DEPRECATED int I420ToARGB4444(const uint8_t* src_y,
+                                                int src_stride_y,
+                                                const uint8_t* src_u,
+                                                int src_stride_u,
+                                                const uint8_t* src_v,
+                                                int src_stride_v,
+                                                uint8_t* dst_argb4444,
+                                                int dst_stride_argb4444,
+                                                int width,
+                                                int height);
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
 
 // Convert I420 to AR30.
 LIBYUV_API
@@ -1909,7 +1913,7 @@ int NV21ToARGBMatrix(const uint8_t* src_y,
                      int width,
                      int height);
 
-// Convert NV12 to RGB565 with matrix. Deprecated.
+// Convert NV12 to RGB565 with matrix.
 LIBYUV_API
 int NV12ToRGB565Matrix(const uint8_t* src_y,
                        int src_stride_y,
@@ -2036,7 +2040,7 @@ int I422ToRGB24Matrix(const uint8_t* src_y,
                       int width,
                       int height);
 
-// Convert I420 to RGB565 with specified color matrix. Deprecated.
+// Convert I420 to RGB565 with specified color matrix.
 LIBYUV_API
 int I420ToRGB565Matrix(const uint8_t* src_y,
                        int src_stride_y,
@@ -2050,7 +2054,7 @@ int I420ToRGB565Matrix(const uint8_t* src_y,
                        int width,
                        int height);
 
-// Convert I422 to RGB565 with specified color matrix. Deprecated.
+// Convert I422 to RGB565 with specified color matrix.
 LIBYUV_API
 int I422ToRGB565Matrix(const uint8_t* src_y,
                        int src_stride_y,

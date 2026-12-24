@@ -16,6 +16,8 @@
 #include "libyuv/convert_argb.h"       // For kYuvI601Constants
 #include "libyuv/convert_from_argb.h"  // For ArgbConstants
 
+LIBYUV_OPTIMIZE_SIZE_BEGIN
+
 #ifdef __cplusplus
 namespace libyuv {
 extern "C" {
@@ -52,15 +54,19 @@ static __inline int32_t clamp1023(int32_t v) {
   return (-(v >= 1023) | v) & 1023;
 }
 
+#ifndef LIBYUV_DISABLE_AR64
 // clamp to max
 static __inline int32_t ClampMax(int32_t v, int32_t max) {
   return (-(v >= max) | v) & max;
 }
+#endif  // LIBYUV_DISABLE_AR64
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 static __inline uint32_t Abs(int32_t v) {
   int m = -(v < 0);
   return (v + m) ^ m;
 }
+#endif  // LIBYUV_DISABLE_EFFECTS
 #else   // USE_BRANCHLESS
 static __inline int32_t clamp0(int32_t v) {
   return (v < 0) ? 0 : v;
@@ -74,13 +80,17 @@ static __inline int32_t clamp1023(int32_t v) {
   return (v > 1023) ? 1023 : v;
 }
 
+#ifndef LIBYUV_DISABLE_AR64
 static __inline int32_t ClampMax(int32_t v, int32_t max) {
   return (v > max) ? max : v;
 }
+#endif  // LIBYUV_DISABLE_AR64
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 static __inline uint32_t Abs(int32_t v) {
   return (v < 0) ? -v : v;
 }
+#endif  // LIBYUV_DISABLE_EFFECTS
 #endif  // USE_BRANCHLESS
 static __inline uint32_t Clamp(int32_t val) {
   int v = clamp0(val);
@@ -185,6 +195,7 @@ void RGB565ToARGBRow_C(const uint8_t* src_rgb565,
   }
 }
 
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
 void ARGB1555ToARGBRow_C(const uint8_t* src_argb1555,
                          uint8_t* dst_argb,
                          int width) {
@@ -221,6 +232,7 @@ void ARGB4444ToARGBRow_C(const uint8_t* src_argb4444,
     src_argb4444 += 2;
   }
 }
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
 
 void AR30ToARGBRow_C(const uint8_t* src_ar30, uint8_t* dst_argb, int width) {
   int x;
@@ -357,6 +369,7 @@ void ARGBToRGB565DitherRow_C(const uint8_t* src_argb,
   }
 }
 
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
 void ARGBToARGB1555Row_C(const uint8_t* src_argb, uint8_t* dst_rgb, int width) {
   int x;
   for (x = 0; x < width - 1; x += 2) {
@@ -412,6 +425,7 @@ void ARGBToARGB4444Row_C(const uint8_t* src_argb, uint8_t* dst_rgb, int width) {
         STATIC_CAST(uint16_t, b0 | (g0 << 4) | (r0 << 8) | (a0 << 12));
   }
 }
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
 
 void ABGRToAR30Row_C(const uint8_t* src_abgr, uint8_t* dst_ar30, int width) {
   int x;
@@ -443,6 +457,7 @@ void ARGBToAR30Row_C(const uint8_t* src_argb, uint8_t* dst_ar30, int width) {
   }
 }
 
+#ifndef LIBYUV_DISABLE_AR64
 void ARGBToAR64Row_C(const uint8_t* src_argb, uint16_t* dst_ar64, int width) {
   int x;
   for (x = 0; x < width; ++x) {
@@ -544,6 +559,7 @@ void AR64ShuffleRow_C(const uint8_t* src_ar64,
     dst_ar64 += 8;
   }
 }
+#endif  // LIBYUV_DISABLE_AR64
 // BT601 8 bit Y:
 // b 0.114 * 219 = 24.966  = 25
 // g 0.587 * 219 = 128.553 = 129
@@ -584,10 +600,12 @@ static __inline uint8_t RGBToV(uint8_t r, uint8_t g, uint8_t b) {
 // g -0.41869 * 256 = −107.18464 = -107
 // r  0.50000 * 256 = 128.0 = 128
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 // 8 bit
 static __inline uint8_t RGBToYJ(uint8_t r, uint8_t g, uint8_t b) {
   return (77 * r + 150 * g + 29 * b + 128) >> 8;
 }
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 static __inline uint8_t RGBToYMatrix(uint8_t b0,
                                      uint8_t b1,
@@ -697,6 +715,7 @@ void RGB565ToYRow_C(const uint8_t* src_rgb565, uint8_t* dst_y, int width) {
   }
 }
 
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
 void ARGB1555ToYRow_C(const uint8_t* src_argb1555, uint8_t* dst_y, int width) {
   int x;
   for (x = 0; x < width; ++x) {
@@ -727,6 +746,7 @@ void ARGB4444ToYRow_C(const uint8_t* src_argb4444, uint8_t* dst_y, int width) {
     dst_y += 1;
   }
 }
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
 
 void RGB565ToUVRow_C(const uint8_t* src_rgb565,
                      int src_stride_rgb565,
@@ -801,6 +821,7 @@ void RGB565ToUVRow_C(const uint8_t* src_rgb565,
   }
 }
 
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
 void ARGB1555ToUVRow_C(const uint8_t* src_argb1555,
                        int src_stride_argb1555,
                        uint8_t* dst_u,
@@ -942,7 +963,9 @@ void ARGB4444ToUVRow_C(const uint8_t* src_argb4444,
     dst_v[0] = RGBToV(ar, ag, ab);
   }
 }
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 void ARGBGrayRow_C(const uint8_t* src_argb, uint8_t* dst_argb, int width) {
   int x;
   for (x = 0; x < width; ++x) {
@@ -1095,6 +1118,8 @@ void ARGBShadeRow_C(const uint8_t* src_argb,
 #undef REPEAT8
 #undef SHADE
 
+#endif  // LIBYUV_DISABLE_EFFECTS
+
 void ARGBMultiplyRow_C(const uint8_t* src_argb,
                        const uint8_t* src_argb1,
                        uint8_t* dst_argb,
@@ -1173,6 +1198,7 @@ void ARGBSubtractRow_C(const uint8_t* src_argb,
 }
 #undef SHADE
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 // Sobel functions which mimics SSSE3.
 void SobelXRow_C(const uint8_t* src_y0,
                  const uint8_t* src_y1,
@@ -1261,6 +1287,8 @@ void SobelXYRow_C(const uint8_t* src_sobelx,
     dst_argb += 4;
   }
 }
+
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 void J400ToARGBRow_C(const uint8_t* src_y, uint8_t* dst_argb, int width) {
   // Copy a Y to RGB.
@@ -2266,6 +2294,7 @@ void I422ToRGB24Row_C(const uint8_t* src_y,
   }
 }
 
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
 void I422ToARGB4444Row_C(const uint8_t* src_y,
                          const uint8_t* src_u,
                          const uint8_t* src_v,
@@ -2347,6 +2376,7 @@ void I422ToARGB1555Row_C(const uint8_t* src_y,
         STATIC_CAST(uint16_t, b0 | (g0 << 5) | (r0 << 10) | 0x8000);
   }
 }
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
 
 void I422ToRGB565Row_C(const uint8_t* src_y,
                        const uint8_t* src_u,
@@ -2916,6 +2946,7 @@ void MergeXR30Row_C(const uint16_t* src_r,
   }
 }
 
+#ifndef LIBYUV_DISABLE_AR64
 void MergeAR64Row_C(const uint16_t* src_r,
                     const uint16_t* src_g,
                     const uint16_t* src_b,
@@ -2995,6 +3026,7 @@ void MergeXRGB16To8Row_C(const uint16_t* src_r,
     dst_argb += 4;
   }
 }
+#endif  // LIBYUV_DISABLE_AR64
 
 void SplitXRGBRow_C(const uint8_t* src_argb,
                     uint8_t* dst_r,
@@ -3100,6 +3132,13 @@ void Convert16To8Row_C(const uint16_t* src_y,
 
   for (x = 0; x < width; ++x) {
     dst_y[x] = STATIC_CAST(uint8_t, C16TO8(src_y[x], scale));
+  }
+}
+
+void Convert16To8MSBRow_C(const uint16_t* src_y, uint8_t* dst_y, int width) {
+  int x;
+  for (x = 0; x < width; ++x) {
+    dst_y[x] = STATIC_CAST(uint8_t, src_y[x] >> 8);
   }
 }
 
@@ -3559,6 +3598,7 @@ void ARGBUnattenuateRow_C(const uint8_t* src_argb,
   }
 }
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 void ComputeCumulativeSumRow_C(const uint8_t* row,
                                int32_t* cumsum,
                                const int32_t* previous_cumsum,
@@ -3606,6 +3646,8 @@ void CumulativeSumToAverageRow_C(const int32_t* tl,
     u_bl += 4;
   }
 }
+
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 // Blend 2 rows into 1.
 void HalfRow_C(const uint8_t* src_uv,
@@ -4057,6 +4099,7 @@ void I422ToUYVYRow_C(const uint8_t* src_y,
   }
 }
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 void ARGBPolynomialRow_C(const uint8_t* src_argb,
                          uint8_t* dst_argb,
                          const float* poly,
@@ -4096,6 +4139,7 @@ void ARGBPolynomialRow_C(const uint8_t* src_argb,
     dst_argb += 4;
   }
 }
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 // Samples assumed to be unsigned in low 9, 10 or 12 bits.  Scale factor
 // adjust the source integer range to the half float range desired.
@@ -4140,6 +4184,7 @@ void ByteToFloatRow_C(const uint8_t* src, float* dst, float scale, int width) {
   }
 }
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 void ARGBLumaColorTableRow_C(const uint8_t* src_argb,
                              uint8_t* dst_argb,
                              int width,
@@ -4196,6 +4241,8 @@ void ARGBLumaColorTableRow_C(const uint8_t* src_argb,
   }
 }
 
+#endif  // LIBYUV_DISABLE_EFFECTS
+
 void ARGBCopyAlphaRow_C(const uint8_t* src, uint8_t* dst, int width) {
   int i;
   for (i = 0; i < width - 1; i += 2) {
@@ -4236,7 +4283,7 @@ void ARGBCopyYToAlphaRow_C(const uint8_t* src, uint8_t* dst, int width) {
 }
 
 // Maximum temporary width for wrappers to process at a time, in pixels.
-#define MAXTWIDTH 2048
+#define MAXTWIDTH 512
 
 #if !(defined(_MSC_VER) && !defined(__clang__) && defined(_M_IX86)) && \
     defined(HAS_I422TORGB565ROW_SSSE3) && !defined(LIBYUV_ENABLE_ROWWIN)
@@ -4583,6 +4630,7 @@ void NV12ToRGB565Row_AVX2(const uint8_t* src_y,
 }
 #endif
 
+#ifndef LIBYUV_DISABLE_EFFECTS
 void GaussRow_C(const uint32_t* src, uint16_t* dst, int width) {
   int i;
   for (i = 0; i < width; ++i) {
@@ -4629,6 +4677,8 @@ void GaussCol_F32_C(const float* src0,
     *dst++ = *src0++ + *src1++ * 4 + *src2++ * 6 + *src3++ * 4 + *src4++;
   }
 }
+
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 // Convert biplanar NV21 to packed YUV24
 void NV21ToYUV24Row_C(const uint8_t* src_y,
@@ -5053,6 +5103,7 @@ void RGB565ToUVMatrixRow_NEON(const uint8_t* src_rgb565,
 }
 #endif
 
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
 void ARGB1555ToYMatrixRow_C(const uint8_t* src_argb1555,
                             uint8_t* dst_y,
                             int width,
@@ -5122,6 +5173,7 @@ void ARGB4444ToUVMatrixRow_C(const uint8_t* src_argb4444,
     width -= twidth;
   }
 }
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
 
 #if defined(HAS_ARGBTOYMATRIXROW_AVX2)
 #if defined(HAS_ARGB1555TOARGBROW_AVX2)
@@ -5338,7 +5390,862 @@ void ARGB4444ToUVRow_AVX2(const uint8_t* src_argb4444,
 }
 #endif
 
+#if defined(HAS_RGB565TOYROW_WASMSIMD) && \
+    defined(HAS_RGB565TOYMATRIXROW_WASMSIMD)
+void RGB565ToYRow_WASMSIMD(const uint8_t* src_rgb565,
+                           uint8_t* dst_y,
+                           int width) {
+  RGB565ToYMatrixRow_WASMSIMD(src_rgb565, dst_y, width, &kArgbI601Constants);
+}
+#endif
+
+#if defined(HAS_ARGB1555TOYROW_WASMSIMD) && \
+    defined(HAS_ARGB1555TOYMATRIXROW_WASMSIMD)
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
+void ARGB1555ToYRow_WASMSIMD(const uint8_t* src_argb1555,
+                             uint8_t* dst_y,
+                             int width) {
+  ARGB1555ToYMatrixRow_WASMSIMD(src_argb1555, dst_y, width,
+                                &kArgbI601Constants);
+}
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
+#endif
+
+#if defined(HAS_ARGB4444TOYROW_WASMSIMD) && \
+    defined(HAS_ARGB4444TOYMATRIXROW_WASMSIMD)
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
+void ARGB4444ToYRow_WASMSIMD(const uint8_t* src_argb4444,
+                             uint8_t* dst_y,
+                             int width) {
+  ARGB4444ToYMatrixRow_WASMSIMD(src_argb4444, dst_y, width,
+                                &kArgbI601Constants);
+}
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
+#endif
+
+#if defined(HAS_RGB565TOUVROW_WASMSIMD) && \
+    defined(HAS_RGB565TOUVMATRIXROW_WASMSIMD)
+void RGB565ToUVRow_WASMSIMD(const uint8_t* src_rgb565,
+                            int src_stride_rgb565,
+                            uint8_t* dst_u,
+                            uint8_t* dst_v,
+                            int width) {
+  RGB565ToUVMatrixRow_WASMSIMD(src_rgb565, src_stride_rgb565, dst_u, dst_v,
+                               width, &kArgbI601Constants);
+}
+#endif
+
+#if defined(HAS_ARGB1555TOUVROW_WASMSIMD) && \
+    defined(HAS_ARGB1555TOUVMATRIXROW_WASMSIMD)
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
+void ARGB1555ToUVRow_WASMSIMD(const uint8_t* src_argb1555,
+                              int src_stride_argb1555,
+                              uint8_t* dst_u,
+                              uint8_t* dst_v,
+                              int width) {
+  ARGB1555ToUVMatrixRow_WASMSIMD(src_argb1555, src_stride_argb1555, dst_u,
+                                 dst_v, width, &kArgbI601Constants);
+}
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
+#endif
+
+#if defined(HAS_ARGB4444TOUVROW_WASMSIMD) && \
+    defined(HAS_ARGB4444TOUVMATRIXROW_WASMSIMD)
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
+void ARGB4444ToUVRow_WASMSIMD(const uint8_t* src_argb4444,
+                              int src_stride_argb4444,
+                              uint8_t* dst_u,
+                              uint8_t* dst_v,
+                              int width) {
+  ARGB4444ToUVMatrixRow_WASMSIMD(src_argb4444, src_stride_argb4444, dst_u,
+                                 dst_v, width, &kArgbI601Constants);
+}
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
+#endif
+
+#if defined(HAS_ARGBTOYMATRIXROW_LSX) && defined(HAS_RGB565TOARGBROW_LSX)
+void RGB565ToYMatrixRow_LSX(const uint8_t* src_rgb565,
+                            uint8_t* dst_y,
+                            int width,
+                            const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    RGB565ToARGBRow_LSX(src_rgb565, row, twidth);
+    ARGBToYMatrixRow_LSX(row, dst_y, twidth, c);
+    src_rgb565 += twidth * 2;
+    dst_y += twidth;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOYMATRIXROW_LSX) && defined(HAS_ARGB1555TOARGBROW_LSX)
+void ARGB1555ToYMatrixRow_LSX(const uint8_t* src_argb1555,
+                              uint8_t* dst_y,
+                              int width,
+                              const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    ARGB1555ToARGBRow_LSX(src_argb1555, row, twidth);
+    ARGBToYMatrixRow_LSX(row, dst_y, twidth, c);
+    src_argb1555 += twidth * 2;
+    dst_y += twidth;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOYMATRIXROW_LSX) && defined(HAS_ARGB4444TOARGBROW_LSX)
+void ARGB4444ToYMatrixRow_LSX(const uint8_t* src_argb4444,
+                              uint8_t* dst_y,
+                              int width,
+                              const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    ARGB4444ToARGBRow_LSX(src_argb4444, row, twidth);
+    ARGBToYMatrixRow_LSX(row, dst_y, twidth, c);
+    src_argb4444 += twidth * 2;
+    dst_y += twidth;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOUVMATRIXROW_LSX) && defined(HAS_RGB565TOARGBROW_LSX)
+void RGB565ToUVMatrixRow_LSX(const uint8_t* src_rgb565,
+                             int src_stride_rgb565,
+                             uint8_t* dst_u,
+                             uint8_t* dst_v,
+                             int width,
+                             const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4 * 2]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    RGB565ToARGBRow_LSX(src_rgb565, row, twidth);
+    RGB565ToARGBRow_LSX(src_rgb565 + src_stride_rgb565, row + MAXTWIDTH * 4,
+                        twidth);
+    ARGBToUVMatrixRow_LSX(row, MAXTWIDTH * 4, dst_u, dst_v, twidth, c);
+    src_rgb565 += twidth * 2;
+    dst_u += twidth / 2;
+    dst_v += twidth / 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOUVMATRIXROW_LSX) && defined(HAS_ARGB1555TOARGBROW_LSX)
+void ARGB1555ToUVMatrixRow_LSX(const uint8_t* src_argb1555,
+                               int src_stride_argb1555,
+                               uint8_t* dst_u,
+                               uint8_t* dst_v,
+                               int width,
+                               const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4 * 2]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    ARGB1555ToARGBRow_LSX(src_argb1555, row, twidth);
+    ARGB1555ToARGBRow_LSX(src_argb1555 + src_stride_argb1555,
+                          row + MAXTWIDTH * 4, twidth);
+    ARGBToUVMatrixRow_LSX(row, MAXTWIDTH * 4, dst_u, dst_v, twidth, c);
+    src_argb1555 += twidth * 2;
+    dst_u += twidth / 2;
+    dst_v += twidth / 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOUVMATRIXROW_LSX) && defined(HAS_ARGB4444TOARGBROW_LSX)
+void ARGB4444ToUVMatrixRow_LSX(const uint8_t* src_argb4444,
+                               int src_stride_argb4444,
+                               uint8_t* dst_u,
+                               uint8_t* dst_v,
+                               int width,
+                               const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4 * 2]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    ARGB4444ToARGBRow_LSX(src_argb4444, row, twidth);
+    ARGB4444ToARGBRow_LSX(src_argb4444 + src_stride_argb4444,
+                          row + MAXTWIDTH * 4, twidth);
+    ARGBToUVMatrixRow_LSX(row, MAXTWIDTH * 4, dst_u, dst_v, twidth, c);
+    src_argb4444 += twidth * 2;
+    dst_u += twidth / 2;
+    dst_v += twidth / 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGB4444TOYROW_LSX) && defined(HAS_ARGB4444TOYMATRIXROW_LSX)
+void ARGB4444ToYRow_LSX(const uint8_t* src_argb4444,
+                        uint8_t* dst_y,
+                        int width) {
+  ARGB4444ToYMatrixRow_LSX(src_argb4444, dst_y, width, &kArgbI601Constants);
+}
+#endif
+
+#if defined(HAS_ARGB4444TOUVROW_LSX) && defined(HAS_ARGB4444TOUVMATRIXROW_LSX)
+void ARGB4444ToUVRow_LSX(const uint8_t* src_argb4444,
+                         int src_stride_argb4444,
+                         uint8_t* dst_u,
+                         uint8_t* dst_v,
+                         int width) {
+  ARGB4444ToUVMatrixRow_LSX(src_argb4444, src_stride_argb4444, dst_u, dst_v,
+                            width, &kArgbI601Constants);
+}
+#endif
+
+#if defined(HAS_ARGBTOYMATRIXROW_LASX) && defined(HAS_RGB565TOARGBROW_LASX)
+void RGB565ToYMatrixRow_LASX(const uint8_t* src_rgb565,
+                             uint8_t* dst_y,
+                             int width,
+                             const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    RGB565ToARGBRow_LASX(src_rgb565, row, twidth);
+    ARGBToYMatrixRow_LASX(row, dst_y, twidth, c);
+    src_rgb565 += twidth * 2;
+    dst_y += twidth;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOYMATRIXROW_LASX) && defined(HAS_ARGB1555TOARGBROW_LASX)
+void ARGB1555ToYMatrixRow_LASX(const uint8_t* src_argb1555,
+                               uint8_t* dst_y,
+                               int width,
+                               const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    ARGB1555ToARGBRow_LASX(src_argb1555, row, twidth);
+    ARGBToYMatrixRow_LASX(row, dst_y, twidth, c);
+    src_argb1555 += twidth * 2;
+    dst_y += twidth;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOYMATRIXROW_LASX) && defined(HAS_ARGB4444TOARGBROW_LASX)
+void ARGB4444ToYMatrixRow_LASX(const uint8_t* src_argb4444,
+                               uint8_t* dst_y,
+                               int width,
+                               const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    ARGB4444ToARGBRow_LASX(src_argb4444, row, twidth);
+    ARGBToYMatrixRow_LASX(row, dst_y, twidth, c);
+    src_argb4444 += twidth * 2;
+    dst_y += twidth;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOUVMATRIXROW_LASX) && defined(HAS_RGB565TOARGBROW_LASX)
+void RGB565ToUVMatrixRow_LASX(const uint8_t* src_rgb565,
+                              int src_stride_rgb565,
+                              uint8_t* dst_u,
+                              uint8_t* dst_v,
+                              int width,
+                              const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4 * 2]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    RGB565ToARGBRow_LASX(src_rgb565, row, twidth);
+    RGB565ToARGBRow_LASX(src_rgb565 + src_stride_rgb565, row + MAXTWIDTH * 4,
+                         twidth);
+    ARGBToUVMatrixRow_LASX(row, MAXTWIDTH * 4, dst_u, dst_v, twidth, c);
+    src_rgb565 += twidth * 2;
+    dst_u += twidth / 2;
+    dst_v += twidth / 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOUVMATRIXROW_LASX) && defined(HAS_ARGB1555TOARGBROW_LASX)
+void ARGB1555ToUVMatrixRow_LASX(const uint8_t* src_argb1555,
+                                int src_stride_argb1555,
+                                uint8_t* dst_u,
+                                uint8_t* dst_v,
+                                int width,
+                                const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4 * 2]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    ARGB1555ToARGBRow_LASX(src_argb1555, row, twidth);
+    ARGB1555ToARGBRow_LASX(src_argb1555 + src_stride_argb1555,
+                           row + MAXTWIDTH * 4, twidth);
+    ARGBToUVMatrixRow_LASX(row, MAXTWIDTH * 4, dst_u, dst_v, twidth, c);
+    src_argb1555 += twidth * 2;
+    dst_u += twidth / 2;
+    dst_v += twidth / 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOUVMATRIXROW_LASX) && defined(HAS_ARGB4444TOARGBROW_LASX)
+void ARGB4444ToUVMatrixRow_LASX(const uint8_t* src_argb4444,
+                                int src_stride_argb4444,
+                                uint8_t* dst_u,
+                                uint8_t* dst_v,
+                                int width,
+                                const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4 * 2]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    ARGB4444ToARGBRow_LASX(src_argb4444, row, twidth);
+    ARGB4444ToARGBRow_LASX(src_argb4444 + src_stride_argb4444,
+                           row + MAXTWIDTH * 4, twidth);
+    ARGBToUVMatrixRow_LASX(row, MAXTWIDTH * 4, dst_u, dst_v, twidth, c);
+    src_argb4444 += twidth * 2;
+    dst_u += twidth / 2;
+    dst_v += twidth / 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGB4444TOYROW_LASX) && defined(HAS_ARGB4444TOYMATRIXROW_LASX)
+void ARGB4444ToYRow_LASX(const uint8_t* src_argb4444,
+                         uint8_t* dst_y,
+                         int width) {
+  ARGB4444ToYMatrixRow_LASX(src_argb4444, dst_y, width, &kArgbI601Constants);
+}
+#endif
+
+#if defined(HAS_ARGB4444TOUVROW_LASX) && defined(HAS_ARGB4444TOUVMATRIXROW_LASX)
+void ARGB4444ToUVRow_LASX(const uint8_t* src_argb4444,
+                          int src_stride_argb4444,
+                          uint8_t* dst_u,
+                          uint8_t* dst_v,
+                          int width) {
+  ARGB4444ToUVMatrixRow_LASX(src_argb4444, src_stride_argb4444, dst_u, dst_v,
+                             width, &kArgbI601Constants);
+}
+#endif
+
+#if defined(HAS_I422TOARGBROW_RVV) && defined(HAS_ARGBTORGB565ROW_RVV)
+void I422ToRGB565Row_RVV(const uint8_t* src_y,
+                         const uint8_t* src_u,
+                         const uint8_t* src_v,
+                         uint8_t* dst_rgb565,
+                         const struct YuvConstants* yuvconstants,
+                         int width) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    I422ToARGBRow_RVV(src_y, src_u, src_v, row, yuvconstants, twidth);
+    ARGBToRGB565Row_RVV(row, dst_rgb565, twidth);
+    src_y += twidth;
+    src_u += twidth / 2;
+    src_v += twidth / 2;
+    dst_rgb565 += twidth * 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_I422TOARGBROW_RVV) && defined(HAS_ARGBTOARGB1555ROW_RVV)
+void I422ToARGB1555Row_RVV(const uint8_t* src_y,
+                           const uint8_t* src_u,
+                           const uint8_t* src_v,
+                           uint8_t* dst_argb1555,
+                           const struct YuvConstants* yuvconstants,
+                           int width) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    I422ToARGBRow_RVV(src_y, src_u, src_v, row, yuvconstants, twidth);
+    ARGBToARGB1555Row_RVV(row, dst_argb1555, twidth);
+    src_y += twidth;
+    src_u += twidth / 2;
+    src_v += twidth / 2;
+    dst_argb1555 += twidth * 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_I422TOARGBROW_RVV) && defined(HAS_ARGBTOARGB4444ROW_RVV)
+void I422ToARGB4444Row_RVV(const uint8_t* src_y,
+                           const uint8_t* src_u,
+                           const uint8_t* src_v,
+                           uint8_t* dst_argb4444,
+                           const struct YuvConstants* yuvconstants,
+                           int width) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    I422ToARGBRow_RVV(src_y, src_u, src_v, row, yuvconstants, twidth);
+    ARGBToARGB4444Row_RVV(row, dst_argb4444, twidth);
+    src_y += twidth;
+    src_u += twidth / 2;
+    src_v += twidth / 2;
+    dst_argb4444 += twidth * 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_NV12TOARGBROW_RVV) && defined(HAS_ARGBTORGB565ROW_RVV)
+void NV12ToRGB565Row_RVV(const uint8_t* src_y,
+                         const uint8_t* src_uv,
+                         uint8_t* dst_rgb565,
+                         const struct YuvConstants* yuvconstants,
+                         int width) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    NV12ToARGBRow_RVV(src_y, src_uv, row, yuvconstants, twidth);
+    ARGBToRGB565Row_RVV(row, dst_rgb565, twidth);
+    src_y += twidth;
+    src_uv += twidth;
+    dst_rgb565 += twidth * 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOYMATRIXROW_RVV) && defined(HAS_RGB565TOARGBROW_RVV)
+void RGB565ToYMatrixRow_RVV(const uint8_t* src_rgb565,
+                            uint8_t* dst_y,
+                            int width,
+                            const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    RGB565ToARGBRow_RVV(src_rgb565, row, twidth);
+    ARGBToYMatrixRow_RVV(row, dst_y, twidth, c);
+    src_rgb565 += twidth * 2;
+    dst_y += twidth;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOYMATRIXROW_RVV) && defined(HAS_ARGB1555TOARGBROW_RVV)
+void ARGB1555ToYMatrixRow_RVV(const uint8_t* src_argb1555,
+                              uint8_t* dst_y,
+                              int width,
+                              const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    ARGB1555ToARGBRow_RVV(src_argb1555, row, twidth);
+    ARGBToYMatrixRow_RVV(row, dst_y, twidth, c);
+    src_argb1555 += twidth * 2;
+    dst_y += twidth;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOYMATRIXROW_RVV) && defined(HAS_ARGB4444TOARGBROW_RVV)
+void ARGB4444ToYMatrixRow_RVV(const uint8_t* src_argb4444,
+                              uint8_t* dst_y,
+                              int width,
+                              const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    ARGB4444ToARGBRow_RVV(src_argb4444, row, twidth);
+    ARGBToYMatrixRow_RVV(row, dst_y, twidth, c);
+    src_argb4444 += twidth * 2;
+    dst_y += twidth;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOUVMATRIXROW_RVV) && defined(HAS_RGB565TOARGBROW_RVV)
+void RGB565ToUVMatrixRow_RVV(const uint8_t* src_rgb565,
+                             int src_stride_rgb565,
+                             uint8_t* dst_u,
+                             uint8_t* dst_v,
+                             int width,
+                             const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4 * 2]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    RGB565ToARGBRow_RVV(src_rgb565, row, twidth);
+    RGB565ToARGBRow_RVV(src_rgb565 + src_stride_rgb565, row + MAXTWIDTH * 4,
+                        twidth);
+    ARGBToUVMatrixRow_RVV(row, MAXTWIDTH * 4, dst_u, dst_v, twidth, c);
+    src_rgb565 += twidth * 2;
+    dst_u += twidth / 2;
+    dst_v += twidth / 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOUVMATRIXROW_RVV) && defined(HAS_ARGB1555TOARGBROW_RVV)
+void ARGB1555ToUVMatrixRow_RVV(const uint8_t* src_argb1555,
+                               int src_stride_argb1555,
+                               uint8_t* dst_u,
+                               uint8_t* dst_v,
+                               int width,
+                               const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4 * 2]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    ARGB1555ToARGBRow_RVV(src_argb1555, row, twidth);
+    ARGB1555ToARGBRow_RVV(src_argb1555 + src_stride_argb1555,
+                          row + MAXTWIDTH * 4, twidth);
+    ARGBToUVMatrixRow_RVV(row, MAXTWIDTH * 4, dst_u, dst_v, twidth, c);
+    src_argb1555 += twidth * 2;
+    dst_u += twidth / 2;
+    dst_v += twidth / 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOUVMATRIXROW_RVV) && defined(HAS_ARGB4444TOARGBROW_RVV)
+void ARGB4444ToUVMatrixRow_RVV(const uint8_t* src_argb4444,
+                               int src_stride_argb4444,
+                               uint8_t* dst_u,
+                               uint8_t* dst_v,
+                               int width,
+                               const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4 * 2]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    ARGB4444ToARGBRow_RVV(src_argb4444, row, twidth);
+    ARGB4444ToARGBRow_RVV(src_argb4444 + src_stride_argb4444,
+                          row + MAXTWIDTH * 4, twidth);
+    ARGBToUVMatrixRow_RVV(row, MAXTWIDTH * 4, dst_u, dst_v, twidth, c);
+    src_argb4444 += twidth * 2;
+    dst_u += twidth / 2;
+    dst_v += twidth / 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_RGB565TOYROW_RVV) && defined(HAS_RGB565TOYMATRIXROW_RVV)
+void RGB565ToYRow_RVV(const uint8_t* src_rgb565, uint8_t* dst_y, int width) {
+  RGB565ToYMatrixRow_RVV(src_rgb565, dst_y, width, &kArgbI601Constants);
+}
+#endif
+
+#if defined(HAS_ARGB1555TOYROW_RVV) && defined(HAS_ARGB1555TOYMATRIXROW_RVV)
+void ARGB1555ToYRow_RVV(const uint8_t* src_argb1555,
+                        uint8_t* dst_y,
+                        int width) {
+  ARGB1555ToYMatrixRow_RVV(src_argb1555, dst_y, width, &kArgbI601Constants);
+}
+#endif
+
+#if defined(HAS_ARGB4444TOYROW_RVV) && defined(HAS_ARGB4444TOYMATRIXROW_RVV)
+void ARGB4444ToYRow_RVV(const uint8_t* src_argb4444,
+                        uint8_t* dst_y,
+                        int width) {
+  ARGB4444ToYMatrixRow_RVV(src_argb4444, dst_y, width, &kArgbI601Constants);
+}
+#endif
+
+#if defined(HAS_RGB565TOUVROW_RVV) && defined(HAS_RGB565TOUVMATRIXROW_RVV)
+void RGB565ToUVRow_RVV(const uint8_t* src_rgb565,
+                       int src_stride_rgb565,
+                       uint8_t* dst_u,
+                       uint8_t* dst_v,
+                       int width) {
+  RGB565ToUVMatrixRow_RVV(src_rgb565, src_stride_rgb565, dst_u, dst_v, width,
+                          &kArgbI601Constants);
+}
+#endif
+
+#if defined(HAS_ARGB1555TOUVROW_RVV) && defined(HAS_ARGB1555TOUVMATRIXROW_RVV)
+void ARGB1555ToUVRow_RVV(const uint8_t* src_argb1555,
+                         int src_stride_argb1555,
+                         uint8_t* dst_u,
+                         uint8_t* dst_v,
+                         int width) {
+  ARGB1555ToUVMatrixRow_RVV(src_argb1555, src_stride_argb1555, dst_u, dst_v,
+                            width, &kArgbI601Constants);
+}
+#endif
+
+#if defined(HAS_ARGB4444TOUVROW_RVV) && defined(HAS_ARGB4444TOUVMATRIXROW_RVV)
+void ARGB4444ToUVRow_RVV(const uint8_t* src_argb4444,
+                         int src_stride_argb4444,
+                         uint8_t* dst_u,
+                         uint8_t* dst_v,
+                         int width) {
+  ARGB4444ToUVMatrixRow_RVV(src_argb4444, src_stride_argb4444, dst_u, dst_v,
+                            width, &kArgbI601Constants);
+}
+#endif
+
+#if defined(HAS_I422TOARGBROW_HVX) && defined(HAS_ARGBTORGB565ROW_HVX)
+void I422ToRGB565Row_HVX(const uint8_t* src_y,
+                         const uint8_t* src_u,
+                         const uint8_t* src_v,
+                         uint8_t* dst_rgb565,
+                         const struct YuvConstants* yuvconstants,
+                         int width) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    I422ToARGBRow_HVX(src_y, src_u, src_v, row, yuvconstants, twidth);
+    ARGBToRGB565Row_Any_HVX(row, dst_rgb565, twidth);
+    src_y += twidth;
+    src_u += twidth / 2;
+    src_v += twidth / 2;
+    dst_rgb565 += twidth * 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_I422TOARGBROW_HVX) && defined(HAS_ARGBTOARGB1555ROW_HVX)
+void I422ToARGB1555Row_HVX(const uint8_t* src_y,
+                           const uint8_t* src_u,
+                           const uint8_t* src_v,
+                           uint8_t* dst_argb1555,
+                           const struct YuvConstants* yuvconstants,
+                           int width) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    I422ToARGBRow_HVX(src_y, src_u, src_v, row, yuvconstants, twidth);
+    ARGBToARGB1555Row_Any_HVX(row, dst_argb1555, twidth);
+    src_y += twidth;
+    src_u += twidth / 2;
+    src_v += twidth / 2;
+    dst_argb1555 += twidth * 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_I422TOARGBROW_HVX) && defined(HAS_ARGBTOARGB4444ROW_HVX)
+void I422ToARGB4444Row_HVX(const uint8_t* src_y,
+                           const uint8_t* src_u,
+                           const uint8_t* src_v,
+                           uint8_t* dst_argb4444,
+                           const struct YuvConstants* yuvconstants,
+                           int width) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    I422ToARGBRow_HVX(src_y, src_u, src_v, row, yuvconstants, twidth);
+    ARGBToARGB4444Row_Any_HVX(row, dst_argb4444, twidth);
+    src_y += twidth;
+    src_u += twidth / 2;
+    src_v += twidth / 2;
+    dst_argb4444 += twidth * 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_NV12TOARGBROW_HVX) && defined(HAS_ARGBTORGB565ROW_HVX)
+void NV12ToRGB565Row_HVX(const uint8_t* src_y,
+                         const uint8_t* src_uv,
+                         uint8_t* dst_rgb565,
+                         const struct YuvConstants* yuvconstants,
+                         int width) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    NV12ToARGBRow_HVX(src_y, src_uv, row, yuvconstants, twidth);
+    ARGBToRGB565Row_Any_HVX(row, dst_rgb565, twidth);
+    src_y += twidth;
+    src_uv += twidth;
+    dst_rgb565 += twidth * 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOYMATRIXROW_HVX) && defined(HAS_RGB565TOARGBROW_HVX)
+void RGB565ToYMatrixRow_HVX(const uint8_t* src_rgb565,
+                            uint8_t* dst_y,
+                            int width,
+                            const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    RGB565ToARGBRow_Any_HVX(src_rgb565, row, twidth);
+    ARGBToYMatrixRow_HVX(row, dst_y, twidth, c);
+    src_rgb565 += twidth * 2;
+    dst_y += twidth;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOYMATRIXROW_HVX) && defined(HAS_ARGB1555TOARGBROW_HVX)
+void ARGB1555ToYMatrixRow_HVX(const uint8_t* src_argb1555,
+                              uint8_t* dst_y,
+                              int width,
+                              const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    ARGB1555ToARGBRow_Any_HVX(src_argb1555, row, twidth);
+    ARGBToYMatrixRow_HVX(row, dst_y, twidth, c);
+    src_argb1555 += twidth * 2;
+    dst_y += twidth;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOYMATRIXROW_HVX) && defined(HAS_ARGB4444TOARGBROW_HVX)
+void ARGB4444ToYMatrixRow_HVX(const uint8_t* src_argb4444,
+                              uint8_t* dst_y,
+                              int width,
+                              const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    ARGB4444ToARGBRow_Any_HVX(src_argb4444, row, twidth);
+    ARGBToYMatrixRow_HVX(row, dst_y, twidth, c);
+    src_argb4444 += twidth * 2;
+    dst_y += twidth;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOUVMATRIXROW_HVX) && defined(HAS_RGB565TOARGBROW_HVX)
+void RGB565ToUVMatrixRow_HVX(const uint8_t* src_rgb565,
+                             int src_stride_rgb565,
+                             uint8_t* dst_u,
+                             uint8_t* dst_v,
+                             int width,
+                             const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4 * 2]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    RGB565ToARGBRow_Any_HVX(src_rgb565, row, twidth);
+    RGB565ToARGBRow_Any_HVX(src_rgb565 + src_stride_rgb565, row + MAXTWIDTH * 4,
+                            twidth);
+    ARGBToUVMatrixRow_HVX(row, MAXTWIDTH * 4, dst_u, dst_v, twidth, c);
+    src_rgb565 += twidth * 2;
+    dst_u += twidth / 2;
+    dst_v += twidth / 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOUVMATRIXROW_HVX) && defined(HAS_ARGB1555TOARGBROW_HVX)
+void ARGB1555ToUVMatrixRow_HVX(const uint8_t* src_argb1555,
+                               int src_stride_argb1555,
+                               uint8_t* dst_u,
+                               uint8_t* dst_v,
+                               int width,
+                               const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4 * 2]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    ARGB1555ToARGBRow_Any_HVX(src_argb1555, row, twidth);
+    ARGB1555ToARGBRow_Any_HVX(src_argb1555 + src_stride_argb1555,
+                              row + MAXTWIDTH * 4, twidth);
+    ARGBToUVMatrixRow_HVX(row, MAXTWIDTH * 4, dst_u, dst_v, twidth, c);
+    src_argb1555 += twidth * 2;
+    dst_u += twidth / 2;
+    dst_v += twidth / 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_ARGBTOUVMATRIXROW_HVX) && defined(HAS_ARGB4444TOARGBROW_HVX)
+void ARGB4444ToUVMatrixRow_HVX(const uint8_t* src_argb4444,
+                               int src_stride_argb4444,
+                               uint8_t* dst_u,
+                               uint8_t* dst_v,
+                               int width,
+                               const struct ArgbConstants* c) {
+  SIMD_ALIGNED(uint8_t row[MAXTWIDTH * 4 * 2]);
+  while (width > 0) {
+    int twidth = width > MAXTWIDTH ? MAXTWIDTH : width;
+    ARGB4444ToARGBRow_Any_HVX(src_argb4444, row, twidth);
+    ARGB4444ToARGBRow_Any_HVX(src_argb4444 + src_stride_argb4444,
+                              row + MAXTWIDTH * 4, twidth);
+    ARGBToUVMatrixRow_HVX(row, MAXTWIDTH * 4, dst_u, dst_v, twidth, c);
+    src_argb4444 += twidth * 2;
+    dst_u += twidth / 2;
+    dst_v += twidth / 2;
+    width -= twidth;
+  }
+}
+#endif
+
+#if defined(HAS_RGB565TOYROW_HVX) && defined(HAS_RGB565TOYMATRIXROW_HVX)
+void RGB565ToYRow_HVX(const uint8_t* src_rgb565, uint8_t* dst_y, int width) {
+  RGB565ToYMatrixRow_HVX(src_rgb565, dst_y, width, &kArgbI601Constants);
+}
+#endif
+
+#if defined(HAS_ARGB1555TOYROW_HVX) && defined(HAS_ARGB1555TOYMATRIXROW_HVX)
+void ARGB1555ToYRow_HVX(const uint8_t* src_argb1555,
+                        uint8_t* dst_y,
+                        int width) {
+  ARGB1555ToYMatrixRow_HVX(src_argb1555, dst_y, width, &kArgbI601Constants);
+}
+#endif
+
+#if defined(HAS_ARGB4444TOYROW_HVX) && defined(HAS_ARGB4444TOYMATRIXROW_HVX)
+void ARGB4444ToYRow_HVX(const uint8_t* src_argb4444,
+                        uint8_t* dst_y,
+                        int width) {
+  ARGB4444ToYMatrixRow_HVX(src_argb4444, dst_y, width, &kArgbI601Constants);
+}
+#endif
+
+#if defined(HAS_RGB565TOUVROW_HVX) && defined(HAS_RGB565TOUVMATRIXROW_HVX)
+void RGB565ToUVRow_HVX(const uint8_t* src_rgb565,
+                       int src_stride_rgb565,
+                       uint8_t* dst_u,
+                       uint8_t* dst_v,
+                       int width) {
+  RGB565ToUVMatrixRow_HVX(src_rgb565, src_stride_rgb565, dst_u, dst_v, width,
+                          &kArgbI601Constants);
+}
+#endif
+
+#if defined(HAS_ARGB1555TOUVROW_HVX) && defined(HAS_ARGB1555TOUVMATRIXROW_HVX)
+void ARGB1555ToUVRow_HVX(const uint8_t* src_argb1555,
+                         int src_stride_argb1555,
+                         uint8_t* dst_u,
+                         uint8_t* dst_v,
+                         int width) {
+  ARGB1555ToUVMatrixRow_HVX(src_argb1555, src_stride_argb1555, dst_u, dst_v,
+                            width, &kArgbI601Constants);
+}
+#endif
+
+#if defined(HAS_ARGB4444TOUVROW_HVX) && defined(HAS_ARGB4444TOUVMATRIXROW_HVX)
+void ARGB4444ToUVRow_HVX(const uint8_t* src_argb4444,
+                         int src_stride_argb4444,
+                         uint8_t* dst_u,
+                         uint8_t* dst_v,
+                         int width) {
+  ARGB4444ToUVMatrixRow_HVX(src_argb4444, src_stride_argb4444, dst_u, dst_v,
+                            width, &kArgbI601Constants);
+}
+#endif
+
 #ifdef __cplusplus
 }  // extern "C"
 }  // namespace libyuv
 #endif
+
+LIBYUV_OPTIMIZE_SIZE_END

@@ -29,4 +29,41 @@
 #endif  // __GNUC__
 #endif  // LIBYUV_API
 
+// Optional deprecation attribute for legacy APIs. Off by default so existing
+// callers building with -Werror are unaffected; define
+// LIBYUV_ENABLE_DEPRECATED_WARNINGS to flag legacy API usage at compile time.
+#if !defined(LIBYUV_DEPRECATED)
+#if defined(LIBYUV_ENABLE_DEPRECATED_WARNINGS)
+#if defined(__GNUC__) || defined(__clang__)
+#define LIBYUV_DEPRECATED __attribute__((deprecated))
+#elif defined(_MSC_VER)
+#define LIBYUV_DEPRECATED __declspec(deprecated)
+#else
+#define LIBYUV_DEPRECATED
+#endif
+#else
+#define LIBYUV_DEPRECATED
+#endif
+#endif  // LIBYUV_DEPRECATED
+
+// Master switch to exclude deprecated/legacy categories for smaller builds.
+// Individual sub-flags may also be defined independently.
+#ifdef LIBYUV_DISABLE_LEGACY
+#ifndef LIBYUV_DISABLE_COMPARE
+#define LIBYUV_DISABLE_COMPARE
+#endif
+#ifndef LIBYUV_DISABLE_EFFECTS
+#define LIBYUV_DISABLE_EFFECTS
+#endif
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
+#define LIBYUV_DISABLE_ARGB1555_4444
+#endif
+#ifndef LIBYUV_DISABLE_AR64
+#define LIBYUV_DISABLE_AR64
+#endif
+#ifndef LIBYUV_DISABLE_LEGACY_API
+#define LIBYUV_DISABLE_LEGACY_API
+#endif
+#endif  // LIBYUV_DISABLE_LEGACY
+
 #endif  // INCLUDE_LIBYUV_BASIC_TYPES_H_

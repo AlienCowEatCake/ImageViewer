@@ -10,12 +10,14 @@
 
 #include "../unit_test/unit_test.h"
 
+#include <stdio.h>
 #include <stdlib.h>  // For getenv()
 #if defined(__hexagon__)
 #include <sys/mman.h>
 #endif
 
 #include <cstring>
+#include <string>
 
 #if defined(__hexagon__)
 // Hexagon QuRT sys/mman.h declares mmap/munmap without extern "C", and the
@@ -66,6 +68,11 @@ ABSL_FLAG(int32_t,
           libyuv_cpu_info,
           0,
           "cpu flags for benchmark code. 1 = C, -1 = SIMD");
+ABSL_FLAG(std::string,
+          libyuv_isa,
+          "",
+          "ISA tier mode: all, max, c, or tier name (e.g. sse4.2, avx2, "
+          "avx512bw, neon, sve2, sme, lsx, lasx, rvv, hvx, wasmsimd)");
 #else
 // Disable command line parameters if absl/flags disabled.
 static const int32_t FLAGS_libyuv_width = 0;
@@ -73,6 +80,7 @@ static const int32_t FLAGS_libyuv_height = 0;
 static const int32_t FLAGS_libyuv_repeat = 0;
 static const int32_t FLAGS_libyuv_flags = 0;
 static const int32_t FLAGS_libyuv_cpu_info = 0;
+static const char* const FLAGS_libyuv_isa = "";
 #endif
 
 #ifdef LIBYUV_USE_ABSL_FLAGS
@@ -80,6 +88,11 @@ static const int32_t FLAGS_libyuv_cpu_info = 0;
 #else
 #define LIBYUV_GET_FLAG(f) f
 #endif
+
+// Active ISA override set by main() during multi-ISA tier sweeps.
+// 0 means no override (use default / env / flag configuration).
+static int g_active_isa_mask = 0;
+static bool g_is_max_cpu_tier = true;
 
 // Test environment variable for disabling CPU features. Any non-zero value
 // to disable. Zero ignored to make it easy to set the variable on/off.
@@ -237,12 +250,13 @@ static int TestCpuEnv(int cpu_info) {
 // default to 720p.  Allow size to specify.
 // Set flags to -1 for benchmarking to avoid slower C code.
 
-LibYUVConvertTest::LibYUVConvertTest()
+LibYUVTest::LibYUVTest()
     : benchmark_iterations_(1),
       benchmark_width_(128),
       benchmark_height_(72),
       disable_cpu_flags_(1),
-      benchmark_cpu_info_(-1) {
+      benchmark_cpu_info_(-1),
+      is_max_cpu_tier_(g_is_max_cpu_tier) {
   const char* repeat = getenv("LIBYUV_REPEAT");
   if (repeat) {
     benchmark_iterations_ = atoi(repeat);  // NOLINT
@@ -281,6 +295,9 @@ LibYUVConvertTest::LibYUVConvertTest()
   }
   if (LIBYUV_GET_FLAG(FLAGS_libyuv_cpu_info)) {
     benchmark_cpu_info_ = LIBYUV_GET_FLAG(FLAGS_libyuv_cpu_info);
+  }
+  if (g_active_isa_mask != 0) {
+    benchmark_cpu_info_ = g_active_isa_mask;
   }
   disable_cpu_flags_ = TestCpuEnv(disable_cpu_flags_);
   benchmark_cpu_info_ = TestCpuEnv(benchmark_cpu_info_);
@@ -293,340 +310,29 @@ LibYUVConvertTest::LibYUVConvertTest()
                        1280.0);
 }
 
-LibYUVColorTest::LibYUVColorTest()
-    : benchmark_iterations_(1),
-      benchmark_width_(128),
-      benchmark_height_(72),
-      disable_cpu_flags_(1),
-      benchmark_cpu_info_(-1) {
-  const char* repeat = getenv("LIBYUV_REPEAT");
-  if (repeat) {
-    benchmark_iterations_ = atoi(repeat);  // NOLINT
+static bool HasExplicitCpuOverride() {
+  if (getenv("LIBYUV_CPU_INFO") || LIBYUV_GET_FLAG(FLAGS_libyuv_cpu_info)) {
+    return true;
   }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_repeat)) {
-    benchmark_iterations_ = LIBYUV_GET_FLAG(FLAGS_libyuv_repeat);
+  if (TestCpuEnv(-1) != -1) {
+    return true;
   }
-  if (benchmark_iterations_ > 1) {
-    benchmark_width_ = 1280;
-    benchmark_height_ = 720;
-  }
-  const char* width = getenv("LIBYUV_WIDTH");
-  if (width) {
-    benchmark_width_ = atoi(width);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_width)) {
-    benchmark_width_ = LIBYUV_GET_FLAG(FLAGS_libyuv_width);
-  }
-  const char* height = getenv("LIBYUV_HEIGHT");
-  if (height) {
-    benchmark_height_ = atoi(height);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_height)) {
-    benchmark_height_ = LIBYUV_GET_FLAG(FLAGS_libyuv_height);
-  }
-  const char* cpu_flags = getenv("LIBYUV_FLAGS");
-  if (cpu_flags) {
-    disable_cpu_flags_ = atoi(cpu_flags);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_flags)) {
-    disable_cpu_flags_ = LIBYUV_GET_FLAG(FLAGS_libyuv_flags);
-  }
-  const char* cpu_info = getenv("LIBYUV_CPU_INFO");
-  if (cpu_info) {
-    benchmark_cpu_info_ = atoi(cpu_info);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_cpu_info)) {
-    benchmark_cpu_info_ = LIBYUV_GET_FLAG(FLAGS_libyuv_cpu_info);
-  }
-  disable_cpu_flags_ = TestCpuEnv(disable_cpu_flags_);
-  benchmark_cpu_info_ = TestCpuEnv(benchmark_cpu_info_);
-  libyuv::MaskCpuFlags(benchmark_cpu_info_);
-  benchmark_pixels_div1280_ =
-      static_cast<int>((static_cast<double>(Abs(benchmark_width_)) *
-                            static_cast<double>(Abs(benchmark_height_)) *
-                            static_cast<double>(benchmark_iterations_) +
-                        1279.0) /
-                       1280.0);
+  return false;
 }
 
-LibYUVScaleTest::LibYUVScaleTest()
-    : benchmark_iterations_(1),
-      benchmark_width_(128),
-      benchmark_height_(72),
-      disable_cpu_flags_(1),
-      benchmark_cpu_info_(-1) {
-  const char* repeat = getenv("LIBYUV_REPEAT");
-  if (repeat) {
-    benchmark_iterations_ = atoi(repeat);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_repeat)) {
-    benchmark_iterations_ = LIBYUV_GET_FLAG(FLAGS_libyuv_repeat);
-  }
-  if (benchmark_iterations_ > 1) {
-    benchmark_width_ = 1280;
-    benchmark_height_ = 720;
-  }
-  const char* width = getenv("LIBYUV_WIDTH");
-  if (width) {
-    benchmark_width_ = atoi(width);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_width)) {
-    benchmark_width_ = LIBYUV_GET_FLAG(FLAGS_libyuv_width);
-  }
-  const char* height = getenv("LIBYUV_HEIGHT");
-  if (height) {
-    benchmark_height_ = atoi(height);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_height)) {
-    benchmark_height_ = LIBYUV_GET_FLAG(FLAGS_libyuv_height);
-  }
-  const char* cpu_flags = getenv("LIBYUV_FLAGS");
-  if (cpu_flags) {
-    disable_cpu_flags_ = atoi(cpu_flags);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_flags)) {
-    disable_cpu_flags_ = LIBYUV_GET_FLAG(FLAGS_libyuv_flags);
-  }
-  const char* cpu_info = getenv("LIBYUV_CPU_INFO");
-  if (cpu_info) {
-    benchmark_cpu_info_ = atoi(cpu_info);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_cpu_info)) {
-    benchmark_cpu_info_ = LIBYUV_GET_FLAG(FLAGS_libyuv_cpu_info);
-  }
-  disable_cpu_flags_ = TestCpuEnv(disable_cpu_flags_);
-  benchmark_cpu_info_ = TestCpuEnv(benchmark_cpu_info_);
-  libyuv::MaskCpuFlags(benchmark_cpu_info_);
-  benchmark_pixels_div1280_ =
-      static_cast<int>((static_cast<double>(Abs(benchmark_width_)) *
-                            static_cast<double>(Abs(benchmark_height_)) *
-                            static_cast<double>(benchmark_iterations_) +
-                        1279.0) /
-                       1280.0);
-}
-
-LibYUVRotateTest::LibYUVRotateTest()
-    : benchmark_iterations_(1),
-      benchmark_width_(128),
-      benchmark_height_(72),
-      disable_cpu_flags_(1),
-      benchmark_cpu_info_(-1) {
-  const char* repeat = getenv("LIBYUV_REPEAT");
-  if (repeat) {
-    benchmark_iterations_ = atoi(repeat);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_repeat)) {
-    benchmark_iterations_ = LIBYUV_GET_FLAG(FLAGS_libyuv_repeat);
-  }
-  if (benchmark_iterations_ > 1) {
-    benchmark_width_ = 1280;
-    benchmark_height_ = 720;
-  }
-  const char* width = getenv("LIBYUV_WIDTH");
-  if (width) {
-    benchmark_width_ = atoi(width);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_width)) {
-    benchmark_width_ = LIBYUV_GET_FLAG(FLAGS_libyuv_width);
-  }
-  const char* height = getenv("LIBYUV_HEIGHT");
-  if (height) {
-    benchmark_height_ = atoi(height);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_height)) {
-    benchmark_height_ = LIBYUV_GET_FLAG(FLAGS_libyuv_height);
-  }
-  const char* cpu_flags = getenv("LIBYUV_FLAGS");
-  if (cpu_flags) {
-    disable_cpu_flags_ = atoi(cpu_flags);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_flags)) {
-    disable_cpu_flags_ = LIBYUV_GET_FLAG(FLAGS_libyuv_flags);
-  }
-  const char* cpu_info = getenv("LIBYUV_CPU_INFO");
-  if (cpu_info) {
-    benchmark_cpu_info_ = atoi(cpu_info);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_cpu_info)) {
-    benchmark_cpu_info_ = LIBYUV_GET_FLAG(FLAGS_libyuv_cpu_info);
-  }
-  disable_cpu_flags_ = TestCpuEnv(disable_cpu_flags_);
-  benchmark_cpu_info_ = TestCpuEnv(benchmark_cpu_info_);
-  libyuv::MaskCpuFlags(benchmark_cpu_info_);
-  benchmark_pixels_div1280_ =
-      static_cast<int>((static_cast<double>(Abs(benchmark_width_)) *
-                            static_cast<double>(Abs(benchmark_height_)) *
-                            static_cast<double>(benchmark_iterations_) +
-                        1279.0) /
-                       1280.0);
-}
-
-LibYUVPlanarTest::LibYUVPlanarTest()
-    : benchmark_iterations_(1),
-      benchmark_width_(128),
-      benchmark_height_(72),
-      disable_cpu_flags_(1),
-      benchmark_cpu_info_(-1) {
-  const char* repeat = getenv("LIBYUV_REPEAT");
-  if (repeat) {
-    benchmark_iterations_ = atoi(repeat);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_repeat)) {
-    benchmark_iterations_ = LIBYUV_GET_FLAG(FLAGS_libyuv_repeat);
-  }
-  if (benchmark_iterations_ > 1) {
-    benchmark_width_ = 1280;
-    benchmark_height_ = 720;
-  }
-  const char* width = getenv("LIBYUV_WIDTH");
-  if (width) {
-    benchmark_width_ = atoi(width);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_width)) {
-    benchmark_width_ = LIBYUV_GET_FLAG(FLAGS_libyuv_width);
-  }
-  const char* height = getenv("LIBYUV_HEIGHT");
-  if (height) {
-    benchmark_height_ = atoi(height);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_height)) {
-    benchmark_height_ = LIBYUV_GET_FLAG(FLAGS_libyuv_height);
-  }
-  const char* cpu_flags = getenv("LIBYUV_FLAGS");
-  if (cpu_flags) {
-    disable_cpu_flags_ = atoi(cpu_flags);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_flags)) {
-    disable_cpu_flags_ = LIBYUV_GET_FLAG(FLAGS_libyuv_flags);
-  }
-  const char* cpu_info = getenv("LIBYUV_CPU_INFO");
-  if (cpu_info) {
-    benchmark_cpu_info_ = atoi(cpu_info);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_cpu_info)) {
-    benchmark_cpu_info_ = LIBYUV_GET_FLAG(FLAGS_libyuv_cpu_info);
-  }
-  disable_cpu_flags_ = TestCpuEnv(disable_cpu_flags_);
-  benchmark_cpu_info_ = TestCpuEnv(benchmark_cpu_info_);
-  libyuv::MaskCpuFlags(benchmark_cpu_info_);
-  benchmark_pixels_div1280_ =
-      static_cast<int>((static_cast<double>(Abs(benchmark_width_)) *
-                            static_cast<double>(Abs(benchmark_height_)) *
-                            static_cast<double>(benchmark_iterations_) +
-                        1279.0) /
-                       1280.0);
-}
-
-LibYUVBaseTest::LibYUVBaseTest()
-    : benchmark_iterations_(1),
-      benchmark_width_(128),
-      benchmark_height_(72),
-      disable_cpu_flags_(1),
-      benchmark_cpu_info_(-1) {
-  const char* repeat = getenv("LIBYUV_REPEAT");
-  if (repeat) {
-    benchmark_iterations_ = atoi(repeat);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_repeat)) {
-    benchmark_iterations_ = LIBYUV_GET_FLAG(FLAGS_libyuv_repeat);
-  }
-  if (benchmark_iterations_ > 1) {
-    benchmark_width_ = 1280;
-    benchmark_height_ = 720;
-  }
-  const char* width = getenv("LIBYUV_WIDTH");
-  if (width) {
-    benchmark_width_ = atoi(width);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_width)) {
-    benchmark_width_ = LIBYUV_GET_FLAG(FLAGS_libyuv_width);
-  }
-  const char* height = getenv("LIBYUV_HEIGHT");
-  if (height) {
-    benchmark_height_ = atoi(height);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_height)) {
-    benchmark_height_ = LIBYUV_GET_FLAG(FLAGS_libyuv_height);
-  }
-  const char* cpu_flags = getenv("LIBYUV_FLAGS");
-  if (cpu_flags) {
-    disable_cpu_flags_ = atoi(cpu_flags);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_flags)) {
-    disable_cpu_flags_ = LIBYUV_GET_FLAG(FLAGS_libyuv_flags);
-  }
-  const char* cpu_info = getenv("LIBYUV_CPU_INFO");
-  if (cpu_info) {
-    benchmark_cpu_info_ = atoi(cpu_info);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_cpu_info)) {
-    benchmark_cpu_info_ = LIBYUV_GET_FLAG(FLAGS_libyuv_cpu_info);
-  }
-  disable_cpu_flags_ = TestCpuEnv(disable_cpu_flags_);
-  benchmark_cpu_info_ = TestCpuEnv(benchmark_cpu_info_);
-  libyuv::MaskCpuFlags(benchmark_cpu_info_);
-  benchmark_pixels_div1280_ =
-      static_cast<int>((static_cast<double>(Abs(benchmark_width_)) *
-                            static_cast<double>(Abs(benchmark_height_)) *
-                            static_cast<double>(benchmark_iterations_) +
-                        1279.0) /
-                       1280.0);
-}
-
-LibYUVCompareTest::LibYUVCompareTest()
-    : benchmark_iterations_(1),
-      benchmark_width_(128),
-      benchmark_height_(72),
-      disable_cpu_flags_(1),
-      benchmark_cpu_info_(-1) {
-  const char* repeat = getenv("LIBYUV_REPEAT");
-  if (repeat) {
-    benchmark_iterations_ = atoi(repeat);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_repeat)) {
-    benchmark_iterations_ = LIBYUV_GET_FLAG(FLAGS_libyuv_repeat);
-  }
-  if (benchmark_iterations_ > 1) {
-    benchmark_width_ = 1280;
-    benchmark_height_ = 720;
-  }
-  const char* width = getenv("LIBYUV_WIDTH");
-  if (width) {
-    benchmark_width_ = atoi(width);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_width)) {
-    benchmark_width_ = LIBYUV_GET_FLAG(FLAGS_libyuv_width);
-  }
-  const char* height = getenv("LIBYUV_HEIGHT");
-  if (height) {
-    benchmark_height_ = atoi(height);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_height)) {
-    benchmark_height_ = LIBYUV_GET_FLAG(FLAGS_libyuv_height);
-  }
-  const char* cpu_flags = getenv("LIBYUV_FLAGS");
-  if (cpu_flags) {
-    disable_cpu_flags_ = atoi(cpu_flags);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_flags)) {
-    disable_cpu_flags_ = LIBYUV_GET_FLAG(FLAGS_libyuv_flags);
-  }
-  const char* cpu_info = getenv("LIBYUV_CPU_INFO");
-  if (cpu_info) {
-    benchmark_cpu_info_ = atoi(cpu_info);  // NOLINT
-  }
-  if (LIBYUV_GET_FLAG(FLAGS_libyuv_cpu_info)) {
-    benchmark_cpu_info_ = LIBYUV_GET_FLAG(FLAGS_libyuv_cpu_info);
-  }
-  disable_cpu_flags_ = TestCpuEnv(disable_cpu_flags_);
-  benchmark_cpu_info_ = TestCpuEnv(benchmark_cpu_info_);
-  libyuv::MaskCpuFlags(benchmark_cpu_info_);
-  benchmark_pixels_div1280_ =
-      static_cast<int>((static_cast<double>(Abs(benchmark_width_)) *
-                            static_cast<double>(Abs(benchmark_height_)) *
-                            static_cast<double>(benchmark_iterations_) +
-                        1279.0) /
-                       1280.0);
+static bool IsSanitizerBuild() {
+#if defined(LIBYUV_MSAN) || defined(THREAD_SANITIZER) || \
+    defined(__SANITIZE_THREAD__)
+  return true;
+#elif defined(__has_feature)
+#if __has_feature(memory_sanitizer) || __has_feature(thread_sanitizer)
+  return true;
+#else
+  return false;
+#endif
+#else
+  return false;
+#endif
 }
 
 int main(int argc, char** argv) {
@@ -634,5 +340,73 @@ int main(int argc, char** argv) {
 #ifdef LIBYUV_USE_ABSL_FLAGS
   absl::ParseCommandLine(argc, argv);
 #endif
-  return RUN_ALL_TESTS();
+
+  if (GTEST_FLAG_GET(list_tests)) {
+    return RUN_ALL_TESTS();
+  }
+
+  std::string isa_mode;
+  const char* env_isa = getenv("LIBYUV_ISA");
+  if (env_isa && *env_isa) {
+    isa_mode = env_isa;
+  }
+  std::string flag_isa = LIBYUV_GET_FLAG(FLAGS_libyuv_isa);
+  if (!flag_isa.empty()) {
+    isa_mode = flag_isa;
+  }
+
+  int repeat = 1;
+  const char* env_repeat = getenv("LIBYUV_REPEAT");
+  if (env_repeat) {
+    repeat = atoi(env_repeat);  // NOLINT
+  }
+  if (LIBYUV_GET_FLAG(FLAGS_libyuv_repeat)) {
+    repeat = LIBYUV_GET_FLAG(FLAGS_libyuv_repeat);
+  }
+
+  if (isa_mode.empty()) {
+    if (repeat > 1 || HasExplicitCpuOverride() || IsSanitizerBuild()) {
+      isa_mode = "max";
+    } else {
+      isa_mode = "all";
+    }
+  }
+
+  const int host_flags = libyuv::InitCpuFlags();
+  if (libyuv::test_utils::AsciiEqualsIgnoreCase(isa_mode.c_str(), "all")) {
+    libyuv::test_utils::CpuIsaTier tiers[8];
+    const int num_tiers =
+        libyuv::test_utils::GetSupportedCpuTiers(host_flags, tiers, 8);
+    if (num_tiers <= 1) {
+      g_active_isa_mask = 0;
+      g_is_max_cpu_tier = true;
+      return RUN_ALL_TESTS();
+    }
+    for (int i = 0; i < num_tiers; ++i) {
+      g_active_isa_mask = tiers[i].mask;
+      g_is_max_cpu_tier = (i == num_tiers - 1);
+      printf("\n[==========] Running ISA tier %d/%d: %s (0x%x)\n", i + 1,
+             num_tiers, tiers[i].name,
+             static_cast<unsigned int>(tiers[i].mask));
+      fflush(stdout);
+      int rc = RUN_ALL_TESTS();
+      if (rc != 0) {
+        fprintf(stderr, "FAILED on ISA tier: %s (0x%x)\n", tiers[i].name,
+                static_cast<unsigned int>(tiers[i].mask));
+        return rc;
+      }
+    }
+    return 0;
+  }
+
+  int tier_mask = 0;
+  if (libyuv::test_utils::FindCpuIsaTierMask(isa_mode.c_str(), host_flags,
+                                             &tier_mask)) {
+    g_active_isa_mask = (tier_mask == -1) ? 0 : tier_mask;
+    g_is_max_cpu_tier = (tier_mask == -1);
+    return RUN_ALL_TESTS();
+  }
+
+  fprintf(stderr, "Unknown LIBYUV_ISA mode: '%s'\n", isa_mode.c_str());
+  return 1;
 }

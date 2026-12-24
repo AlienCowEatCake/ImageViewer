@@ -10,6 +10,10 @@
 
 #include "libyuv/video_common.h"
 
+#include "libyuv/cpu_support.h"
+
+LIBYUV_OPTIMIZE_SIZE_BEGIN
+
 #ifdef __cplusplus
 namespace libyuv {
 extern "C" {
@@ -60,3 +64,5 @@ uint32_t CanonicalFourCC(uint32_t fourcc) {
 }  // extern "C"
 }  // namespace libyuv
 #endif
+
+LIBYUV_OPTIMIZE_SIZE_END

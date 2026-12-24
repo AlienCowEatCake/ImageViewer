@@ -142,7 +142,7 @@ int ARGBToRAW(const uint8_t* src_argb,
               int width,
               int height);
 
-// Convert ARGB To RGB565. Deprecated.
+// Convert ARGB To RGB565.
 LIBYUV_API
 int ARGBToRGB565(const uint8_t* src_argb,
                  int src_stride_argb,
@@ -151,7 +151,7 @@ int ARGBToRGB565(const uint8_t* src_argb,
                  int width,
                  int height);
 
-// Convert ARGB To RGB565 with 4x4 dither matrix (16 bytes). Deprecated.
+// Convert ARGB To RGB565 with 4x4 dither matrix (16 bytes).
 // Values in dither matrix from 0 to 7 recommended.
 // The order of the dither matrix is first byte is upper left.
 // TODO(fbarchard): Consider pointer to 2d array for dither4x4.
@@ -165,23 +165,23 @@ int ARGBToRGB565Dither(const uint8_t* src_argb,
                        int width,
                        int height);
 
+#ifndef LIBYUV_DISABLE_ARGB1555_4444
 // Convert ARGB To ARGB1555. Deprecated.
-LIBYUV_API
-int ARGBToARGB1555(const uint8_t* src_argb,
-                   int src_stride_argb,
-                   uint8_t* dst_argb1555,
-                   int dst_stride_argb1555,
-                   int width,
-                   int height);
+LIBYUV_API LIBYUV_DEPRECATED int ARGBToARGB1555(const uint8_t* src_argb,
+                                                int src_stride_argb,
+                                                uint8_t* dst_argb1555,
+                                                int dst_stride_argb1555,
+                                                int width,
+                                                int height);
 
 // Convert ARGB To ARGB4444. Deprecated.
-LIBYUV_API
-int ARGBToARGB4444(const uint8_t* src_argb,
-                   int src_stride_argb,
-                   uint8_t* dst_argb4444,
-                   int dst_stride_argb4444,
-                   int width,
-                   int height);
+LIBYUV_API LIBYUV_DEPRECATED int ARGBToARGB4444(const uint8_t* src_argb,
+                                                int src_stride_argb,
+                                                uint8_t* dst_argb4444,
+                                                int dst_stride_argb4444,
+                                                int width,
+                                                int height);
+#endif  // LIBYUV_DISABLE_ARGB1555_4444
 
 // Convert ARGB To I444.
 LIBYUV_API
@@ -211,6 +211,7 @@ int ARGBToI444Matrix(const uint8_t* src_argb,
                      int width,
                      int height);
 
+#ifndef LIBYUV_DISABLE_AR64
 // Convert ARGB to AR64.
 LIBYUV_API
 int ARGBToAR64(const uint8_t* src_argb,
@@ -234,6 +235,7 @@ int ARGBToAB64(const uint8_t* src_argb,
 
 // Convert ABGR to AR64.
 #define ABGRToAR64 ARGBToAB64
+#endif  // LIBYUV_DISABLE_AR64
 
 // Convert ARGB To I422.
 LIBYUV_API

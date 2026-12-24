@@ -22,6 +22,8 @@
 #if (!defined(LIBYUV_DISABLE_LSX) || !defined(LIBYUV_DISABLE_LASX)) && \
     defined(__loongarch_lp64)
 
+#ifndef LIBYUV_DISABLE_COMPARE
+
 #ifdef __cplusplus
 namespace libyuv {
 extern "C" {
@@ -757,3 +759,5 @@ uint32_t ARGBDetectRow_LASX(const uint8_t* argb, int width) {
 
 #endif  // (!defined(LIBYUV_DISABLE_LSX) || !defined(LIBYUV_DISABLE_LASX)) &&
         // defined(__loongarch_lp64)
+
+#endif  // LIBYUV_DISABLE_COMPARE

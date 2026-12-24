@@ -16,6 +16,8 @@
     (!defined(LIBYUV_DISABLE_RELAXEDSIMD) && defined(__wasm_relaxed_simd__))
 #include <wasm_simd128.h>
 
+#ifndef LIBYUV_DISABLE_COMPARE
+
 #ifdef __cplusplus
 namespace libyuv {
 extern "C" {
@@ -363,3 +365,5 @@ uint32_t ARGBDetectRow_WASMSIMD(const uint8_t* argb, int width) {
 #endif
 
 #endif  // !defined(LIBYUV_DISABLE_WASM) && defined(__wasm_simd128__)
+
+#endif  // LIBYUV_DISABLE_COMPARE

@@ -11,6 +11,8 @@
 #include "libyuv/rotate_row.h"
 #include "libyuv/row.h"
 
+LIBYUV_OPTIMIZE_SIZE_BEGIN
+
 #ifdef __cplusplus
 namespace libyuv {
 extern "C" {
@@ -198,3 +200,5 @@ void TransposeRGBWxH_C(const uint8_t* src,
 }  // extern "C"
 }  // namespace libyuv
 #endif
+
+LIBYUV_OPTIMIZE_SIZE_END

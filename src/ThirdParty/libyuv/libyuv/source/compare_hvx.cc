@@ -18,6 +18,8 @@
 #include <hvx_hexagon_protos.h>
 #include <string.h>
 
+#ifndef LIBYUV_DISABLE_COMPARE
+
 #ifdef __cplusplus
 namespace libyuv {
 extern "C" {
@@ -379,3 +381,5 @@ uint32_t ARGBDetectRow_HVX(const uint8_t* argb, int width) {
 #endif
 
 #endif  // !defined(LIBYUV_DISABLE_HVX) && defined(__HVX__)
+
+#endif  // LIBYUV_DISABLE_COMPARE

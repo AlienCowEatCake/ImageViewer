@@ -10,6 +10,7 @@ import("//build/config/features.gni")
 import("//build/config/sanitizers/sanitizers.gni")
 import("//testing/test.gni")
 import("libyuv.gni")
+import("system.gni")
 
 declare_args() {
   # Set to false to disable building with absl flags.
@@ -19,42 +20,6 @@ declare_args() {
   # Chromium projects that depends on libyuv, setting this flag
   # to true makes libyuv symbols visible inside that library.
   libyuv_symbols_visible = false
-}
-
-config("libyuv_config") {
-  include_dirs = [ "include" ]
-
-  # Define CHROMIUM to tell cpu_id to avoid sandbox unsafe system calls.
-  defines = [ "CHROMIUM" ]
-  if (libyuv_enable_rowwin) {
-    defines += [ "LIBYUV_ENABLE_ROWWIN=1" ]
-  }
-  if (!libyuv_use_neon) {
-    defines += [ "LIBYUV_DISABLE_NEON" ]
-  }
-  if (!libyuv_use_sve) {
-    defines += [ "LIBYUV_DISABLE_SVE" ]
-  }
-  if (!libyuv_use_sme) {
-    defines += [ "LIBYUV_DISABLE_SME" ]
-  }
-  if (libyuv_disable_rvv) {
-    defines += [ "LIBYUV_DISABLE_RVV" ]
-  } else if (libyuv_use_rvv) {
-    defines += [ "LIBYUV_RVV" ]
-  }
-  if (!libyuv_use_lsx) {
-    defines += [ "LIBYUV_DISABLE_LSX" ]
-  }
-  if (!libyuv_use_lasx) {
-    defines += [ "LIBYUV_DISABLE_LASX" ]
-  }
-  if (current_cpu == "wasm") {
-    cflags_cc = [
-      "-msimd128",
-      "-mrelaxed-simd",
-    ]
-  }
 }
 
 # This target is built when no specific target is specified on the command line.
@@ -74,254 +39,362 @@ group("default") {
   }
 }
 
-group("libyuv") {
-  all_dependent_configs = [ ":libyuv_config" ]
-  deps = []
+if (use_system_libyuv) {
+  import("//build/config/linux/pkg_config.gni")
+  import("//build/shim_headers.gni")
 
-  if (is_win && target_cpu == "x64" && current_toolchain == default_toolchain) {
-    # Compile with clang in order to get inline assembly
-    public_deps = [ ":libyuv_internal(//build/toolchain/win:win_clang_x64)" ]
-  } else {
-    public_deps = [ ":libyuv_internal" ]
+  # shim_headers() runs //tools/generate_shim_headers, which only exists in
+  # Chromium checkouts.
+  assert(build_with_chromium)
+  assert(is_linux || is_chromeos)
+
+  pkg_config("libyuv_config") {
+    packages = [ "libyuv" ]
+  }
+
+  shim_headers("libyuv_shim") {
+    root_path = "include"
+    headers = [
+      "libyuv.h",
+      "libyuv/basic_types.h",
+      "libyuv/compare.h",
+      "libyuv/compare_row.h",
+      "libyuv/convert.h",
+      "libyuv/convert_argb.h",
+      "libyuv/convert_from.h",
+      "libyuv/convert_from_argb.h",
+      "libyuv/cpu_id.h",
+      "libyuv/cpu_support.h",
+      "libyuv/mjpeg_decoder.h",
+      "libyuv/planar_functions.h",
+      "libyuv/rotate.h",
+      "libyuv/rotate_argb.h",
+      "libyuv/rotate_row.h",
+      "libyuv/row.h",
+      "libyuv/row_sve.h",
+      "libyuv/scale.h",
+      "libyuv/scale_argb.h",
+      "libyuv/scale_rgb.h",
+      "libyuv/scale_row.h",
+      "libyuv/scale_uv.h",
+      "libyuv/version.h",
+      "libyuv/video_common.h",
+    ]
+  }
+
+  group("libyuv") {
+    all_dependent_configs = [ ":libyuv_config" ]
+    public_deps = [ ":libyuv_shim" ]
+  }
+} else {
+  config("libyuv_config") {
+    include_dirs = [ "include" ]
+
+    # Define CHROMIUM to tell cpu_id to avoid sandbox unsafe system calls.
+    defines = [ "CHROMIUM" ]
+    if (libyuv_enable_rowwin) {
+      defines += [ "LIBYUV_ENABLE_ROWWIN=1" ]
+    }
+    if (libyuv_disable_sse) {
+      defines += [ "LIBYUV_DISABLE_SSE" ]
+    }
+    if (libyuv_disable_legacy) {
+      defines += [ "LIBYUV_DISABLE_LEGACY" ]
+    }
+    if (libyuv_disable_compare) {
+      defines += [ "LIBYUV_DISABLE_COMPARE" ]
+    }
+    if (libyuv_disable_effects) {
+      defines += [ "LIBYUV_DISABLE_EFFECTS" ]
+    }
+    if (libyuv_disable_argb1555_4444) {
+      defines += [ "LIBYUV_DISABLE_ARGB1555_4444" ]
+    }
+    if (libyuv_disable_ar64) {
+      defines += [ "LIBYUV_DISABLE_AR64" ]
+    }
+    if (libyuv_disable_legacy_api) {
+      defines += [ "LIBYUV_DISABLE_LEGACY_API" ]
+    }
+    if (!libyuv_use_neon) {
+      defines += [ "LIBYUV_DISABLE_NEON" ]
+    }
+    if (!libyuv_use_sve) {
+      defines += [ "LIBYUV_DISABLE_SVE" ]
+    }
+    if (!libyuv_use_sme) {
+      defines += [ "LIBYUV_DISABLE_SME" ]
+    }
+    if (libyuv_disable_rvv) {
+      defines += [ "LIBYUV_DISABLE_RVV" ]
+    } else if (libyuv_use_rvv) {
+      defines += [ "LIBYUV_RVV" ]
+    }
+    if (!libyuv_use_lsx) {
+      defines += [ "LIBYUV_DISABLE_LSX" ]
+    }
+    if (!libyuv_use_lasx) {
+      defines += [ "LIBYUV_DISABLE_LASX" ]
+    }
+    if (current_cpu == "wasm") {
+      cflags_cc = [
+        "-msimd128",
+        "-mrelaxed-simd",
+      ]
+    }
+  }
+
+  group("libyuv") {
+    all_dependent_configs = [ ":libyuv_config" ]
+    deps = []
+
+    if (is_win && target_cpu == "x64" &&
+        current_toolchain == default_toolchain) {
+      # Compile with clang in order to get inline assembly
+      public_deps = [ ":libyuv_internal(//build/toolchain/win:win_clang_x64)" ]
+    } else {
+      public_deps = [ ":libyuv_internal" ]
+    }
+
+    if (libyuv_use_neon) {
+      deps += [ ":libyuv_neon" ]
+    }
+
+    if (libyuv_use_sve) {
+      deps += [ ":libyuv_sve" ]
+    }
+
+    if (libyuv_use_sme) {
+      deps += [ ":libyuv_sme" ]
+    }
+
+    if (libyuv_use_rvv && !libyuv_disable_rvv) {
+      deps += [ ":libyuv_rvv" ]
+    }
+
+    if (!is_ios && !libyuv_disable_jpeg) {
+      # Make sure that clients of libyuv link with libjpeg. This can't go in
+      # libyuv_internal because in Windows x64 builds that will generate a clang
+      # build of libjpeg, and we don't want two copies.
+      deps += [ "//third_party:jpeg" ]
+    }
+  }
+
+  static_library("libyuv_internal") {
+    visibility = [ ":*" ]
+
+    sources = [
+      # Headers
+      "include/libyuv.h",
+      "include/libyuv/basic_types.h",
+      "include/libyuv/compare.h",
+      "include/libyuv/compare_row.h",
+      "include/libyuv/convert.h",
+      "include/libyuv/convert_argb.h",
+      "include/libyuv/convert_from.h",
+      "include/libyuv/convert_from_argb.h",
+      "include/libyuv/cpu_id.h",
+      "include/libyuv/cpu_support.h",
+      "include/libyuv/mjpeg_decoder.h",
+      "include/libyuv/planar_functions.h",
+      "include/libyuv/rotate.h",
+      "include/libyuv/rotate_argb.h",
+      "include/libyuv/rotate_row.h",
+      "include/libyuv/row.h",
+      "include/libyuv/row_sve.h",
+      "include/libyuv/scale.h",
+      "include/libyuv/scale_argb.h",
+      "include/libyuv/scale_rgb.h",
+      "include/libyuv/scale_row.h",
+      "include/libyuv/scale_uv.h",
+      "include/libyuv/version.h",
+      "include/libyuv/video_common.h",
+
+      # Source Files
+      "source/compare.cc",
+      "source/compare_common.cc",
+      "source/compare_gcc.cc",
+      "source/compare_hvx.cc",
+      "source/compare_la.cc",
+      "source/compare_wasm.cc",
+      "source/compare_win.cc",
+      "source/convert.cc",
+      "source/convert_argb.cc",
+      "source/convert_from.cc",
+      "source/convert_from_argb.cc",
+      "source/convert_jpeg.cc",
+      "source/convert_to_argb.cc",
+      "source/convert_to_i420.cc",
+      "source/cpu_id.cc",
+      "source/mjpeg_decoder.cc",
+      "source/mjpeg_validate.cc",
+      "source/planar_functions.cc",
+      "source/rotate.cc",
+      "source/rotate_any.cc",
+      "source/rotate_argb.cc",
+      "source/rotate_common.cc",
+      "source/rotate_gcc.cc",
+      "source/rotate_hvx.cc",
+      "source/rotate_la.cc",
+      "source/rotate_wasm.cc",
+      "source/rotate_win.cc",
+      "source/row_any.cc",
+      "source/row_common.cc",
+      "source/row_gcc.cc",
+      "source/row_hvx.cc",
+      "source/row_la.cc",
+      "source/row_wasm.cc",
+      "source/row_win.cc",
+      "source/scale.cc",
+      "source/scale_any.cc",
+      "source/scale_argb.cc",
+      "source/scale_common.cc",
+      "source/scale_gcc.cc",
+      "source/scale_hvx.cc",
+      "source/scale_la.cc",
+      "source/scale_rgb.cc",
+      "source/scale_uv.cc",
+      "source/scale_wasm.cc",
+      "source/scale_win.cc",
+      "source/video_common.cc",
+    ]
+
+    configs += [ ":libyuv_config" ]
+    defines = []
+    deps = []
+
+    if (libyuv_symbols_visible) {
+      configs -= [ "//build/config/gcc:symbol_visibility_hidden" ]
+      configs += [ "//build/config/gcc:symbol_visibility_default" ]
+    }
+
+    if ((!is_ios || use_blink) && !libyuv_disable_jpeg) {
+      defines += [ "HAVE_JPEG" ]
+
+      # Needed to pull in libjpeg headers. Can't add //third_party:jpeg to deps
+      # because in Windows x64 build it will get compiled with clang.
+      deps += [ "//third_party:jpeg_includes" ]
+    }
+
+    if (!is_debug) {
+      configs -= [ "//build/config/compiler:default_optimization" ]
+
+      # Enable optimize for speed (-O2) over size (-Os).
+      configs += [ "//build/config/compiler:optimize_max" ]
+    }
+
+    # To enable AVX2 or other cpu optimization, pass flag here
+    if (!is_win) {
+      cflags = [
+        # "-mpopcnt",
+        # "-mavx2",
+        # "-mfma",
+        "-ffp-contract=fast",  # Enable fma vectorization for NEON.
+      ]
+    }
   }
 
   if (libyuv_use_neon) {
-    deps += [ ":libyuv_neon" ]
+    static_library("libyuv_neon") {
+      sources = [
+        # ARM Source Files
+        "source/compare_neon.cc",
+        "source/compare_neon64.cc",
+        "source/rotate_neon.cc",
+        "source/rotate_neon64.cc",
+        "source/row_neon.cc",
+        "source/row_neon64.cc",
+        "source/scale_neon.cc",
+        "source/scale_neon64.cc",
+      ]
+
+      deps = [ ":libyuv_internal" ]
+
+      public_configs = [ ":libyuv_config" ]
+
+      if (current_cpu == "arm64") {
+        # The -march arguments below are incompatible with libc++ modules.
+        use_libcxx_modules = false
+
+        # TODO(thakis): Do we get this from global flags already? Is this
+        # needed?
+        cflags = [ "-march=armv8-a+dotprod+i8mm" ]
+      }
+    }
   }
 
   if (libyuv_use_sve) {
-    deps += [ ":libyuv_sve" ]
-  }
+    static_library("libyuv_sve") {
+      sources = [
+        "source/rotate_sve.cc",
+        "source/row_sve.cc",
+      ]
 
-  if (libyuv_use_sme) {
-    deps += [ ":libyuv_sme" ]
-  }
+      deps = [ ":libyuv_internal" ]
 
-  if (libyuv_use_rvv && !libyuv_disable_rvv) {
-    deps += [ ":libyuv_rvv" ]
-  }
+      public_configs = [ ":libyuv_config" ]
 
-  if (!is_ios && !libyuv_disable_jpeg) {
-    # Make sure that clients of libyuv link with libjpeg. This can't go in
-    # libyuv_internal because in Windows x64 builds that will generate a clang
-    # build of libjpeg, and we don't want two copies.
-    deps += [ "//third_party:jpeg" ]
-  }
-}
-
-static_library("libyuv_internal") {
-  visibility = [ ":*" ]
-
-  sources = [
-    # Headers
-    "include/libyuv.h",
-    "include/libyuv/basic_types.h",
-    "include/libyuv/compare.h",
-    "include/libyuv/compare_row.h",
-    "include/libyuv/convert.h",
-    "include/libyuv/convert_argb.h",
-    "include/libyuv/convert_from.h",
-    "include/libyuv/convert_from_argb.h",
-    "include/libyuv/cpu_id.h",
-    "include/libyuv/cpu_support.h",
-    "include/libyuv/mjpeg_decoder.h",
-    "include/libyuv/planar_functions.h",
-    "include/libyuv/rotate.h",
-    "include/libyuv/rotate_argb.h",
-    "include/libyuv/rotate_row.h",
-    "include/libyuv/row.h",
-    "include/libyuv/row_sve.h",
-    "include/libyuv/scale.h",
-    "include/libyuv/scale_argb.h",
-    "include/libyuv/scale_rgb.h",
-    "include/libyuv/scale_row.h",
-    "include/libyuv/scale_uv.h",
-    "include/libyuv/version.h",
-    "include/libyuv/video_common.h",
-
-    # Source Files
-    "source/compare.cc",
-    "source/compare_common.cc",
-    "source/compare_gcc.cc",
-    "source/compare_hvx.cc",
-    "source/compare_la.cc",
-    "source/compare_wasm.cc",
-    "source/compare_win.cc",
-    "source/convert.cc",
-    "source/convert_argb.cc",
-    "source/convert_from.cc",
-    "source/convert_from_argb.cc",
-    "source/convert_jpeg.cc",
-    "source/convert_to_argb.cc",
-    "source/convert_to_i420.cc",
-    "source/cpu_id.cc",
-    "source/mjpeg_decoder.cc",
-    "source/mjpeg_validate.cc",
-    "source/planar_functions.cc",
-    "source/rotate.cc",
-    "source/rotate_any.cc",
-    "source/rotate_argb.cc",
-    "source/rotate_common.cc",
-    "source/rotate_gcc.cc",
-    "source/rotate_hvx.cc",
-    "source/rotate_la.cc",
-    "source/rotate_wasm.cc",
-    "source/rotate_win.cc",
-    "source/row_any.cc",
-    "source/row_common.cc",
-    "source/row_gcc.cc",
-    "source/row_hvx.cc",
-    "source/row_la.cc",
-    "source/row_wasm.cc",
-    "source/row_win.cc",
-    "source/scale.cc",
-    "source/scale_any.cc",
-    "source/scale_argb.cc",
-    "source/scale_common.cc",
-    "source/scale_gcc.cc",
-    "source/scale_hvx.cc",
-    "source/scale_la.cc",
-    "source/scale_rgb.cc",
-    "source/scale_uv.cc",
-    "source/scale_wasm.cc",
-    "source/scale_win.cc",
-    "source/video_common.cc",
-  ]
-
-  configs += [ ":libyuv_config" ]
-  defines = []
-  deps = []
-
-  if (libyuv_symbols_visible) {
-    configs -= [ "//build/config/gcc:symbol_visibility_hidden" ]
-    configs += [ "//build/config/gcc:symbol_visibility_default" ]
-  }
-
-  if ((!is_ios || use_blink) && !libyuv_disable_jpeg) {
-    defines += [ "HAVE_JPEG" ]
-
-    # Needed to pull in libjpeg headers. Can't add //third_party:jpeg to deps
-    # because in Windows x64 build it will get compiled with clang.
-    deps += [ "//third_party:jpeg_includes" ]
-  }
-
-  if (!is_debug) {
-    configs -= [ "//build/config/compiler:default_optimization" ]
-
-    # Enable optimize for speed (-O2) over size (-Os).
-    configs += [ "//build/config/compiler:optimize_max" ]
-  }
-
-  # To enable AVX2 or other cpu optimization, pass flag here
-  if (!is_win) {
-    cflags = [
-      # "-mpopcnt",
-      # "-mavx2",
-      # "-mfma",
-      "-ffp-contract=fast",  # Enable fma vectorization for NEON.
-    ]
-  }
-}
-
-if (libyuv_use_neon) {
-  static_library("libyuv_neon") {
-    sources = [
-      # ARM Source Files
-      "source/compare_neon.cc",
-      "source/compare_neon64.cc",
-      "source/rotate_neon.cc",
-      "source/rotate_neon64.cc",
-      "source/row_neon.cc",
-      "source/row_neon64.cc",
-      "source/scale_neon.cc",
-      "source/scale_neon64.cc",
-    ]
-
-    deps = [ ":libyuv_internal" ]
-
-    public_configs = [ ":libyuv_config" ]
-
-    if (current_cpu == "arm64") {
       # The -march arguments below are incompatible with libc++ modules.
       use_libcxx_modules = false
 
-      # TODO(thakis): Do we get this from global flags already? Is this needed?
-      cflags = [ "-march=armv8-a+dotprod+i8mm" ]
+      # SVE2 is an Armv9-A feature, but use Armv8.5-A for compatibility.
+      cflags = [ "-march=armv8.5-a+i8mm+sve2" ]
     }
   }
-}
 
-if (libyuv_use_sve) {
-  static_library("libyuv_sve") {
-    sources = [
-      "source/rotate_sve.cc",
-      "source/row_sve.cc",
-    ]
+  if (libyuv_use_sme) {
+    static_library("libyuv_sme") {
+      sources = [
+        "source/rotate_sme.cc",
+        "source/row_sme.cc",
+        "source/scale_sme.cc",
+      ]
 
-    deps = [ ":libyuv_internal" ]
+      deps = [ ":libyuv_internal" ]
 
-    public_configs = [ ":libyuv_config" ]
+      public_configs = [ ":libyuv_config" ]
 
-    # The -march arguments below are incompatible with libc++ modules.
-    use_libcxx_modules = false
+      # The -march arguments below are incompatible with libc++ modules.
+      use_libcxx_modules = false
 
-    # SVE2 is an Armv9-A feature, but use Armv8.5-A for compatibility.
-    cflags = [ "-march=armv8.5-a+i8mm+sve2" ]
-  }
-}
-
-if (libyuv_use_sme) {
-  static_library("libyuv_sme") {
-    sources = [
-      "source/rotate_sme.cc",
-      "source/row_sme.cc",
-      "source/scale_sme.cc",
-    ]
-
-    deps = [ ":libyuv_internal" ]
-
-    public_configs = [ ":libyuv_config" ]
-
-    # The -march arguments below are incompatible with libc++ modules.
-    use_libcxx_modules = false
-
-    # SME is an Armv9-A feature, but use Armv8.5-A for compatibility with
-    # processors like Apple M4/M5/M6 that support SME without SVE.
-    if (is_clang) {
-      cflags = [ "-march=armv8.5-a+i8mm+sme" ]
-    } else {
-      cflags = [ "-march=armv8.5-a+i8mm+sve2+sme" ]
+      # SME is an Armv9-A feature, but use Armv8.5-A for compatibility with
+      # processors like Apple M4/M5/M6 that support SME without SVE.
+      if (is_clang) {
+        cflags = [ "-march=armv8.5-a+i8mm+sme" ]
+      } else {
+        cflags = [ "-march=armv8.5-a+i8mm+sve2+sme" ]
+      }
     }
   }
-}
 
-if (libyuv_use_rvv && !libyuv_disable_rvv) {
-  static_library("libyuv_rvv") {
-    sources = [
-      "source/rotate_rvv.cc",
-      "source/row_rvv.cc",
-      "source/scale_rvv.cc",
-    ]
-
-    deps = [ ":libyuv_internal" ]
-
-    public_configs = [ ":libyuv_config" ]
-
-    # The -march arguments below are incompatible with libc++ modules.
-    use_libcxx_modules = false
-
-    if (current_cpu == "riscv64") {
-      cflags = [
-        "-march=rv64gcv",
-        "-fno-tree-vectorize",
-        "-fno-tree-slp-vectorize",
+  if (libyuv_use_rvv && !libyuv_disable_rvv) {
+    static_library("libyuv_rvv") {
+      sources = [
+        "source/rotate_rvv.cc",
+        "source/row_rvv.cc",
+        "source/scale_rvv.cc",
       ]
-    } else {
-      cflags = [
-        "-march=rv32gcv",
-        "-fno-tree-vectorize",
-        "-fno-tree-slp-vectorize",
-      ]
+
+      deps = [ ":libyuv_internal" ]
+
+      public_configs = [ ":libyuv_config" ]
+
+      # The -march arguments below are incompatible with libc++ modules.
+      use_libcxx_modules = false
+
+      if (current_cpu == "riscv64") {
+        cflags = [
+          "-march=rv64gcv",
+          "-fno-tree-vectorize",
+          "-fno-tree-slp-vectorize",
+        ]
+      } else {
+        cflags = [
+          "-march=rv32gcv",
+          "-fno-tree-vectorize",
+          "-fno-tree-slp-vectorize",
+        ]
+      }
     }
   }
 }
@@ -384,6 +457,7 @@ if (libyuv_include_tests) {
       "unit_test/scale_rgb_test.cc",
       "unit_test/scale_test.cc",
       "unit_test/scale_uv_test.cc",
+      "unit_test/test_utils.h",
       "unit_test/unit_test.cc",
       "unit_test/unit_test.h",
       "unit_test/video_common_test.cc",

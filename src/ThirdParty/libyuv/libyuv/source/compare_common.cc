@@ -14,6 +14,10 @@
 
 #include "libyuv/video_common.h"
 
+#ifndef LIBYUV_DISABLE_COMPARE
+
+LIBYUV_OPTIMIZE_SIZE_BEGIN
+
 #ifdef __cplusplus
 namespace libyuv {
 extern "C" {
@@ -203,3 +207,7 @@ uint32_t ARGBDetectRow_C(const uint8_t* argb, int width) {
 }  // extern "C"
 }  // namespace libyuv
 #endif
+
+LIBYUV_OPTIMIZE_SIZE_END
+
+#endif  // LIBYUV_DISABLE_COMPARE

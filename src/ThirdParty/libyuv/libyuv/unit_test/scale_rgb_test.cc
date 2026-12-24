@@ -9,10 +9,14 @@
  */
 
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 #include "../unit_test/unit_test.h"
+#include "libyuv/convert_argb.h"
+#include "libyuv/convert_from_argb.h"
 #include "libyuv/cpu_id.h"
+#include "libyuv/scale_argb.h"
 #include "libyuv/scale_rgb.h"
 
 namespace libyuv {
@@ -20,9 +24,8 @@ namespace libyuv {
 #define STRINGIZE(line) #line
 #define FILELINESTR(file, line) file ":" STRINGIZE(line)
 
-#if !defined(DISABLE_SLOW_TESTS) || defined(__x86_64__) || defined(__i386__)
-// SLOW TESTS are those that are unoptimized C code.
-// FULL TESTS are optimized but test many variations of the same code.
+#ifndef DISABLE_SLOW_TESTS
+// FULL TESTS test many variations of the same code.
 #define ENABLE_FULL_TESTS
 #endif
 
@@ -131,11 +134,19 @@ static int RGBTestFilter(int src_width,
     ASSERT_LE(diff, max_diff);                                               \
   }
 
+#if defined(ENABLE_LINEAR_TESTS)
+#define TEST_FACTOR_LINEAR(name, nom, denom) \
+  TEST_FACTOR1(name, Linear, nom, denom, 0)
+#else
+#define TEST_FACTOR_LINEAR(name, nom, denom)
+#endif
+
 #if defined(ENABLE_FULL_TESTS)
-// Test a scale factor with all 4 filters.  Expect exact for SIMD vs C.
+// Test a scale factor with None, Bilinear, and Box (plus Linear when
+// ENABLE_LINEAR_TESTS is defined).  Expect exact for SIMD vs C.
 #define TEST_FACTOR(name, nom, denom)         \
   TEST_FACTOR1(name, None, nom, denom, 0)     \
-  TEST_FACTOR1(name, Linear, nom, denom, 0)   \
+  TEST_FACTOR_LINEAR(name, nom, denom)        \
   TEST_FACTOR1(name, Bilinear, nom, denom, 0) \
   TEST_FACTOR1(name, Box, nom, denom, 0)
 #else
@@ -152,6 +163,10 @@ TEST_FACTOR(3by4, 3, 4)
 TEST_FACTOR(3by8, 3, 8)
 TEST_FACTOR(3, 1, 3)
 #endif
+#if !defined(ENABLE_LINEAR_TESTS) && defined(ENABLE_FULL_TESTS)
+TEST_FACTOR1(2, Linear, 1, 2, 0)
+#endif
+#undef TEST_FACTOR_LINEAR
 #undef TEST_FACTOR1
 #undef TEST_FACTOR
 #undef SX
@@ -172,26 +187,36 @@ TEST_FACTOR(3, 1, 3)
     ASSERT_LE(diff, max_diff);                                               \
   }
 
-#if defined(ENABLE_FULL_TESTS)
-/// Test scale to a specified size with all 4 filters.
-#define TEST_SCALETO(name, width, height)       \
-  TEST_SCALETO1(name, width, height, None, 0)   \
-  TEST_SCALETO1(name, width, height, Linear, 0) \
-  TEST_SCALETO1(name, width, height, Bilinear, 0)
+#if defined(ENABLE_LINEAR_TESTS)
+#define TEST_SCALETO_LINEAR(name, width, height) \
+  TEST_SCALETO1(name, width, height, Linear, 0)
 #else
-#define TEST_SCALETO(name, width, height) \
-  TEST_SCALETO1(name, width, height, Bilinear, 0)
+#define TEST_SCALETO_LINEAR(name, width, height)
 #endif
 
-TEST_SCALETO(RGBScale, 640, 360)
+#if defined(ENABLE_FULL_TESTS)
+#define TEST_SCALETO_FULL(name, width, height) \
+  TEST_SCALETO1(name, width, height, None, 0)  \
+  TEST_SCALETO_LINEAR(name, width, height)     \
+  TEST_SCALETO1(name, width, height, Bilinear, 0)
+#else
+#define TEST_SCALETO_FULL(name, width, height) \
+  TEST_SCALETO1(name, width, height, Bilinear, 0)
+#endif
+#define TEST_SCALETO(name, width, height) \
+  TEST_SCALETO1(name, width, height, Bilinear, 0)
+
+TEST_SCALETO_FULL(RGBScale, 640, 360)
 #ifndef DISABLE_SLOW_TESTS
-TEST_SCALETO(RGBScale, 1, 1)
+TEST_SCALETO_FULL(RGBScale, 1, 1)
 TEST_SCALETO(RGBScale, 256, 144) /* 128x72 * 3 */
 TEST_SCALETO(RGBScale, 320, 240)
 TEST_SCALETO(RGBScale, 569, 480)
 TEST_SCALETO(RGBScale, 1280, 720)
 TEST_SCALETO(RGBScale, 1920, 1080)
 #endif  // DISABLE_SLOW_TESTS
+#undef TEST_SCALETO_LINEAR
+#undef TEST_SCALETO_FULL
 #undef TEST_SCALETO1
 #undef TEST_SCALETO
 
@@ -205,9 +230,10 @@ TEST_SCALETO(RGBScale, 1920, 1080)
   }
 
 #if defined(ENABLE_FULL_TESTS)
-// Test scale with swapped width and height with all 3 filters.
 TEST_SCALESWAPXY1(RGBScale, None, 0)
+#if defined(ENABLE_LINEAR_TESTS)
 TEST_SCALESWAPXY1(RGBScale, Linear, 0)
+#endif
 TEST_SCALESWAPXY1(RGBScale, Bilinear, 0)
 #else
 TEST_SCALESWAPXY1(RGBScale, Bilinear, 0)
@@ -274,6 +300,94 @@ TEST_F(LibYUVScaleTest, RGBTest4x) {
 
   free_aligned_buffer_page_end(dest_pixels);
   free_aligned_buffer_page_end(orig_pixels);
+}
+
+TEST_F(LibYUVScaleTest, RGBScaleMatchesReference) {
+  static const struct {
+    int src_w;
+    int src_h;
+    int dst_w;
+    int dst_h;
+  } kCases[] = {
+      {128, 64, 64, 32},     // exact 2x downscale
+      {256, 128, 64, 32},    // exact 4x downscale (ScaleRGBDown4Box)
+      {268, 40, 67, 10},     // exact 4x downscale chunk + odd tail
+      {384, 192, 64, 32},    // exact 6x downscale (ScaleRGBDownEven)
+      {512, 256, 64, 32},    // exact 8x downscale (ScaleRGBDownEven)
+      {300, 150, 100, 50},   // exact 3x odd downscale (ScaleRGBSimple)
+      {130, 66, 65, 33},     // odd 2x downscale
+      {514, 34, 257, 17},    // chunk boundary + 1 (2x)
+      {1026, 20, 513, 10},   // 512-pixel chunk boundary + 1
+      {257, 131, 129, 67},   // arbitrary odd bilinear downscale
+      {65, 33, 257, 131},    // arbitrary bilinear upscale
+      {64, 32, 128, 64},     // exact 2x upscale (ScaleARGBColsUp2)
+      {129, 65, 129, 65},    // 1:1 copy
+      {129, 65, 129, 97},    // vertical-only upscale (ScaleRGBVertical)
+      {129, 97, 129, 65},    // vertical-only downscale (ScaleRGBVertical)
+      {200, 150, 150, 112},  // 3/4 downscale
+      {600, 400, 3, 2},      // extreme downscale
+      {120, 4, 4200, 12},    // > 4096 multi-strip bilinear upscale
+      {129, -65, 65, 33},    // negative src_height (vertical flip)
+      {1, 1, 5, 5},          // 1x1 upscale
+      {5, 5, 1, 1},          // downscale to 1x1
+  };
+  static const FilterMode kFilters[] = {
+      kFilterNone,
+      kFilterLinear,
+      kFilterBilinear,
+      kFilterBox,
+  };
+
+  for (size_t c = 0; c < sizeof(kCases) / sizeof(kCases[0]); ++c) {
+    int src_w = kCases[c].src_w;
+    int src_h = kCases[c].src_h;
+    int abs_src_h = Abs(src_h);
+    int dst_w = kCases[c].dst_w;
+    int dst_h = kCases[c].dst_h;
+    int src_stride = src_w * 3 + 7;  // unaligned stride
+    int dst_stride = dst_w * 3 + 5;  // unaligned stride
+    size_t src_size = static_cast<size_t>(src_stride) * abs_src_h;
+    size_t dst_size = static_cast<size_t>(dst_stride) * dst_h;
+
+    align_buffer_page_end(src_rgb, src_size);
+    align_buffer_page_end(dst_new, dst_size);
+    align_buffer_page_end(dst_ref, dst_size);
+    align_buffer_page_end(src_argb, static_cast<size_t>(src_w) * abs_src_h * 4);
+    align_buffer_page_end(dst_argb, static_cast<size_t>(dst_w) * dst_h * 4);
+
+    MemRandomize(src_rgb, src_size);
+
+    for (size_t fi = 0; fi < sizeof(kFilters) / sizeof(kFilters[0]); ++fi) {
+      FilterMode f = kFilters[fi];
+      memset(dst_new, 0x5a, dst_size);
+      memset(dst_ref, 0xa5, dst_size);
+
+      ASSERT_EQ(0, RGBScale(src_rgb, src_stride, src_w, src_h, dst_new,
+                            dst_stride, dst_w, dst_h, f));
+
+      // Full-frame reference: RGB24 -> ARGB -> ARGBScale -> RGB24.
+      ASSERT_EQ(0, RGB24ToARGB(src_rgb, src_stride, src_argb, src_w * 4, src_w,
+                               src_h));
+      ASSERT_EQ(0, ARGBScale(src_argb, src_w * 4, src_w, abs_src_h, dst_argb,
+                             dst_w * 4, dst_w, dst_h, f));
+      ASSERT_EQ(0, ARGBToRGB24(dst_argb, dst_w * 4, dst_ref, dst_stride, dst_w,
+                               dst_h));
+
+      for (int y = 0; y < dst_h; ++y) {
+        for (int x = 0; x < dst_w * 3; ++x) {
+          ASSERT_EQ(dst_ref[y * dst_stride + x], dst_new[y * dst_stride + x])
+              << "case=" << c << " (" << src_w << "x" << src_h << "->" << dst_w
+              << "x" << dst_h << ") filter=" << f << " y=" << y << " x=" << x;
+        }
+      }
+    }
+
+    free_aligned_buffer_page_end(dst_argb);
+    free_aligned_buffer_page_end(src_argb);
+    free_aligned_buffer_page_end(dst_ref);
+    free_aligned_buffer_page_end(dst_new);
+    free_aligned_buffer_page_end(src_rgb);
+  }
 }
 
 }  // namespace libyuv

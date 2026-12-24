@@ -13,6 +13,8 @@
 #include <assert.h>
 #include <string.h>  // For memset.
 
+LIBYUV_OPTIMIZE_SIZE_BEGIN
+
 #ifdef __cplusplus
 namespace libyuv {
 extern "C" {
@@ -96,7 +98,7 @@ ANY41(MergeARGBRow_Any_WASMSIMD, MergeARGBRow_WASMSIMD, 0, 0, 4, 15)
     memcpy(vin + 64, u_buf + (np >> UVSHIFT), SS(r, UVSHIFT));               \
     memcpy(vin + 128, v_buf + (np >> UVSHIFT), SS(r, UVSHIFT));              \
     memcpy(vin + 192, a_buf + np, r);                                        \
-    if (width & 1) {                                                         \
+    if ((width & 1) && UVSHIFT == 0) {                                       \
       vin[64 + SS(r, UVSHIFT)] = vin[64 + SS(r, UVSHIFT) - 1];               \
       vin[128 + SS(r, UVSHIFT)] = vin[128 + SS(r, UVSHIFT) - 1];             \
     }                                                                        \
@@ -131,6 +133,12 @@ ANY41C(I422AlphaToARGBRow_Any_LASX, I422AlphaToARGBRow_LASX, 1, 0, 4, 15)
 #endif
 #ifdef HAS_I444ALPHATOARGBROW_WASMSIMD
 ANY41C(I444AlphaToARGBRow_Any_WASMSIMD, I444AlphaToARGBRow_WASMSIMD, 0, 0, 4, 7)
+#endif
+#ifdef HAS_I444ALPHATOARGBROW_LSX
+ANY41C(I444AlphaToARGBRow_Any_LSX, I444AlphaToARGBRow_LSX, 0, 0, 4, 7)
+#endif
+#ifdef HAS_I444ALPHATOARGBROW_LASX
+ANY41C(I444AlphaToARGBRow_Any_LASX, I444AlphaToARGBRow_LASX, 0, 0, 4, 15)
 #endif
 #ifdef HAS_I422ALPHATOARGBROW_WASMSIMD
 ANY41C(I422AlphaToARGBRow_Any_WASMSIMD, I422AlphaToARGBRow_WASMSIMD, 1, 0, 4, 7)
@@ -527,7 +535,7 @@ ANY31(I422ToUYVYRow_Any_WASMSIMD, I422ToUYVYRow_WASMSIMD, 1, 1, 4, 15)
     memcpy(vin, y_buf + np, r);                                            \
     memcpy(vin + 128, u_buf + (np >> UVSHIFT), SS(r, UVSHIFT));            \
     memcpy(vin + 256, v_buf + (np >> UVSHIFT), SS(r, UVSHIFT));            \
-    if (width & 1) {                                                       \
+    if ((width & 1) && UVSHIFT == 0) {                                     \
       vin[128 + SS(r, UVSHIFT)] = vin[128 + SS(r, UVSHIFT) - 1];           \
       vin[256 + SS(r, UVSHIFT)] = vin[256 + SS(r, UVSHIFT) - 1];           \
     }                                                                      \
@@ -600,24 +608,42 @@ ANY31C(I444ToARGBRow_Any_NEON, I444ToARGBRow_NEON, 0, 0, 4, 7)
 ANY31C(I422ToARGBRow_Any_NEON, I422ToARGBRow_NEON, 1, 0, 4, 7)
 ANY31C(I422ToRGBARow_Any_NEON, I422ToRGBARow_NEON, 1, 0, 4, 7)
 ANY31C(I422ToRGB24Row_Any_NEON, I422ToRGB24Row_NEON, 1, 0, 3, 7)
+#endif
+#ifdef HAS_I422TOARGB4444ROW_NEON
 ANY31C(I422ToARGB4444Row_Any_NEON, I422ToARGB4444Row_NEON, 1, 0, 2, 7)
+#endif
+#ifdef HAS_I422TOARGB1555ROW_NEON
 ANY31C(I422ToARGB1555Row_Any_NEON, I422ToARGB1555Row_NEON, 1, 0, 2, 7)
+#endif
+#ifdef HAS_I422TORGB565ROW_NEON
 ANY31C(I422ToRGB565Row_Any_NEON, I422ToRGB565Row_NEON, 1, 0, 2, 7)
 #endif
 #ifdef HAS_I422TOARGBROW_LSX
 ANY31C(I422ToARGBRow_Any_LSX, I422ToARGBRow_LSX, 1, 0, 4, 7)
 ANY31C(I422ToRGBARow_Any_LSX, I422ToRGBARow_LSX, 1, 0, 4, 7)
 ANY31C(I422ToRGB24Row_Any_LSX, I422ToRGB24Row_LSX, 1, 0, 3, 7)
+#endif
+#ifdef HAS_I422TORGB565ROW_LSX
 ANY31C(I422ToRGB565Row_Any_LSX, I422ToRGB565Row_LSX, 1, 0, 2, 7)
+#endif
+#ifdef HAS_I422TOARGB4444ROW_LSX
 ANY31C(I422ToARGB4444Row_Any_LSX, I422ToARGB4444Row_LSX, 1, 0, 2, 7)
+#endif
+#ifdef HAS_I422TOARGB1555ROW_LSX
 ANY31C(I422ToARGB1555Row_Any_LSX, I422ToARGB1555Row_LSX, 1, 0, 2, 7)
 #endif
 #ifdef HAS_I422TOARGBROW_LASX
 ANY31C(I422ToARGBRow_Any_LASX, I422ToARGBRow_LASX, 1, 0, 4, 15)
 ANY31C(I422ToRGBARow_Any_LASX, I422ToRGBARow_LASX, 1, 0, 4, 15)
 ANY31C(I422ToRGB24Row_Any_LASX, I422ToRGB24Row_LASX, 1, 0, 3, 15)
+#endif
+#ifdef HAS_I422TORGB565ROW_LASX
 ANY31C(I422ToRGB565Row_Any_LASX, I422ToRGB565Row_LASX, 1, 0, 2, 15)
+#endif
+#ifdef HAS_I422TOARGB4444ROW_LASX
 ANY31C(I422ToARGB4444Row_Any_LASX, I422ToARGB4444Row_LASX, 1, 0, 2, 15)
+#endif
+#ifdef HAS_I422TOARGB1555ROW_LASX
 ANY31C(I422ToARGB1555Row_Any_LASX, I422ToARGB1555Row_LASX, 1, 0, 2, 15)
 #endif
 #ifdef HAS_I444TOARGBROW_LSX
@@ -1032,6 +1058,15 @@ ANY21(NV21ToYUV24Row_Any_SSSE3, NV21ToYUV24Row_SSSE3, 1, 1, 2, 3, 15)
 #ifdef HAS_NV21TOYUV24ROW_AVX2
 ANY21(NV21ToYUV24Row_Any_AVX2, NV21ToYUV24Row_AVX2, 1, 1, 2, 3, 31)
 #endif
+#ifdef HAS_NV21TOYUV24ROW_WASMSIMD
+ANY21(NV21ToYUV24Row_Any_WASMSIMD, NV21ToYUV24Row_WASMSIMD, 1, 1, 2, 3, 15)
+#endif
+#ifdef HAS_NV21TOYUV24ROW_LSX
+ANY21(NV21ToYUV24Row_Any_LSX, NV21ToYUV24Row_LSX, 1, 1, 2, 3, 15)
+#endif
+#ifdef HAS_NV21TOYUV24ROW_LASX
+ANY21(NV21ToYUV24Row_Any_LASX, NV21ToYUV24Row_LASX, 1, 1, 2, 3, 31)
+#endif
 // Math functions.
 #ifdef HAS_ARGBMULTIPLYROW_SSE2
 ANY21(ARGBMultiplyRow_Any_SSE2, ARGBMultiplyRow_SSE2, 0, 4, 4, 4, 3)
@@ -1161,6 +1196,9 @@ ANY21(SobelToPlaneRow_Any_WASMSIMD, SobelToPlaneRow_WASMSIMD, 0, 1, 1, 1, 15)
 #endif
 #ifdef HAS_SOBELXYROW_WASMSIMD
 ANY21(SobelXYRow_Any_WASMSIMD, SobelXYRow_WASMSIMD, 0, 1, 1, 4, 15)
+#endif
+#ifdef HAS_SOBELTOPLANEROW_HVX
+ANY21(SobelToPlaneRow_Any_HVX, SobelToPlaneRow_HVX, 0, 1, 1, 1, 127)
 #endif
 #undef ANY21
 
@@ -1765,23 +1803,43 @@ ANY11(ARGB4444ToARGBRow_Any_AVX2, ARGB4444ToARGBRow_AVX2, 0, 2, 4, 15)
 #if defined(HAS_ARGBTORGB24ROW_NEON)
 ANY11(ARGBToRGB24Row_Any_NEON, ARGBToRGB24Row_NEON, 0, 4, 3, 15)
 ANY11(ARGBToRAWRow_Any_NEON, ARGBToRAWRow_NEON, 0, 4, 3, 7)
+#endif
+#if defined(HAS_ARGBTORGB565ROW_NEON)
 ANY11(ARGBToRGB565Row_Any_NEON, ARGBToRGB565Row_NEON, 0, 4, 2, 7)
+#endif
+#if defined(HAS_ARGBTOARGB1555ROW_NEON)
 ANY11(ARGBToARGB1555Row_Any_NEON, ARGBToARGB1555Row_NEON, 0, 4, 2, 7)
+#endif
+#if defined(HAS_ARGBTOARGB4444ROW_NEON)
 ANY11(ARGBToARGB4444Row_Any_NEON, ARGBToARGB4444Row_NEON, 0, 4, 2, 7)
+#endif
+#if defined(HAS_ARGBTORGB24ROW_NEON)
 ANY11(J400ToARGBRow_Any_NEON, J400ToARGBRow_NEON, 0, 1, 4, 7)
 #endif
 #if defined(HAS_ARGBTORGB24ROW_LSX)
 ANY11(ARGBToRGB24Row_Any_LSX, ARGBToRGB24Row_LSX, 0, 4, 3, 15)
 ANY11(ARGBToRAWRow_Any_LSX, ARGBToRAWRow_LSX, 0, 4, 3, 15)
+#endif
+#if defined(HAS_ARGBTORGB565ROW_LSX)
 ANY11(ARGBToRGB565Row_Any_LSX, ARGBToRGB565Row_LSX, 0, 4, 2, 7)
+#endif
+#if defined(HAS_ARGBTOARGB1555ROW_LSX)
 ANY11(ARGBToARGB1555Row_Any_LSX, ARGBToARGB1555Row_LSX, 0, 4, 2, 7)
+#endif
+#if defined(HAS_ARGBTOARGB4444ROW_LSX)
 ANY11(ARGBToARGB4444Row_Any_LSX, ARGBToARGB4444Row_LSX, 0, 4, 2, 7)
 #endif
 #if defined(HAS_ARGBTORGB24ROW_LASX)
 ANY11(ARGBToRGB24Row_Any_LASX, ARGBToRGB24Row_LASX, 0, 4, 3, 31)
 ANY11(ARGBToRAWRow_Any_LASX, ARGBToRAWRow_LASX, 0, 4, 3, 31)
+#endif
+#if defined(HAS_ARGBTORGB565ROW_LASX)
 ANY11(ARGBToRGB565Row_Any_LASX, ARGBToRGB565Row_LASX, 0, 4, 2, 15)
+#endif
+#if defined(HAS_ARGBTOARGB1555ROW_LASX)
 ANY11(ARGBToARGB1555Row_Any_LASX, ARGBToARGB1555Row_LASX, 0, 4, 2, 15)
+#endif
+#if defined(HAS_ARGBTOARGB4444ROW_LASX)
 ANY11(ARGBToARGB4444Row_Any_LASX, ARGBToARGB4444Row_LASX, 0, 4, 2, 15)
 #endif
 #if defined(HAS_J400TOARGBROW_LSX)
@@ -1822,6 +1880,21 @@ ANY11(ARGB1555ToYRow_Any_AVX2, ARGB1555ToYRow_AVX2, 0, 2, 1, 31)
 #endif
 #ifdef HAS_ARGB4444TOYROW_AVX2
 ANY11(ARGB4444ToYRow_Any_AVX2, ARGB4444ToYRow_AVX2, 0, 2, 1, 31)
+#endif
+#ifdef HAS_RGB565TOYROW_WASMSIMD
+ANY11(RGB565ToYRow_Any_WASMSIMD, RGB565ToYRow_WASMSIMD, 0, 2, 1, 15)
+#endif
+#ifdef HAS_ARGB1555TOYROW_WASMSIMD
+ANY11(ARGB1555ToYRow_Any_WASMSIMD, ARGB1555ToYRow_WASMSIMD, 0, 2, 1, 15)
+#endif
+#ifdef HAS_ARGB4444TOYROW_WASMSIMD
+ANY11(ARGB4444ToYRow_Any_WASMSIMD, ARGB4444ToYRow_WASMSIMD, 0, 2, 1, 15)
+#endif
+#ifdef HAS_ARGB4444TOYROW_LSX
+ANY11(ARGB4444ToYRow_Any_LSX, ARGB4444ToYRow_LSX, 0, 2, 1, 7)
+#endif
+#ifdef HAS_ARGB4444TOYROW_LASX
+ANY11(ARGB4444ToYRow_Any_LASX, ARGB4444ToYRow_LASX, 0, 2, 1, 15)
 #endif
 #ifdef HAS_RGB565TOYROW_NEON
 ANY11(RGB565ToYRow_Any_NEON, RGB565ToYRow_NEON, 0, 2, 1, 15)
@@ -2024,6 +2097,24 @@ ANY11(ARGBToARGB1555Row_Any_WASMSIMD, ARGBToARGB1555Row_WASMSIMD, 0, 4, 2, 7)
 #endif
 #ifdef HAS_ARGBTOARGB4444ROW_WASMSIMD
 ANY11(ARGBToARGB4444Row_Any_WASMSIMD, ARGBToARGB4444Row_WASMSIMD, 0, 4, 2, 7)
+#endif
+#ifdef HAS_RGB565TOARGBROW_HVX
+ANY11(RGB565ToARGBRow_Any_HVX, RGB565ToARGBRow_HVX, 0, 2, 4, 63)
+#endif
+#ifdef HAS_ARGB1555TOARGBROW_HVX
+ANY11(ARGB1555ToARGBRow_Any_HVX, ARGB1555ToARGBRow_HVX, 0, 2, 4, 63)
+#endif
+#ifdef HAS_ARGB4444TOARGBROW_HVX
+ANY11(ARGB4444ToARGBRow_Any_HVX, ARGB4444ToARGBRow_HVX, 0, 2, 4, 63)
+#endif
+#ifdef HAS_ARGBTORGB565ROW_HVX
+ANY11(ARGBToRGB565Row_Any_HVX, ARGBToRGB565Row_HVX, 0, 4, 2, 63)
+#endif
+#ifdef HAS_ARGBTOARGB1555ROW_HVX
+ANY11(ARGBToARGB1555Row_Any_HVX, ARGBToARGB1555Row_HVX, 0, 4, 2, 63)
+#endif
+#ifdef HAS_ARGBTOARGB4444ROW_HVX
+ANY11(ARGBToARGB4444Row_Any_HVX, ARGBToARGB4444Row_HVX, 0, 4, 2, 63)
 #endif
 #ifdef HAS_ARGBGRAYROW_NEON
 ANY11(ARGBGrayRow_Any_NEON, ARGBGrayRow_NEON, 0, 4, 4, 7)
@@ -2315,6 +2406,14 @@ ANY11P(ARGBToRGB565DitherRow_Any_WASMSIMD,
        2,
        7)
 #endif
+#if defined(HAS_ARGBTORGB565DITHERROW_HVX)
+ANY11P(ARGBToRGB565DitherRow_Any_HVX,
+       ARGBToRGB565DitherRow_HVX,
+       const uint32_t,
+       4,
+       2,
+       63)
+#endif
 #ifdef HAS_ARGBSHUFFLEROW_WASMSIMD
 ANY11P(ARGBShuffleRow_Any_WASMSIMD,
        ARGBShuffleRow_WASMSIMD,
@@ -2453,6 +2552,17 @@ ANY11P(ARGBColorMatrixRow_Any_WASMSIMD,
        4,
        3)
 #endif
+#ifdef HAS_ARGBPOLYNOMIALROW_HVX
+ANY11P(ARGBPolynomialRow_Any_HVX, ARGBPolynomialRow_HVX, const float*, 4, 4, 31)
+#endif
+#ifdef HAS_ARGBCOLORMATRIXROW_HVX
+ANY11P(ARGBColorMatrixRow_Any_HVX,
+       ARGBColorMatrixRow_HVX,
+       const int8_t*,
+       4,
+       4,
+       31)
+#endif
 #undef ANY11P
 
 // Any 1 in-place.
@@ -2519,6 +2629,9 @@ ANY1I3(ARGBQuantizeRow_Any_LASX, ARGBQuantizeRow_LASX, 4, 7)
 #ifdef HAS_ARGBQUANTIZEROW_WASMSIMD
 ANY1I3(ARGBQuantizeRow_Any_WASMSIMD, ARGBQuantizeRow_WASMSIMD, 4, 3)
 #endif
+#ifdef HAS_ARGBQUANTIZEROW_HVX
+ANY1I3(ARGBQuantizeRow_Any_HVX, ARGBQuantizeRow_HVX, 4, 31)
+#endif
 #undef ANY1I3
 
 // Any 1 to 1 with trailing parameter.
@@ -2550,6 +2663,9 @@ ANY11PT(ARGBShadeRow_Any_LASX, ARGBShadeRow_LASX, uint32_t, 4, 4, 7)
 #endif
 #ifdef HAS_ARGBSHADEROW_WASMSIMD
 ANY11PT(ARGBShadeRow_Any_WASMSIMD, ARGBShadeRow_WASMSIMD, uint32_t, 4, 4, 3)
+#endif
+#ifdef HAS_ARGBSHADEROW_HVX
+ANY11PT(ARGBShadeRow_Any_HVX, ARGBShadeRow_HVX, uint32_t, 4, 4, 31)
 #endif
 #undef ANY11PT
 
@@ -2592,6 +2708,27 @@ void ARGBLumaColorTableRow_Any_WASMSIMD(const uint8_t* src_argb,
   ptrdiff_t np = n;
   memcpy(vin, src_argb + np * 4, r * 4);
   ARGBLumaColorTableRow_WASMSIMD(vin, vout, 4, luma, lumacoeff);
+  memcpy(dst_argb + np * 4, vout, r * 4);
+}
+#endif
+#ifdef HAS_ARGBLUMACOLORTABLEROW_HVX
+void ARGBLumaColorTableRow_Any_HVX(const uint8_t* src_argb,
+                                   uint8_t* dst_argb,
+                                   int width,
+                                   const uint8_t* luma,
+                                   const uint32_t lumacoeff) {
+  SIMD_ALIGNED(uint8_t vin[32 * 4]);
+  SIMD_ALIGNED(uint8_t vout[32 * 4]);
+  MSAN_MEMSET(vin, 0, sizeof(vin));   /* for msan */
+  MSAN_MEMSET(vout, 0, sizeof(vout)); /* for msan */
+  int r = width & 31;
+  int n = width & ~31;
+  if (n > 0) {
+    ARGBLumaColorTableRow_HVX(src_argb, dst_argb, n, luma, lumacoeff);
+  }
+  ptrdiff_t np = n;
+  memcpy(vin, src_argb + np * 4, r * 4);
+  ARGBLumaColorTableRow_HVX(vin, vout, 32, luma, lumacoeff);
   memcpy(dst_argb + np * 4, vout, r * 4);
 }
 #endif
@@ -2644,6 +2781,61 @@ ANY11T(AR64ToARGBRow_Any_AVX2, AR64ToARGBRow_AVX2, 8, 4, uint16_t, uint8_t, 7)
 
 #ifdef HAS_AB64TOARGBROW_AVX2
 ANY11T(AB64ToARGBRow_Any_AVX2, AB64ToARGBRow_AVX2, 8, 4, uint16_t, uint8_t, 7)
+#endif
+
+#ifdef HAS_CONVERT16TO8MSBROW_SSE2
+ANY11T(Convert16To8MSBRow_Any_SSE2,
+       Convert16To8MSBRow_SSE2,
+       2,
+       1,
+       uint16_t,
+       uint8_t,
+       15)
+#endif
+#ifdef HAS_CONVERT16TO8MSBROW_AVX2
+ANY11T(Convert16To8MSBRow_Any_AVX2,
+       Convert16To8MSBRow_AVX2,
+       2,
+       1,
+       uint16_t,
+       uint8_t,
+       31)
+#endif
+#ifdef HAS_CONVERT16TO8MSBROW_NEON
+ANY11T(Convert16To8MSBRow_Any_NEON,
+       Convert16To8MSBRow_NEON,
+       2,
+       1,
+       uint16_t,
+       uint8_t,
+       31)
+#endif
+#ifdef HAS_CONVERT16TO8MSBROW_LSX
+ANY11T(Convert16To8MSBRow_Any_LSX,
+       Convert16To8MSBRow_LSX,
+       2,
+       1,
+       uint16_t,
+       uint8_t,
+       15)
+#endif
+#ifdef HAS_CONVERT16TO8MSBROW_LASX
+ANY11T(Convert16To8MSBRow_Any_LASX,
+       Convert16To8MSBRow_LASX,
+       2,
+       1,
+       uint16_t,
+       uint8_t,
+       31)
+#endif
+#ifdef HAS_CONVERT16TO8MSBROW_WASMSIMD
+ANY11T(Convert16To8MSBRow_Any_WASMSIMD,
+       Convert16To8MSBRow_WASMSIMD,
+       2,
+       1,
+       uint16_t,
+       uint8_t,
+       15)
 #endif
 
 #ifdef HAS_ARGBTOAR64ROW_NEON
@@ -3420,6 +3612,30 @@ void HalfWidthRow_16To8_Odd_WASMSIMD(const uint16_t* src_uv,
   HalfWidthRow_16To8_Odd_C(src_uv, src_uv_stride, dst_uv, scale, 1);
 }
 #endif
+#ifdef HAS_HALFWIDTHROW_16TO8_LSX
+ANY11HWS(HalfWidthRow_16To8_Any_LSX,
+         HalfWidthRow_16To8_LSX,
+         uint16_t,
+         uint8_t,
+         7)
+void HalfWidthRow_16To8_Odd_LSX(const uint16_t* src_uv,
+                                ptrdiff_t src_uv_stride,
+                                uint8_t* dst_uv,
+                                int scale,
+                                int width) {
+  int n = width - 1;
+  if (n > 0) {
+    if (IS_ALIGNED(n, 8)) {
+      HalfWidthRow_16To8_LSX(src_uv, src_uv_stride, dst_uv, scale, n);
+    } else {
+      HalfWidthRow_16To8_Any_LSX(src_uv, src_uv_stride, dst_uv, scale, n);
+    }
+    src_uv += (ptrdiff_t)n * 2;
+    dst_uv += n;
+  }
+  HalfWidthRow_16To8_Odd_C(src_uv, src_uv_stride, dst_uv, scale, 1);
+}
+#endif
 #ifdef HAS_HALFWIDTHROW_16TO8_LASX
 ANY11HWS(HalfWidthRow_16To8_Any_LASX,
          HalfWidthRow_16To8_LASX,
@@ -3524,6 +3740,14 @@ ODD11HW(HalfWidthRow_Odd_NEON,
         uint8_t,
         31)
 #endif
+#ifdef HAS_HALFWIDTHROW_LSX
+ANY11HW(HalfWidthRow_Any_LSX, HalfWidthRow_LSX, uint8_t, 1, 15)
+ODD11HW(HalfWidthRow_Odd_LSX,
+        HalfWidthRow_LSX,
+        HalfWidthRow_Any_LSX,
+        uint8_t,
+        15)
+#endif
 #ifdef HAS_HALFWIDTHROW_LASX
 ANY11HW(HalfWidthRow_Any_LASX, HalfWidthRow_LASX, uint8_t, 1, 31)
 ODD11HW(HalfWidthRow_Odd_LASX,
@@ -3556,6 +3780,14 @@ ODD11HW(HalfWidthRow_16_Odd_NEON,
         HalfWidthRow_16_Any_NEON,
         uint16_t,
         15)
+#endif
+#ifdef HAS_HALFWIDTHROW_16_LSX
+ANY11HW(HalfWidthRow_16_Any_LSX, HalfWidthRow_16_LSX, uint16_t, 1, 7)
+ODD11HW(HalfWidthRow_16_Odd_LSX,
+        HalfWidthRow_16_LSX,
+        HalfWidthRow_16_Any_LSX,
+        uint16_t,
+        7)
 #endif
 #ifdef HAS_HALFWIDTHROW_16_LASX
 ANY11HW(HalfWidthRow_16_Any_LASX, HalfWidthRow_16_LASX, uint16_t, 1, 15)
@@ -3598,6 +3830,14 @@ ODD11HWUV(HalfWidthUVRow_Odd_NEON,
           uint8_t,
           15)
 #endif
+#ifdef HAS_HALFWIDTHUVROW_LSX
+ANY11HW(HalfWidthUVRow_Any_LSX, HalfWidthUVRow_LSX, uint8_t, 2, 7)
+ODD11HWUV(HalfWidthUVRow_Odd_LSX,
+          HalfWidthUVRow_LSX,
+          HalfWidthUVRow_Any_LSX,
+          uint8_t,
+          7)
+#endif
 #ifdef HAS_HALFWIDTHUVROW_LASX
 ANY11HW(HalfWidthUVRow_Any_LASX, HalfWidthUVRow_LASX, uint8_t, 2, 15)
 ODD11HWUV(HalfWidthUVRow_Odd_LASX,
@@ -3630,6 +3870,14 @@ ODD11HWUV(HalfWidthUVRow_16_Odd_NEON,
           HalfWidthUVRow_16_Any_NEON,
           uint16_t,
           7)
+#endif
+#ifdef HAS_HALFWIDTHUVROW_16_LSX
+ANY11HW(HalfWidthUVRow_16_Any_LSX, HalfWidthUVRow_16_LSX, uint16_t, 2, 3)
+ODD11HWUV(HalfWidthUVRow_16_Odd_LSX,
+          HalfWidthUVRow_16_LSX,
+          HalfWidthUVRow_16_Any_LSX,
+          uint16_t,
+          3)
 #endif
 #ifdef HAS_HALFWIDTHUVROW_16_LASX
 ANY11HW(HalfWidthUVRow_16_Any_LASX, HalfWidthUVRow_16_LASX, uint16_t, 2, 7)
@@ -3732,6 +3980,10 @@ ODD11HB(HalfBoxRow_Odd_AVX2, HalfBoxRow_AVX2, HalfBoxRow_Any_AVX2, uint8_t, 31)
 ANY11HB(HalfBoxRow_Any_NEON, HalfBoxRow_NEON, uint8_t, 1, 15)
 ODD11HB(HalfBoxRow_Odd_NEON, HalfBoxRow_NEON, HalfBoxRow_Any_NEON, uint8_t, 15)
 #endif
+#ifdef HAS_HALFBOXROW_LSX
+ANY11HB(HalfBoxRow_Any_LSX, HalfBoxRow_LSX, uint8_t, 1, 15)
+ODD11HB(HalfBoxRow_Odd_LSX, HalfBoxRow_LSX, HalfBoxRow_Any_LSX, uint8_t, 15)
+#endif
 #ifdef HAS_HALFBOXROW_LASX
 ANY11HB(HalfBoxRow_Any_LASX, HalfBoxRow_LASX, uint8_t, 1, 31)
 ODD11HB(HalfBoxRow_Odd_LASX, HalfBoxRow_LASX, HalfBoxRow_Any_LASX, uint8_t, 31)
@@ -3758,6 +4010,14 @@ ANY11HB(HalfBoxRow_16_Any_NEON, HalfBoxRow_16_NEON, uint16_t, 1, 7)
 ODD11HB(HalfBoxRow_16_Odd_NEON,
         HalfBoxRow_16_NEON,
         HalfBoxRow_16_Any_NEON,
+        uint16_t,
+        7)
+#endif
+#ifdef HAS_HALFBOXROW_16_LSX
+ANY11HB(HalfBoxRow_16_Any_LSX, HalfBoxRow_16_LSX, uint16_t, 1, 7)
+ODD11HB(HalfBoxRow_16_Odd_LSX,
+        HalfBoxRow_16_LSX,
+        HalfBoxRow_16_Any_LSX,
         uint16_t,
         7)
 #endif
@@ -3802,6 +4062,14 @@ ODD11HBUV(HalfBoxUVRow_Odd_NEON,
           uint8_t,
           7)
 #endif
+#ifdef HAS_HALFBOXUVROW_LSX
+ANY11HB(HalfBoxUVRow_Any_LSX, HalfBoxUVRow_LSX, uint8_t, 2, 7)
+ODD11HBUV(HalfBoxUVRow_Odd_LSX,
+          HalfBoxUVRow_LSX,
+          HalfBoxUVRow_Any_LSX,
+          uint8_t,
+          7)
+#endif
 #ifdef HAS_HALFBOXUVROW_LASX
 ANY11HB(HalfBoxUVRow_Any_LASX, HalfBoxUVRow_LASX, uint8_t, 2, 15)
 ODD11HBUV(HalfBoxUVRow_Odd_LASX,
@@ -3832,6 +4100,14 @@ ANY11HB(HalfBoxUVRow_16_Any_NEON, HalfBoxUVRow_16_NEON, uint16_t, 2, 3)
 ODD11HBUV(HalfBoxUVRow_16_Odd_NEON,
           HalfBoxUVRow_16_NEON,
           HalfBoxUVRow_16_Any_NEON,
+          uint16_t,
+          3)
+#endif
+#ifdef HAS_HALFBOXUVROW_16_LSX
+ANY11HB(HalfBoxUVRow_16_Any_LSX, HalfBoxUVRow_16_LSX, uint16_t, 2, 3)
+ODD11HBUV(HalfBoxUVRow_16_Odd_LSX,
+          HalfBoxUVRow_16_LSX,
+          HalfBoxUVRow_16_Any_LSX,
           uint16_t,
           3)
 #endif
@@ -3979,6 +4255,9 @@ ANY11M(RGB24MirrorRow_Any_RELAXEDSIMD, RGB24MirrorRow_RELAXEDSIMD, 3, 15)
     memcpy(dst_ptr + np, vout + (MASK + 1 - r), r * BPP);                     \
   }
 
+#ifdef HAS_MIRRORROW_16_SSSE3
+ANY11MT(MirrorRow_16_Any_SSSE3, MirrorRow_16_SSSE3, uint16_t, 2, 7)
+#endif
 #ifdef HAS_MIRRORROW_16_AVX2
 ANY11MT(MirrorRow_16_Any_AVX2, MirrorRow_16_AVX2, uint16_t, 2, 15)
 #endif
@@ -4425,13 +4704,21 @@ ANY12MS(ARGB4444ToUVMatrixRow_Any_NEON, ARGB4444ToUVMatrixRow_NEON, 0, 2, 15)
 #ifdef HAS_ARGBTOUVMATRIXROW_AVX2
 ANY12MS(ARGBToUVMatrixRow_Any_AVX2, ARGBToUVMatrixRow_AVX2, 0, 4, 15)
 ANY12MS(RGBToUVMatrixRow_Any_AVX2, RGBToUVMatrixRow_AVX2, 0, 3, 31)
+#ifdef HAS_RGB565TOUVMATRIXROW_AVX2
 ANY12MS(RGB565ToUVMatrixRow_Any_AVX2, RGB565ToUVMatrixRow_AVX2, 0, 2, 15)
+#endif
 #ifdef HAS_ARGB1555TOARGBROW_AVX2
 ANY12MS(ARGB1555ToUVMatrixRow_Any_AVX2, ARGB1555ToUVMatrixRow_AVX2, 0, 2, 15)
 #endif
 #ifdef HAS_ARGB4444TOARGBROW_AVX2
 ANY12MS(ARGB4444ToUVMatrixRow_Any_AVX2, ARGB4444ToUVMatrixRow_AVX2, 0, 2, 15)
 #endif
+#endif
+#ifdef HAS_ARGBTOUVMATRIXROW_AVXVNNI
+ANY12MS(ARGBToUVMatrixRow_Any_AVXVNNI, ARGBToUVMatrixRow_AVXVNNI, 0, 4, 15)
+#endif
+#ifdef HAS_RGBTOUVMATRIXROW_AVXVNNI
+ANY12MS(RGBToUVMatrixRow_Any_AVXVNNI, RGBToUVMatrixRow_AVXVNNI, 0, 3, 15)
 #endif
 #ifdef HAS_ARGBTOUVMATRIXROW_SSSE3
 ANY12MS(ARGBToUVMatrixRow_Any_SSSE3, ARGBToUVMatrixRow_SSSE3, 0, 4, 7)
@@ -4442,8 +4729,14 @@ ANY12MS(RGBToUVMatrixRow_Any_SSSE3, RGBToUVMatrixRow_SSSE3, 0, 3, 15)
 #ifdef HAS_ARGBTOUV444MATRIXROW_AVX2
 ANY12M(ARGBToUV444MatrixRow_Any_AVX2, ARGBToUV444MatrixRow_AVX2, 4, 31)
 #endif
+#ifdef HAS_ARGBTOUV444MATRIXROW_AVXVNNI
+ANY12M(ARGBToUV444MatrixRow_Any_AVXVNNI, ARGBToUV444MatrixRow_AVXVNNI, 4, 31)
+#endif
 #ifdef HAS_RGBTOUV444MATRIXROW_AVX2
 ANY12M(RGBToUV444MatrixRow_Any_AVX2, RGBToUV444MatrixRow_AVX2, 3, 31)
+#endif
+#ifdef HAS_RGBTOUV444MATRIXROW_AVXVNNI
+ANY12M(RGBToUV444MatrixRow_Any_AVXVNNI, RGBToUV444MatrixRow_AVXVNNI, 3, 31)
 #endif
 #ifdef HAS_ARGBTOUV444MATRIXROW_SSSE3
 ANY12M(ARGBToUV444MatrixRow_Any_SSSE3, ARGBToUV444MatrixRow_SSSE3, 4, 15)
@@ -4460,6 +4753,9 @@ ANY12M(RGBToUV444MatrixRow_Any_NEON, RGBToUV444MatrixRow_NEON, 3, 7)
 #ifdef HAS_ARGBTOUV444MATRIXROW_NEON_I8MM
 ANY12M(ARGBToUV444MatrixRow_Any_NEON_I8MM, ARGBToUV444MatrixRow_NEON_I8MM, 4, 7)
 #endif
+#ifdef HAS_RGBTOUV444MATRIXROW_NEON_I8MM
+ANY12M(RGBToUV444MatrixRow_Any_NEON_I8MM, RGBToUV444MatrixRow_NEON_I8MM, 3, 15)
+#endif
 #ifdef HAS_ARGBTOUVMATRIXROW_WASMSIMD
 ANY12MS(ARGBToUVMatrixRow_Any_WASMSIMD, ARGBToUVMatrixRow_WASMSIMD, 0, 4, 15)
 #endif
@@ -4472,6 +4768,24 @@ ANY12MS(RGB565ToUVMatrixRow_Any_WASMSIMD,
         0,
         2,
         15)
+#endif
+#ifdef HAS_RGB565TOUVMATRIXROW_LSX
+ANY12MS(RGB565ToUVMatrixRow_Any_LSX, RGB565ToUVMatrixRow_LSX, 0, 2, 15)
+#endif
+#ifdef HAS_RGB565TOUVMATRIXROW_LASX
+ANY12MS(RGB565ToUVMatrixRow_Any_LASX, RGB565ToUVMatrixRow_LASX, 0, 2, 31)
+#endif
+#ifdef HAS_ARGB1555TOUVMATRIXROW_LSX
+ANY12MS(ARGB1555ToUVMatrixRow_Any_LSX, ARGB1555ToUVMatrixRow_LSX, 0, 2, 15)
+#endif
+#ifdef HAS_ARGB1555TOUVMATRIXROW_LASX
+ANY12MS(ARGB1555ToUVMatrixRow_Any_LASX, ARGB1555ToUVMatrixRow_LASX, 0, 2, 31)
+#endif
+#ifdef HAS_ARGB4444TOUVMATRIXROW_LSX
+ANY12MS(ARGB4444ToUVMatrixRow_Any_LSX, ARGB4444ToUVMatrixRow_LSX, 0, 2, 15)
+#endif
+#ifdef HAS_ARGB4444TOUVMATRIXROW_LASX
+ANY12MS(ARGB4444ToUVMatrixRow_Any_LASX, ARGB4444ToUVMatrixRow_LASX, 0, 2, 31)
 #endif
 #ifdef HAS_ARGB1555TOUVMATRIXROW_WASMSIMD
 ANY12MS(ARGB1555ToUVMatrixRow_Any_WASMSIMD,
@@ -4571,13 +4885,21 @@ ANY11MC(RGBToYMatrixRow_Any_SSSE3, RGBToYMatrixRow_SSSE3, 3, 15)
 #ifdef HAS_ARGBTOYMATRIXROW_AVX2
 ANY11MC(ARGBToYMatrixRow_Any_AVX2, ARGBToYMatrixRow_AVX2, 4, 31)
 ANY11MC(RGBToYMatrixRow_Any_AVX2, RGBToYMatrixRow_AVX2, 3, 31)
+#ifdef HAS_RGB565TOYMATRIXROW_AVX2
 ANY11MC(RGB565ToYMatrixRow_Any_AVX2, RGB565ToYMatrixRow_AVX2, 2, 31)
+#endif
 #ifdef HAS_ARGB1555TOYMATRIXROW_AVX2
 ANY11MC(ARGB1555ToYMatrixRow_Any_AVX2, ARGB1555ToYMatrixRow_AVX2, 2, 31)
 #endif
 #ifdef HAS_ARGB4444TOYMATRIXROW_AVX2
 ANY11MC(ARGB4444ToYMatrixRow_Any_AVX2, ARGB4444ToYMatrixRow_AVX2, 2, 31)
 #endif
+#endif
+#ifdef HAS_ARGBTOYMATRIXROW_AVXVNNI
+ANY11MC(ARGBToYMatrixRow_Any_AVXVNNI, ARGBToYMatrixRow_AVXVNNI, 4, 31)
+#endif
+#ifdef HAS_RGBTOYMATRIXROW_AVXVNNI
+ANY11MC(RGBToYMatrixRow_Any_AVXVNNI, RGBToYMatrixRow_AVXVNNI, 3, 31)
 #endif
 #ifdef HAS_ARGBTOYMATRIXROW_NEON
 ANY11MC(ARGBToYMatrixRow_Any_NEON, ARGBToYMatrixRow_NEON, 4, 15)
@@ -4625,6 +4947,24 @@ ANY11MC(ARGB1555ToYMatrixRow_Any_WASMSIMD, ARGB1555ToYMatrixRow_WASMSIMD, 2, 15)
 #ifdef HAS_ARGB4444TOYMATRIXROW_WASMSIMD
 ANY11MC(ARGB4444ToYMatrixRow_Any_WASMSIMD, ARGB4444ToYMatrixRow_WASMSIMD, 2, 15)
 #endif
+#ifdef HAS_RGB565TOYMATRIXROW_LSX
+ANY11MC(RGB565ToYMatrixRow_Any_LSX, RGB565ToYMatrixRow_LSX, 2, 7)
+#endif
+#ifdef HAS_RGB565TOYMATRIXROW_LASX
+ANY11MC(RGB565ToYMatrixRow_Any_LASX, RGB565ToYMatrixRow_LASX, 2, 15)
+#endif
+#ifdef HAS_ARGB1555TOYMATRIXROW_LSX
+ANY11MC(ARGB1555ToYMatrixRow_Any_LSX, ARGB1555ToYMatrixRow_LSX, 2, 7)
+#endif
+#ifdef HAS_ARGB1555TOYMATRIXROW_LASX
+ANY11MC(ARGB1555ToYMatrixRow_Any_LASX, ARGB1555ToYMatrixRow_LASX, 2, 15)
+#endif
+#ifdef HAS_ARGB4444TOYMATRIXROW_LSX
+ANY11MC(ARGB4444ToYMatrixRow_Any_LSX, ARGB4444ToYMatrixRow_LSX, 2, 7)
+#endif
+#ifdef HAS_ARGB4444TOYMATRIXROW_LASX
+ANY11MC(ARGB4444ToYMatrixRow_Any_LASX, ARGB4444ToYMatrixRow_LASX, 2, 15)
+#endif
 #ifdef HAS_RGBTOYMATRIXROW_RELAXEDSIMD
 ANY11MC(RGBToYMatrixRow_Any_RELAXEDSIMD, RGBToYMatrixRow_RELAXEDSIMD, 3, 15)
 #endif
@@ -4667,6 +5007,21 @@ ANY12S(ARGB1555ToUVRow_Any_AVX2, ARGB1555ToUVRow_AVX2, 0, 2, 31)
 #endif
 #ifdef HAS_ARGB4444TOUVROW_AVX2
 ANY12S(ARGB4444ToUVRow_Any_AVX2, ARGB4444ToUVRow_AVX2, 0, 2, 31)
+#endif
+#ifdef HAS_RGB565TOUVROW_WASMSIMD
+ANY12S(RGB565ToUVRow_Any_WASMSIMD, RGB565ToUVRow_WASMSIMD, 0, 2, 15)
+#endif
+#ifdef HAS_ARGB1555TOUVROW_WASMSIMD
+ANY12S(ARGB1555ToUVRow_Any_WASMSIMD, ARGB1555ToUVRow_WASMSIMD, 0, 2, 15)
+#endif
+#ifdef HAS_ARGB4444TOUVROW_WASMSIMD
+ANY12S(ARGB4444ToUVRow_Any_WASMSIMD, ARGB4444ToUVRow_WASMSIMD, 0, 2, 15)
+#endif
+#ifdef HAS_ARGB4444TOUVROW_LSX
+ANY12S(ARGB4444ToUVRow_Any_LSX, ARGB4444ToUVRow_LSX, 0, 2, 15)
+#endif
+#ifdef HAS_ARGB4444TOUVROW_LASX
+ANY12S(ARGB4444ToUVRow_Any_LASX, ARGB4444ToUVRow_LASX, 0, 2, 31)
 #endif
 #ifdef HAS_RGB565TOUVROW_NEON
 ANY12S(RGB565ToUVRow_Any_NEON, RGB565ToUVRow_NEON, 0, 2, 15)
@@ -4865,6 +5220,12 @@ ANYDETILESPLITUV(DetileSplitUVRow_Any_AVX2, DetileSplitUVRow_AVX2, 15)
 #ifdef HAS_DETILESPLITUVROW_WASMSIMD
 ANYDETILESPLITUV(DetileSplitUVRow_Any_WASMSIMD, DetileSplitUVRow_WASMSIMD, 15)
 #endif
+#ifdef HAS_DETILESPLITUVROW_LSX
+ANYDETILESPLITUV(DetileSplitUVRow_Any_LSX, DetileSplitUVRow_LSX, 15)
+#endif
+#ifdef HAS_DETILESPLITUVROW_LASX
+ANYDETILESPLITUV(DetileSplitUVRow_Any_LASX, DetileSplitUVRow_LASX, 15)
+#endif
 
 #define ANYDETILEMERGE(NAMEANY, ANY_SIMD, MASK)                                \
   void NAMEANY(const uint8_t* src_y, ptrdiff_t src_y_tile_stride,              \
@@ -4908,6 +5269,12 @@ ANYDETILEMERGE(DetileToYUY2_Any_AVX2, DetileToYUY2_AVX2, 31)
 #ifdef HAS_DETILETOYUY2_WASMSIMD
 ANYDETILEMERGE(DetileToYUY2_Any_WASMSIMD, DetileToYUY2_WASMSIMD, 15)
 #endif
+#ifdef HAS_DETILETOYUY2_LSX
+ANYDETILEMERGE(DetileToYUY2_Any_LSX, DetileToYUY2_LSX, 15)
+#endif
+#ifdef HAS_DETILETOYUY2_LASX
+ANYDETILEMERGE(DetileToYUY2_Any_LASX, DetileToYUY2_LASX, 31)
+#endif
 
 #undef ANYDETILEMERGE
 
@@ -4917,3 +5284,5 @@ ANYDETILEMERGE(DetileToYUY2_Any_WASMSIMD, DetileToYUY2_WASMSIMD, 15)
 }  // extern "C"
 }  // namespace libyuv
 #endif
+
+LIBYUV_OPTIMIZE_SIZE_END

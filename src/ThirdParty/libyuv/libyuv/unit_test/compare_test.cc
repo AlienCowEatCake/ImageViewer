@@ -21,6 +21,8 @@
 #include "libyuv/compare_row.h" /* For HammingDistance_C */
 #endif
 
+#ifndef LIBYUV_DISABLE_COMPARE
+
 namespace libyuv {
 
 // hash seed of 5381 recommended.
@@ -1010,3 +1012,5 @@ TEST_F(LibYUVCompareTest, HammingDistance_EdgeCounts) {
 }
 
 }  // namespace libyuv
+
+#endif  // LIBYUV_DISABLE_COMPARE

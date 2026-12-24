@@ -227,6 +227,7 @@ int I420ToUYVY(const uint8_t* src_y,
                int width,
                int height);
 
+#ifndef LIBYUV_DISABLE_LEGACY_API
 // The following are from convert_argb.h
 // DEPRECATED: The prototypes will be removed in future.  Use convert_argb.h
 
@@ -255,6 +256,7 @@ int I420ToABGR(const uint8_t* src_y,
                int dst_stride_abgr,
                int width,
                int height);
+#endif  // LIBYUV_DISABLE_LEGACY_API
 
 // Convert I420 to specified format.
 // "dst_sample_stride" is bytes in a row for the destination. Pass 0 if the

@@ -29,11 +29,13 @@ extern "C" {
      defined(_M_IX86)) &&                                           \
     ((defined(_MSC_VER) && !defined(__clang__)) ||                  \
      defined(LIBYUV_ENABLE_ROWWIN))
+#if !defined(LIBYUV_DISABLE_SSE)
 #define HAS_TRANSPOSEWX8_SSE2
 #define HAS_TRANSPOSEUVWX8_SSE2
 #define HAS_TRANSPOSEWX8_16_SSE2
 #define HAS_TRANSPOSEWX4_32_SSE2
 #define HAS_TRANSPOSERGBWX4_SSSE3
+#endif  // !defined(LIBYUV_DISABLE_SSE)
 #if defined(VISUALC_HAS_AVX2)
 #define HAS_TRANSPOSEWX8_AVX2
 #define HAS_TRANSPOSEUVWX8_AVX2
@@ -47,8 +49,6 @@ extern "C" {
 #define HAS_TRANSPOSERGBWX8_AVX2
 #endif
 #if defined(VISUALC_HAS_AVX512)
-#define HAS_TRANSPOSEWX16_AVX512BW
-#define HAS_TRANSPOSEUVWX16_AVX512BW
 #define HAS_TRANSPOSEWX32_16_AVX512BW
 #define HAS_TRANSPOSEWX16_32_AVX512BW
 #define HAS_TRANSPOSERGBWX16_AVX512VBMI
@@ -57,9 +57,9 @@ extern "C" {
 
 // The following are available for 32/64 bit GCC and clang, as inline assembly
 // in rotate_gcc.cc:
-#if !defined(LIBYUV_DISABLE_X86) &&               \
-    (defined(__x86_64__) || defined(__i386__)) && \
-    !defined(LIBYUV_ENABLE_ROWWIN) &&             \
+#if !defined(LIBYUV_DISABLE_X86) && !defined(LIBYUV_DISABLE_SSE) && \
+    (defined(__x86_64__) || defined(__i386__)) &&                   \
+    !defined(LIBYUV_ENABLE_ROWWIN) &&                               \
     (!defined(_MSC_VER) || defined(__clang__))
 #define HAS_TRANSPOSEWX8_SSE2
 #define HAS_TRANSPOSEUVWX8_SSE2
@@ -89,8 +89,6 @@ extern "C" {
     (defined(CLANG_HAS_AVX512) || defined(GCC_HAS_AVX512)) && \
     !defined(LIBYUV_ENABLE_ROWWIN) &&                         \
     (!defined(_MSC_VER) || defined(__clang__))
-#define HAS_TRANSPOSEWX16_AVX512BW
-#define HAS_TRANSPOSEUVWX16_AVX512BW
 #define HAS_TRANSPOSEWX32_16_AVX512BW
 #define HAS_TRANSPOSEWX16_32_AVX512BW
 #define HAS_TRANSPOSERGBWX16_AVX512VBMI
@@ -235,11 +233,6 @@ void TransposeWx16_AVX2(const uint8_t* src,
                         uint8_t* dst,
                         int dst_stride,
                         int width);
-void TransposeWx16_AVX512BW(const uint8_t* src,
-                            int src_stride,
-                            uint8_t* dst,
-                            int dst_stride,
-                            int width);
 void TransposeWxH_ACEV1(const uint8_t* src,
                         int src_stride,
                         uint8_t* dst,
@@ -358,13 +351,6 @@ void TransposeUVWx16_AVX2(const uint8_t* src,
                           uint8_t* dst_b,
                           int dst_stride_b,
                           int width);
-void TransposeUVWx16_AVX512BW(const uint8_t* src,
-                              int src_stride,
-                              uint8_t* dst_a,
-                              int dst_stride_a,
-                              uint8_t* dst_b,
-                              int dst_stride_b,
-                              int width);
 void TransposeUVWxH_ACEV1(const uint8_t* src,
                           int src_stride,
                           uint8_t* dst_a,

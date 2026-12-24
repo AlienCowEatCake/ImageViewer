@@ -3737,6 +3737,88 @@ static inline void SplitUVRow_SVE_SC(const uint8_t* src_uv,
       : "memory", "cc", "z1", "z2", "p0");
 }
 
+static inline void SplitUVRow_16_SVE_SC(const uint16_t* src_uv,
+                                        uint16_t* dst_u,
+                                        uint16_t* dst_v,
+                                        int depth,
+                                        int width) STREAMING_COMPATIBLE {
+  int shift = 16 - depth;
+  int vl, vl2;
+  asm volatile(
+      "cnth     %x[vl]                                  \n"
+      "dup      z0.h, %w[shift]                         \n"
+      "ptrue    p0.h                                    \n"
+      "lsl      %w[vl2], %w[vl], #1                     \n"
+      "subs     %w[width], %w[width], %w[vl2]           \n"
+      "b.lt     2f                                      \n"
+
+      "1:                                               \n"
+      "ld1h     {z1.h}, p0/z, [%[src_uv]]               \n"
+      "ld1h     {z2.h}, p0/z, [%[src_uv], #1, mul vl]   \n"
+      "ld1h     {z3.h}, p0/z, [%[src_uv], #2, mul vl]   \n"
+      "ld1h     {z4.h}, p0/z, [%[src_uv], #3, mul vl]   \n"
+      "incb     %[src_uv], all, mul #4                  \n"
+      "uzp1     z5.h, z1.h, z2.h                        \n"
+      "uzp2     z6.h, z1.h, z2.h                        \n"
+      "uzp1     z7.h, z3.h, z4.h                        \n"
+      "uzp2     z16.h, z3.h, z4.h                       \n"
+      "lsr      z5.h, p0/m, z5.h, z0.h                  \n"
+      "lsr      z6.h, p0/m, z6.h, z0.h                  \n"
+      "lsr      z7.h, p0/m, z7.h, z0.h                  \n"
+      "lsr      z16.h, p0/m, z16.h, z0.h                \n"
+      "subs     %w[width], %w[width], %w[vl2]           \n"
+      "st1h     {z5.h}, p0, [%[dst_u]]                  \n"
+      "st1h     {z7.h}, p0, [%[dst_u], #1, mul vl]      \n"
+      "st1h     {z6.h}, p0, [%[dst_v]]                  \n"
+      "st1h     {z16.h}, p0, [%[dst_v], #1, mul vl]     \n"
+      "incb     %[dst_u], all, mul #2                   \n"
+      "incb     %[dst_v], all, mul #2                   \n"
+      "b.ge     1b                                      \n"
+
+      "2:                                               \n"
+      "adds     %w[width], %w[width], %w[vl]            \n"
+      "b.lt     3f                                      \n"
+      "ld1h     {z1.h}, p0/z, [%[src_uv]]               \n"
+      "ld1h     {z2.h}, p0/z, [%[src_uv], #1, mul vl]   \n"
+      "incb     %[src_uv], all, mul #2                  \n"
+      "uzp1     z5.h, z1.h, z2.h                        \n"
+      "uzp2     z6.h, z1.h, z2.h                        \n"
+      "lsr      z5.h, p0/m, z5.h, z0.h                  \n"
+      "lsr      z6.h, p0/m, z6.h, z0.h                  \n"
+      "st1h     {z5.h}, p0, [%[dst_u]]                  \n"
+      "st1h     {z6.h}, p0, [%[dst_v]]                  \n"
+      "incb     %[dst_u]                                \n"
+      "incb     %[dst_v]                                \n"
+      "subs     %w[width], %w[width], %w[vl]            \n"
+
+      "3:                                               \n"
+      "adds     %w[width], %w[width], %w[vl]            \n"
+      "b.le     99f                                     \n"
+      "lsl      %w[vl2], %w[width], #1                  \n"
+      "whilelt  p0.h, wzr, %w[width]                    \n"
+      "whilelt  p1.h, wzr, %w[vl2]                      \n"
+      "whilelt  p2.h, %w[vl], %w[vl2]                   \n"
+      "ld1h     {z1.h}, p1/z, [%[src_uv]]               \n"
+      "ld1h     {z2.h}, p2/z, [%[src_uv], #1, mul vl]   \n"
+      "uzp1     z5.h, z1.h, z2.h                        \n"
+      "uzp2     z6.h, z1.h, z2.h                        \n"
+      "lsr      z5.h, p0/m, z5.h, z0.h                  \n"
+      "lsr      z6.h, p0/m, z6.h, z0.h                  \n"
+      "st1h     {z5.h}, p0, [%[dst_u]]                  \n"
+      "st1h     {z6.h}, p0, [%[dst_v]]                  \n"
+
+      "99:                                              \n"
+      : [src_uv] "+r"(src_uv),  // %[src_uv]
+        [dst_u] "+r"(dst_u),    // %[dst_u]
+        [dst_v] "+r"(dst_v),    // %[dst_v]
+        [width] "+r"(width),    // %[width]
+        [vl] "=&r"(vl),         // %[vl]
+        [vl2] "=&r"(vl2)        // %[vl2]
+      : [shift] "r"(shift)      // %[shift]
+      : "memory", "cc", "z0", "z1", "z2", "z3", "z4", "z5", "z6", "z7", "z16",
+        "p0", "p1", "p2");
+}
+
 static inline void HalfMergeUVRow_SVE_SC(const uint8_t* src_u,
                                          int src_stride_u,
                                          const uint8_t* src_v,

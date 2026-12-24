@@ -18,42 +18,44 @@
 #include "libyuv/cpu_id.h"
 #include "libyuv/row.h"
 
+LIBYUV_OPTIMIZE_SIZE_BEGIN
+
 #ifdef __cplusplus
 namespace libyuv {
 extern "C" {
 #endif
 
-// Copy a plane of data
-LIBYUV_API
-void CopyPlane(const uint8_t* src_y,
-               int src_stride_y,
-               uint8_t* dst_y,
-               int dst_stride_y,
-               int width,
-               int height) {
-  int y;
-  void (*CopyRow)(const uint8_t* src, uint8_t* dst, int width) = CopyRow_C;
-  if (width <= 0 || height == 0 || height == INT_MIN) {
-    return;
-  }
-  // Negative height means invert the image.
-  if (height < 0) {
-    height = -height;
-    dst_y = dst_y + (ptrdiff_t)(height - 1) * dst_stride_y;
-    dst_stride_y = -dst_stride_y;
-  }
-  // Coalesce rows.
-  if (src_stride_y == width && dst_stride_y == width &&
-      (ptrdiff_t)width * height <= INT_MAX) {
-    width *= height;
-    height = 1;
-    src_stride_y = dst_stride_y = 0;
-  }
-  // Nothing to do.
-  if (src_y == dst_y && src_stride_y == dst_stride_y) {
-    return;
-  }
+typedef void (*CopyRowFn)(const uint8_t* src, uint8_t* dst, int width);
 
+#if defined(HAS_COPYROW_ERMS)
+// Returns nonzero when CopyRow_ERMS (rep movsb) should be preferred over
+// vector CopyRow for large same-32-byte-phase copies on modern x86 CPUs with
+// fast REP MOVSB (FSRM on Intel Ice Lake+ / AMD Zen 4+, or AMD Zen 5 ERMSB +
+// AVX-512VBMI). Above L2 cache size (768 KiB), ERMS avoids temporal-store
+// read-for-ownership overhead while requiring a matching 32-byte alignment
+// phase avoids Zen 4's diff-phase ERMS slowdown.
+static int ShouldUseCopyRowERMS(int width_bytes,
+                                const void* src,
+                                ptrdiff_t src_stride_bytes,
+                                const void* dst,
+                                ptrdiff_t dst_stride_bytes,
+                                int height) {
+  return width_bytes >= 786432 && TestCpuFlag(kCpuHasERMS) &&
+         (TestCpuFlag(kCpuHasFSMR) || TestCpuFlag(kCpuHasAVX512VBMI)) &&
+         IS_ALIGNED((uintptr_t)src ^ (uintptr_t)dst, 32) &&
+         (height == 1 ||
+          IS_ALIGNED((uintptr_t)src_stride_bytes ^ (uintptr_t)dst_stride_bytes,
+                     32));
+}
+#endif
+
+static CopyRowFn GetCopyRow(int width,
+                            const uint8_t* src,
+                            int src_stride,
+                            const uint8_t* dst,
+                            int dst_stride,
+                            int height) {
+  CopyRowFn CopyRow = CopyRow_C;
 #if defined(HAS_COPYROW_SSE2)
   if (TestCpuFlag(kCpuHasSSE2)) {
     CopyRow = IS_ALIGNED(width, 32) ? CopyRow_SSE2 : CopyRow_Any_SSE2;
@@ -72,6 +74,12 @@ void CopyPlane(const uint8_t* src_y,
 #if defined(HAS_COPYROW_AVX512BW)
   if (TestCpuFlag(kCpuHasAVX512BW)) {
     CopyRow = CopyRow_AVX512BW;
+  }
+#endif
+#if defined(HAS_COPYROW_ERMS)
+  if (src && dst &&
+      ShouldUseCopyRowERMS(width, src, src_stride, dst, dst_stride, height)) {
+    CopyRow = CopyRow_ERMS;
   }
 #endif
 #if defined(HAS_COPYROW_NEON)
@@ -114,6 +122,46 @@ void CopyPlane(const uint8_t* src_y,
     CopyRow = IS_ALIGNED(width, 64) ? CopyRow_WASMSIMD : CopyRow_Any_WASMSIMD;
   }
 #endif
+  (void)width;
+  (void)src;
+  (void)src_stride;
+  (void)dst;
+  (void)dst_stride;
+  (void)height;
+  return CopyRow;
+}
+
+// Copy a plane of data
+LIBYUV_API
+void CopyPlane(const uint8_t* src_y,
+               int src_stride_y,
+               uint8_t* dst_y,
+               int dst_stride_y,
+               int width,
+               int height) {
+  int y;
+  CopyRowFn CopyRow;
+  if (width <= 0 || height == 0 || height == INT_MIN) {
+    return;
+  }
+  // Negative height means invert the image.
+  if (height < 0) {
+    height = -height;
+    dst_y = dst_y + (ptrdiff_t)(height - 1) * dst_stride_y;
+    dst_stride_y = -dst_stride_y;
+  }
+  // Coalesce rows.
+  if (src_stride_y == width && dst_stride_y == width &&
+      (ptrdiff_t)width * height <= INT_MAX) {
+    width *= height;
+    height = 1;
+    src_stride_y = dst_stride_y = 0;
+  }
+  // Nothing to do.
+  if (src_y == dst_y && src_stride_y == dst_stride_y) {
+    return;
+  }
+  CopyRow = GetCopyRow(width, src_y, src_stride_y, dst_y, dst_stride_y, height);
 
   // Copy plane
   for (y = 0; y < height; ++y) {
@@ -152,6 +200,18 @@ void CopyPlane_16(const uint16_t* src_y,
   if (src_y == dst_y && src_stride_y == dst_stride_y) {
     return;
   }
+#if defined(HAS_COPYROW_ERMS)
+  if (width <= INT_MAX / 2 &&
+      ShouldUseCopyRowERMS(width * 2, src_y, (ptrdiff_t)src_stride_y * 2, dst_y,
+                           (ptrdiff_t)dst_stride_y * 2, height)) {
+    for (y = 0; y < height; ++y) {
+      CopyRow_ERMS((const uint8_t*)src_y, (uint8_t*)dst_y, width * 2);
+      src_y += src_stride_y;
+      dst_y += dst_stride_y;
+    }
+    return;
+  }
+#endif
 #if defined(HAS_COPYROW_16_AVX2)
   if (TestCpuFlag(kCpuHasAVX2)) {
     CopyRow = IS_ALIGNED(width, 32) ? CopyRow_16_AVX2 : CopyRow_16_Any_AVX2;
@@ -240,6 +300,89 @@ void Convert16To8Plane(const uint16_t* src_y,
     width *= height;
     height = 1;
     src_stride_y = dst_stride_y = 0;
+  }
+  if (scale == 256) {
+    void (*Convert16To8MSBRow)(const uint16_t* src_y, uint8_t* dst_y,
+                               int width) = Convert16To8MSBRow_C;
+#if defined(HAS_CONVERT16TO8MSBROW_NEON)
+    if (TestCpuFlag(kCpuHasNEON)) {
+      Convert16To8MSBRow = Convert16To8MSBRow_Any_NEON;
+      if (IS_ALIGNED(width, 32)) {
+        Convert16To8MSBRow = Convert16To8MSBRow_NEON;
+      }
+    }
+#endif
+#if defined(HAS_CONVERT16TO8MSBROW_SME)
+    if (TestCpuFlag(kCpuHasSME)) {
+      Convert16To8MSBRow = Convert16To8MSBRow_SME;
+    }
+#endif
+#if defined(HAS_CONVERT16TO8MSBROW_SSE2)
+    if (TestCpuFlag(kCpuHasSSE2)) {
+      Convert16To8MSBRow = Convert16To8MSBRow_Any_SSE2;
+      if (IS_ALIGNED(width, 16)) {
+        Convert16To8MSBRow = Convert16To8MSBRow_SSE2;
+      }
+    }
+#endif
+#if defined(HAS_CONVERT16TO8MSBROW_AVX2)
+    if (TestCpuFlag(kCpuHasAVX2)) {
+      Convert16To8MSBRow = Convert16To8MSBRow_Any_AVX2;
+      if (IS_ALIGNED(width, 32)) {
+        Convert16To8MSBRow = Convert16To8MSBRow_AVX2;
+      }
+    }
+#endif
+#if defined(HAS_CONVERT16TO8MSBROW_AVX512BW)
+    if (TestCpuFlag(kCpuHasAVX512BW)) {
+      Convert16To8MSBRow = Convert16To8MSBRow_AVX512BW;
+    }
+#endif
+#if defined(HAS_CONVERT16TO8MSBROW_AVX512VBMI)
+    if (TestCpuFlag(kCpuHasAVX512VBMI)) {
+      Convert16To8MSBRow = Convert16To8MSBRow_AVX512VBMI;
+    }
+#endif
+#if defined(HAS_CONVERT16TO8MSBROW_HVX)
+    if (TestCpuFlag(kCpuHasHVX)) {
+      Convert16To8MSBRow = Convert16To8MSBRow_HVX;
+    }
+#endif
+#if defined(HAS_CONVERT16TO8MSBROW_RVV)
+    if (TestCpuFlag(kCpuHasRVV)) {
+      Convert16To8MSBRow = Convert16To8MSBRow_RVV;
+    }
+#endif
+#if defined(HAS_CONVERT16TO8MSBROW_LSX)
+    if (TestCpuFlag(kCpuHasLSX)) {
+      Convert16To8MSBRow = Convert16To8MSBRow_Any_LSX;
+      if (IS_ALIGNED(width, 16)) {
+        Convert16To8MSBRow = Convert16To8MSBRow_LSX;
+      }
+    }
+#endif
+#if defined(HAS_CONVERT16TO8MSBROW_LASX)
+    if (TestCpuFlag(kCpuHasLASX)) {
+      Convert16To8MSBRow = Convert16To8MSBRow_Any_LASX;
+      if (IS_ALIGNED(width, 32)) {
+        Convert16To8MSBRow = Convert16To8MSBRow_LASX;
+      }
+    }
+#endif
+#if defined(HAS_CONVERT16TO8MSBROW_WASMSIMD)
+    if (TestCpuFlag(kCpuHasWASMSIMD)) {
+      Convert16To8MSBRow = Convert16To8MSBRow_Any_WASMSIMD;
+      if (IS_ALIGNED(width, 16)) {
+        Convert16To8MSBRow = Convert16To8MSBRow_WASMSIMD;
+      }
+    }
+#endif
+    for (y = 0; y < height; ++y) {
+      Convert16To8MSBRow(src_y, dst_y, width);
+      src_y += src_stride_y;
+      dst_y += dst_stride_y;
+    }
+    return;
   }
 #if defined(HAS_CONVERT16TO8ROW_NEON)
   if (TestCpuFlag(kCpuHasNEON)) {
@@ -1085,6 +1228,16 @@ void SplitUVPlane_16(const uint16_t* src_uv,
     }
   }
 #endif
+#if defined(HAS_SPLITUVROW_16_SVE2)
+  if (TestCpuFlag(kCpuHasSVE2)) {
+    SplitUVRow_16 = SplitUVRow_16_SVE2;
+  }
+#endif
+#if defined(HAS_SPLITUVROW_16_SME)
+  if (TestCpuFlag(kCpuHasSME)) {
+    SplitUVRow_16 = SplitUVRow_16_SME;
+  }
+#endif
 #if defined(HAS_SPLITUVROW_16_HVX)
   if (TestCpuFlag(kCpuHasHVX)) {
     SplitUVRow_16 = SplitUVRow_16_HVX;
@@ -1180,6 +1333,11 @@ void MergeUVPlane_16(const uint16_t* src_u,
     if (IS_ALIGNED(width, 8)) {
       MergeUVRow_16 = MergeUVRow_16_NEON;
     }
+  }
+#endif
+#if defined(HAS_MERGEUVROW_16_SVE2)
+  if (TestCpuFlag(kCpuHasSVE2)) {
+    MergeUVRow_16 = MergeUVRow_16_SVE2;
   }
 #endif
 #if defined(HAS_MERGEUVROW_16_RVV)
@@ -1640,6 +1798,16 @@ int DetilePlane(const uint8_t* src_y,
     }
   }
 #endif
+#if defined(HAS_DETILEROW_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    DetileRow = DetileRow_RVV;
+  }
+#endif
+#if defined(HAS_DETILEROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    DetileRow = DetileRow_HVX;
+  }
+#endif
 
   // Detile plane
   for (y = 0; y < height; ++y) {
@@ -1721,6 +1889,16 @@ int DetilePlane_16(const uint16_t* src_y,
     }
   }
 #endif
+#if defined(HAS_DETILEROW_16_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    DetileRow_16 = DetileRow_16_RVV;
+  }
+#endif
+#if defined(HAS_DETILEROW_16_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    DetileRow_16 = DetileRow_16_HVX;
+  }
+#endif
 
   // Detile plane
   for (y = 0; y < height; ++y) {
@@ -1791,6 +1969,32 @@ void DetileSplitUVPlane(const uint8_t* src_uv,
     if (IS_ALIGNED(width, 16)) {
       DetileSplitUVRow = DetileSplitUVRow_WASMSIMD;
     }
+  }
+#endif
+#if defined(HAS_DETILESPLITUVROW_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    DetileSplitUVRow = DetileSplitUVRow_Any_LSX;
+    if (IS_ALIGNED(width, 16)) {
+      DetileSplitUVRow = DetileSplitUVRow_LSX;
+    }
+  }
+#endif
+#if defined(HAS_DETILESPLITUVROW_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    DetileSplitUVRow = DetileSplitUVRow_Any_LASX;
+    if (IS_ALIGNED(width, 16)) {
+      DetileSplitUVRow = DetileSplitUVRow_LASX;
+    }
+  }
+#endif
+#if defined(HAS_DETILESPLITUVROW_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    DetileSplitUVRow = DetileSplitUVRow_RVV;
+  }
+#endif
+#if defined(HAS_DETILESPLITUVROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    DetileSplitUVRow = DetileSplitUVRow_HVX;
   }
 #endif
 
@@ -1865,6 +2069,32 @@ void DetileToYUY2(const uint8_t* src_y,
     if (IS_ALIGNED(width, 16)) {
       DetileToYUY2 = DetileToYUY2_WASMSIMD;
     }
+  }
+#endif
+#if defined(HAS_DETILETOYUY2_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    DetileToYUY2 = DetileToYUY2_Any_LSX;
+    if (IS_ALIGNED(width, 16)) {
+      DetileToYUY2 = DetileToYUY2_LSX;
+    }
+  }
+#endif
+#if defined(HAS_DETILETOYUY2_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    DetileToYUY2 = DetileToYUY2_Any_LASX;
+    if (IS_ALIGNED(width, 32)) {
+      DetileToYUY2 = DetileToYUY2_LASX;
+    }
+  }
+#endif
+#if defined(HAS_DETILETOYUY2_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    DetileToYUY2 = DetileToYUY2_RVV;
+  }
+#endif
+#if defined(HAS_DETILETOYUY2_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    DetileToYUY2 = DetileToYUY2_HVX;
   }
 #endif
 
@@ -2734,6 +2964,7 @@ void MergeXR30Plane(const uint16_t* src_r,
   }
 }
 
+#ifndef LIBYUV_DISABLE_AR64
 LIBYUV_NOINLINE
 static void MergeAR64PlaneAlpha(const uint16_t* src_r,
                                 int src_stride_r,
@@ -3198,6 +3429,7 @@ void MergeARGB16To8Plane(const uint16_t* src_r,
                              dst_stride_argb, width, height, depth);
   }
 }
+#endif  // LIBYUV_DISABLE_AR64
 
 // Convert YUY2 to I422.
 LIBYUV_API
@@ -3687,26 +3919,202 @@ int UYVYToY(const uint8_t* src_uyvy,
   return 0;
 }
 
-// Mirror a plane of data.
-// See Also I400Mirror
-LIBYUV_API
-void MirrorPlane(const uint8_t* src_y,
-                 int src_stride_y,
-                 uint8_t* dst_y,
-                 int dst_stride_y,
-                 int width,
-                 int height) {
+typedef void (*MirrorRowFn)(const uint8_t* src, uint8_t* dst, int width);
+typedef void (*MirrorRow16Fn)(const uint16_t* src, uint16_t* dst, int width);
+
+enum { kMirrorInPlaceBufBytes = 8192 };
+
+static void SwapMirrorRowsBytes(uint8_t* top,
+                                uint8_t* bot,
+                                int width,
+                                int limit,
+                                int bpp,
+                                int chunk_pixels,
+                                uint8_t* row_buf,
+                                MirrorRowFn MirrorChunk,
+                                MirrorRowFn MirrorTail,
+                                CopyRowFn CopyChunk,
+                                CopyRowFn CopyTail) {
+  int x = 0;
+  while (x < limit) {
+    int chunk = limit - x;
+    MirrorRowFn MirrorFn = MirrorChunk;
+    CopyRowFn CopyFn = CopyChunk;
+    int rx;
+    if (chunk > chunk_pixels) {
+      chunk = chunk_pixels;
+    } else if (chunk < chunk_pixels) {
+      MirrorFn = MirrorTail;
+      CopyFn = CopyTail;
+    }
+    rx = width - x - chunk;
+    CopyFn(top + (ptrdiff_t)x * bpp, row_buf, chunk * bpp);
+    MirrorFn(bot + (ptrdiff_t)rx * bpp, top + (ptrdiff_t)x * bpp, chunk);
+    MirrorFn(row_buf, bot + (ptrdiff_t)rx * bpp, chunk);
+    x += chunk;
+  }
+}
+
+LIBYUV_NOINLINE
+static void MirrorPlaneBytesInPlace(uint8_t* dst,
+                                    int dst_stride,
+                                    int width,
+                                    int height,
+                                    int invert,
+                                    int bpp,
+                                    MirrorRowFn (*GetRowFn)(int)) {
+  SIMD_ALIGNED(uint8_t row_buf[kMirrorInPlaceBufBytes]);
+  int chunk_pixels = (kMirrorInPlaceBufBytes / (bpp * 64)) * 64;
+  int half_width = width >> 1;
   int y;
-  void (*MirrorRow)(const uint8_t* src, uint8_t* dst, int width) = MirrorRow_C;
-  if (width <= 0 || height == 0 || height == INT_MIN) {
-    return;
+  if (!invert) {
+    if (half_width > 0) {
+      int half_rem = half_width % chunk_pixels;
+      MirrorRowFn MirrorChunk =
+          half_width >= chunk_pixels ? GetRowFn(chunk_pixels) : NULL;
+      MirrorRowFn MirrorHalfTail = half_rem ? GetRowFn(half_rem) : NULL;
+      CopyRowFn CopyChunk =
+          half_width >= chunk_pixels
+              ? GetCopyRow(chunk_pixels * bpp, NULL, 0, NULL, 0, 1)
+              : NULL;
+      CopyRowFn CopyHalfTail =
+          half_rem ? GetCopyRow(half_rem * bpp, NULL, 0, NULL, 0, 1) : NULL;
+      for (y = 0; y < height; ++y) {
+        SwapMirrorRowsBytes(dst, dst, width, half_width, bpp, chunk_pixels,
+                            row_buf, MirrorChunk, MirrorHalfTail, CopyChunk,
+                            CopyHalfTail);
+        dst += dst_stride;
+      }
+    }
+  } else {
+    int half_height = height >> 1;
+    int max_limit = half_height > 0 ? width : half_width;
+    MirrorRowFn MirrorChunk =
+        max_limit >= chunk_pixels ? GetRowFn(chunk_pixels) : NULL;
+    CopyRowFn CopyChunk =
+        max_limit >= chunk_pixels
+            ? GetCopyRow(chunk_pixels * bpp, NULL, 0, NULL, 0, 1)
+            : NULL;
+    if (half_height > 0) {
+      int full_rem = width % chunk_pixels;
+      MirrorRowFn MirrorFullTail = full_rem ? GetRowFn(full_rem) : NULL;
+      CopyRowFn CopyFullTail =
+          full_rem ? GetCopyRow(full_rem * bpp, NULL, 0, NULL, 0, 1) : NULL;
+      uint8_t* dst_bot = dst + (ptrdiff_t)(height - 1) * dst_stride;
+      for (y = 0; y < half_height; ++y) {
+        SwapMirrorRowsBytes(dst, dst_bot, width, width, bpp, chunk_pixels,
+                            row_buf, MirrorChunk, MirrorFullTail, CopyChunk,
+                            CopyFullTail);
+        dst += dst_stride;
+        dst_bot -= dst_stride;
+      }
+    }
+    if ((height & 1) && half_width > 0) {
+      int half_rem = half_width % chunk_pixels;
+      MirrorRowFn MirrorHalfTail = half_rem ? GetRowFn(half_rem) : NULL;
+      CopyRowFn CopyHalfTail =
+          half_rem ? GetCopyRow(half_rem * bpp, NULL, 0, NULL, 0, 1) : NULL;
+      SwapMirrorRowsBytes(dst, dst, width, half_width, bpp, chunk_pixels,
+                          row_buf, MirrorChunk, MirrorHalfTail, CopyChunk,
+                          CopyHalfTail);
+    }
   }
-  // Negative height means invert the image.
-  if (height < 0) {
-    height = -height;
-    src_y = src_y + (ptrdiff_t)(height - 1) * src_stride_y;
-    src_stride_y = -src_stride_y;
+}
+
+static void SwapMirrorRows16(uint16_t* top,
+                             uint16_t* bot,
+                             int width,
+                             int limit,
+                             int chunk_pixels,
+                             uint16_t* row_buf,
+                             MirrorRow16Fn MirrorChunk,
+                             MirrorRow16Fn MirrorTail,
+                             CopyRowFn CopyChunk,
+                             CopyRowFn CopyTail) {
+  int x = 0;
+  while (x < limit) {
+    int chunk = limit - x;
+    MirrorRow16Fn MirrorFn = MirrorChunk;
+    CopyRowFn CopyFn = CopyChunk;
+    int rx;
+    if (chunk > chunk_pixels) {
+      chunk = chunk_pixels;
+    } else if (chunk < chunk_pixels) {
+      MirrorFn = MirrorTail;
+      CopyFn = CopyTail;
+    }
+    rx = width - x - chunk;
+    CopyFn((const uint8_t*)(top + x), (uint8_t*)row_buf, chunk * 2);
+    MirrorFn(bot + rx, top + x, chunk);
+    MirrorFn(row_buf, bot + rx, chunk);
+    x += chunk;
   }
+}
+
+LIBYUV_NOINLINE
+static void MirrorPlane16InPlace(uint16_t* dst,
+                                 int dst_stride,
+                                 int width,
+                                 int height,
+                                 int invert,
+                                 MirrorRow16Fn (*GetRowFn)(int)) {
+  SIMD_ALIGNED(uint16_t row_buf[kMirrorInPlaceBufBytes / 2]);
+  int chunk_pixels = (kMirrorInPlaceBufBytes / (2 * 64)) * 64;
+  int half_width = width >> 1;
+  int y;
+  if (!invert) {
+    if (half_width > 0) {
+      int half_rem = half_width % chunk_pixels;
+      MirrorRow16Fn MirrorChunk =
+          half_width >= chunk_pixels ? GetRowFn(chunk_pixels) : NULL;
+      MirrorRow16Fn MirrorHalfTail = half_rem ? GetRowFn(half_rem) : NULL;
+      CopyRowFn CopyChunk =
+          half_width >= chunk_pixels
+              ? GetCopyRow(chunk_pixels * 2, NULL, 0, NULL, 0, 1)
+              : NULL;
+      CopyRowFn CopyHalfTail =
+          half_rem ? GetCopyRow(half_rem * 2, NULL, 0, NULL, 0, 1) : NULL;
+      for (y = 0; y < height; ++y) {
+        SwapMirrorRows16(dst, dst, width, half_width, chunk_pixels, row_buf,
+                         MirrorChunk, MirrorHalfTail, CopyChunk, CopyHalfTail);
+        dst += dst_stride;
+      }
+    }
+  } else {
+    int half_height = height >> 1;
+    int max_limit = half_height > 0 ? width : half_width;
+    MirrorRow16Fn MirrorChunk =
+        max_limit >= chunk_pixels ? GetRowFn(chunk_pixels) : NULL;
+    CopyRowFn CopyChunk =
+        max_limit >= chunk_pixels
+            ? GetCopyRow(chunk_pixels * 2, NULL, 0, NULL, 0, 1)
+            : NULL;
+    if (half_height > 0) {
+      int full_rem = width % chunk_pixels;
+      MirrorRow16Fn MirrorFullTail = full_rem ? GetRowFn(full_rem) : NULL;
+      CopyRowFn CopyFullTail =
+          full_rem ? GetCopyRow(full_rem * 2, NULL, 0, NULL, 0, 1) : NULL;
+      uint16_t* dst_bot = dst + (ptrdiff_t)(height - 1) * dst_stride;
+      for (y = 0; y < half_height; ++y) {
+        SwapMirrorRows16(dst, dst_bot, width, width, chunk_pixels, row_buf,
+                         MirrorChunk, MirrorFullTail, CopyChunk, CopyFullTail);
+        dst += dst_stride;
+        dst_bot -= dst_stride;
+      }
+    }
+    if ((height & 1) && half_width > 0) {
+      int half_rem = half_width % chunk_pixels;
+      MirrorRow16Fn MirrorHalfTail = half_rem ? GetRowFn(half_rem) : NULL;
+      CopyRowFn CopyHalfTail =
+          half_rem ? GetCopyRow(half_rem * 2, NULL, 0, NULL, 0, 1) : NULL;
+      SwapMirrorRows16(dst, dst, width, half_width, chunk_pixels, row_buf,
+                       MirrorChunk, MirrorHalfTail, CopyChunk, CopyHalfTail);
+    }
+  }
+}
+
+static MirrorRowFn GetMirrorRow(int width) {
+  MirrorRowFn MirrorRow = MirrorRow_C;
 #if defined(HAS_MIRRORROW_NEON)
   if (TestCpuFlag(kCpuHasNEON)) {
     MirrorRow = MirrorRow_Any_NEON;
@@ -3793,6 +4201,42 @@ void MirrorPlane(const uint8_t* src_y,
     MirrorRow = MirrorRow_RVV;
   }
 #endif
+  (void)width;
+  return MirrorRow;
+}
+
+// Mirror a plane of data.
+// See Also I400Mirror
+LIBYUV_API
+void MirrorPlane(const uint8_t* src_y,
+                 int src_stride_y,
+                 uint8_t* dst_y,
+                 int dst_stride_y,
+                 int width,
+                 int height) {
+  int y;
+  MirrorRowFn MirrorRow;
+  if (!src_y || !dst_y || width <= 0 || height == 0 || height == INT_MIN) {
+    return;
+  }
+  // Negative height means invert the image.
+  if (height < 0) {
+    height = -height;
+    src_y = src_y + (ptrdiff_t)(height - 1) * src_stride_y;
+    src_stride_y = -src_stride_y;
+  }
+  if (src_y == dst_y && (height == 1 || src_stride_y == dst_stride_y)) {
+    MirrorPlaneBytesInPlace(dst_y, dst_stride_y, width, height, 0, 1,
+                            GetMirrorRow);
+    return;
+  }
+  if (dst_stride_y != INT_MIN && src_stride_y == -dst_stride_y &&
+      src_y == dst_y + (ptrdiff_t)(height - 1) * dst_stride_y) {
+    MirrorPlaneBytesInPlace(dst_y, dst_stride_y, width, height, 1, 1,
+                            GetMirrorRow);
+    return;
+  }
+  MirrorRow = GetMirrorRow(width);
 
   // Mirror plane
   for (y = 0; y < height; ++y) {
@@ -3802,26 +4246,8 @@ void MirrorPlane(const uint8_t* src_y,
   }
 }
 
-// Mirror a plane of 16-bit data.
-LIBYUV_API
-void MirrorPlane_16(const uint16_t* src_y,
-                    int src_stride_y,
-                    uint16_t* dst_y,
-                    int dst_stride_y,
-                    int width,
-                    int height) {
-  int y;
-  void (*MirrorRow_16)(const uint16_t* src, uint16_t* dst, int width) =
-      MirrorRow_16_C;
-  if (width <= 0 || height == 0 || height == INT_MIN) {
-    return;
-  }
-  // Negative height means invert the image.
-  if (height < 0) {
-    height = -height;
-    src_y = src_y + (ptrdiff_t)(height - 1) * src_stride_y;
-    src_stride_y = -src_stride_y;
-  }
+static MirrorRow16Fn GetMirrorRow_16(int width) {
+  MirrorRow16Fn MirrorRow_16 = MirrorRow_16_C;
 #if defined(HAS_MIRRORROW_16_NEON)
   if (TestCpuFlag(kCpuHasNEON)) {
     MirrorRow_16 = MirrorRow_16_Any_NEON;
@@ -3872,14 +4298,11 @@ void MirrorPlane_16(const uint16_t* src_y,
     }
   }
 #endif
-#if defined(HAS_MIRRORUVROW_SSSE3)
+#if defined(HAS_MIRRORROW_16_SSSE3)
   if (TestCpuFlag(kCpuHasSSSE3)) {
-    MirrorRow_16 = reinterpret_cast<void (*)(const uint16_t*, uint16_t*, int)>(
-        MirrorUVRow_Any_SSSE3);
+    MirrorRow_16 = MirrorRow_16_Any_SSSE3;
     if (IS_ALIGNED(width, 8)) {
-      MirrorRow_16 =
-          reinterpret_cast<void (*)(const uint16_t*, uint16_t*, int)>(
-              MirrorUVRow_SSSE3);
+      MirrorRow_16 = MirrorRow_16_SSSE3;
     }
   }
 #endif
@@ -3906,6 +4329,41 @@ void MirrorPlane_16(const uint16_t* src_y,
     MirrorRow_16 = MirrorRow_16_HVX;
   }
 #endif
+  (void)width;
+  return MirrorRow_16;
+}
+
+// Mirror a plane of 16-bit data.
+LIBYUV_API
+void MirrorPlane_16(const uint16_t* src_y,
+                    int src_stride_y,
+                    uint16_t* dst_y,
+                    int dst_stride_y,
+                    int width,
+                    int height) {
+  int y;
+  MirrorRow16Fn MirrorRow_16;
+  if (!src_y || !dst_y || width <= 0 || height == 0 || height == INT_MIN) {
+    return;
+  }
+  // Negative height means invert the image.
+  if (height < 0) {
+    height = -height;
+    src_y = src_y + (ptrdiff_t)(height - 1) * src_stride_y;
+    src_stride_y = -src_stride_y;
+  }
+  if (src_y == dst_y && (height == 1 || src_stride_y == dst_stride_y)) {
+    MirrorPlane16InPlace(dst_y, dst_stride_y, width, height, 0,
+                         GetMirrorRow_16);
+    return;
+  }
+  if (dst_stride_y != INT_MIN && src_stride_y == -dst_stride_y &&
+      src_y == dst_y + (ptrdiff_t)(height - 1) * dst_stride_y) {
+    MirrorPlane16InPlace(dst_y, dst_stride_y, width, height, 1,
+                         GetMirrorRow_16);
+    return;
+  }
+  MirrorRow_16 = GetMirrorRow_16(width);
 
   // Mirror plane
   for (y = 0; y < height; ++y) {
@@ -3915,26 +4373,8 @@ void MirrorPlane_16(const uint16_t* src_y,
   }
 }
 
-// Mirror a plane of UV data.
-LIBYUV_API
-void MirrorUVPlane(const uint8_t* src_uv,
-                   int src_stride_uv,
-                   uint8_t* dst_uv,
-                   int dst_stride_uv,
-                   int width,
-                   int height) {
-  int y;
-  void (*MirrorUVRow)(const uint8_t* src, uint8_t* dst, int width) =
-      MirrorUVRow_C;
-  if (width <= 0 || height == 0 || height == INT_MIN) {
-    return;
-  }
-  // Negative height means invert the image.
-  if (height < 0) {
-    height = -height;
-    src_uv = src_uv + (ptrdiff_t)(height - 1) * src_stride_uv;
-    src_stride_uv = -src_stride_uv;
-  }
+static MirrorRowFn GetMirrorUVRow(int width) {
+  MirrorRowFn MirrorUVRow = MirrorUVRow_C;
 #if defined(HAS_MIRRORUVROW_NEON)
   if (TestCpuFlag(kCpuHasNEON)) {
     MirrorUVRow = MirrorUVRow_Any_NEON;
@@ -4016,6 +4456,41 @@ void MirrorUVPlane(const uint8_t* src_uv,
     MirrorUVRow = MirrorUVRow_HVX;
   }
 #endif
+  (void)width;
+  return MirrorUVRow;
+}
+
+// Mirror a plane of UV data.
+LIBYUV_API
+void MirrorUVPlane(const uint8_t* src_uv,
+                   int src_stride_uv,
+                   uint8_t* dst_uv,
+                   int dst_stride_uv,
+                   int width,
+                   int height) {
+  int y;
+  MirrorRowFn MirrorUVRow;
+  if (!src_uv || !dst_uv || width <= 0 || height == 0 || height == INT_MIN) {
+    return;
+  }
+  // Negative height means invert the image.
+  if (height < 0) {
+    height = -height;
+    src_uv = src_uv + (ptrdiff_t)(height - 1) * src_stride_uv;
+    src_stride_uv = -src_stride_uv;
+  }
+  if (src_uv == dst_uv && (height == 1 || src_stride_uv == dst_stride_uv)) {
+    MirrorPlaneBytesInPlace(dst_uv, dst_stride_uv, width, height, 0, 2,
+                            GetMirrorUVRow);
+    return;
+  }
+  if (dst_stride_uv != INT_MIN && src_stride_uv == -dst_stride_uv &&
+      src_uv == dst_uv + (ptrdiff_t)(height - 1) * dst_stride_uv) {
+    MirrorPlaneBytesInPlace(dst_uv, dst_stride_uv, width, height, 1, 2,
+                            GetMirrorUVRow);
+    return;
+  }
+  MirrorUVRow = GetMirrorUVRow(width);
 
   // MirrorUV plane
   for (y = 0; y < height; ++y) {
@@ -4129,27 +4604,8 @@ int NV12Mirror(const uint8_t* src_y,
   return 0;
 }
 
-// ARGB mirror.
-LIBYUV_API
-int ARGBMirror(const uint8_t* src_argb,
-               int src_stride_argb,
-               uint8_t* dst_argb,
-               int dst_stride_argb,
-               int width,
-               int height) {
-  int y;
-  void (*ARGBMirrorRow)(const uint8_t* src, uint8_t* dst, int width) =
-      ARGBMirrorRow_C;
-  if (!src_argb || !dst_argb || width <= 0 || height == 0 ||
-      height == INT_MIN) {
-    return -1;
-  }
-  // Negative height means invert the image.
-  if (height < 0) {
-    height = -height;
-    src_argb = src_argb + (ptrdiff_t)(height - 1) * src_stride_argb;
-    src_stride_argb = -src_stride_argb;
-  }
+static MirrorRowFn GetARGBMirrorRow(int width) {
+  MirrorRowFn ARGBMirrorRow = ARGBMirrorRow_C;
 #if defined(HAS_ARGBMIRRORROW_NEON)
   if (TestCpuFlag(kCpuHasNEON)) {
     ARGBMirrorRow = ARGBMirrorRow_Any_NEON;
@@ -4223,6 +4679,43 @@ int ARGBMirror(const uint8_t* src_argb,
     ARGBMirrorRow = ARGBMirrorRow_HVX;
   }
 #endif
+  (void)width;
+  return ARGBMirrorRow;
+}
+
+// ARGB mirror.
+LIBYUV_API
+int ARGBMirror(const uint8_t* src_argb,
+               int src_stride_argb,
+               uint8_t* dst_argb,
+               int dst_stride_argb,
+               int width,
+               int height) {
+  int y;
+  MirrorRowFn ARGBMirrorRow;
+  if (!src_argb || !dst_argb || width <= 0 || height == 0 ||
+      height == INT_MIN) {
+    return -1;
+  }
+  // Negative height means invert the image.
+  if (height < 0) {
+    height = -height;
+    src_argb = src_argb + (ptrdiff_t)(height - 1) * src_stride_argb;
+    src_stride_argb = -src_stride_argb;
+  }
+  if (src_argb == dst_argb &&
+      (height == 1 || src_stride_argb == dst_stride_argb)) {
+    MirrorPlaneBytesInPlace(dst_argb, dst_stride_argb, width, height, 0, 4,
+                            GetARGBMirrorRow);
+    return 0;
+  }
+  if (dst_stride_argb != INT_MIN && src_stride_argb == -dst_stride_argb &&
+      src_argb == dst_argb + (ptrdiff_t)(height - 1) * dst_stride_argb) {
+    MirrorPlaneBytesInPlace(dst_argb, dst_stride_argb, width, height, 1, 4,
+                            GetARGBMirrorRow);
+    return 0;
+  }
+  ARGBMirrorRow = GetARGBMirrorRow(width);
 
   // Mirror plane
   for (y = 0; y < height; ++y) {
@@ -4233,27 +4726,8 @@ int ARGBMirror(const uint8_t* src_argb,
   return 0;
 }
 
-// RGB24 mirror.
-LIBYUV_API
-int RGB24Mirror(const uint8_t* src_rgb24,
-                int src_stride_rgb24,
-                uint8_t* dst_rgb24,
-                int dst_stride_rgb24,
-                int width,
-                int height) {
-  int y;
-  void (*RGB24MirrorRow)(const uint8_t* src, uint8_t* dst, int width) =
-      RGB24MirrorRow_C;
-  if (!src_rgb24 || !dst_rgb24 || width <= 0 || height == 0 ||
-      height == INT_MIN) {
-    return -1;
-  }
-  // Negative height means invert the image.
-  if (height < 0) {
-    height = -height;
-    src_rgb24 = src_rgb24 + (ptrdiff_t)(height - 1) * src_stride_rgb24;
-    src_stride_rgb24 = -src_stride_rgb24;
-  }
+static MirrorRowFn GetRGB24MirrorRow(int width) {
+  MirrorRowFn RGB24MirrorRow = RGB24MirrorRow_C;
 #if defined(HAS_RGB24MIRRORROW_NEON)
   if (TestCpuFlag(kCpuHasNEON)) {
     RGB24MirrorRow = RGB24MirrorRow_Any_NEON;
@@ -4335,6 +4809,43 @@ int RGB24Mirror(const uint8_t* src_rgb24,
     RGB24MirrorRow = RGB24MirrorRow_HVX;
   }
 #endif
+  (void)width;
+  return RGB24MirrorRow;
+}
+
+// RGB24 mirror.
+LIBYUV_API
+int RGB24Mirror(const uint8_t* src_rgb24,
+                int src_stride_rgb24,
+                uint8_t* dst_rgb24,
+                int dst_stride_rgb24,
+                int width,
+                int height) {
+  int y;
+  MirrorRowFn RGB24MirrorRow;
+  if (!src_rgb24 || !dst_rgb24 || width <= 0 || height == 0 ||
+      height == INT_MIN) {
+    return -1;
+  }
+  // Negative height means invert the image.
+  if (height < 0) {
+    height = -height;
+    src_rgb24 = src_rgb24 + (ptrdiff_t)(height - 1) * src_stride_rgb24;
+    src_stride_rgb24 = -src_stride_rgb24;
+  }
+  if (src_rgb24 == dst_rgb24 &&
+      (height == 1 || src_stride_rgb24 == dst_stride_rgb24)) {
+    MirrorPlaneBytesInPlace(dst_rgb24, dst_stride_rgb24, width, height, 0, 3,
+                            GetRGB24MirrorRow);
+    return 0;
+  }
+  if (dst_stride_rgb24 != INT_MIN && src_stride_rgb24 == -dst_stride_rgb24 &&
+      src_rgb24 == dst_rgb24 + (ptrdiff_t)(height - 1) * dst_stride_rgb24) {
+    MirrorPlaneBytesInPlace(dst_rgb24, dst_stride_rgb24, width, height, 1, 3,
+                            GetRGB24MirrorRow);
+    return 0;
+  }
+  RGB24MirrorRow = GetRGB24MirrorRow(width);
 
   // Mirror plane
   for (y = 0; y < height; ++y) {
@@ -4847,6 +5358,17 @@ int I420Blend(const uint8_t* src_y0,
 #if defined(HAS_HALFBOXROW_HVX)
   if (TestCpuFlag(kCpuHasHVX)) {
     HalfBoxRow = IS_ALIGNED(width, 2) ? HalfBoxRow_HVX : HalfBoxRow_Odd_HVX;
+  }
+#endif
+#if defined(HAS_HALFBOXROW_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    HalfBoxRow = HalfBoxRow_Odd_LSX;
+    if (IS_ALIGNED(width, 2)) {
+      HalfBoxRow = HalfBoxRow_Any_LSX;
+      if (IS_ALIGNED(halfwidth, 16)) {
+        HalfBoxRow = HalfBoxRow_LSX;
+      }
+    }
   }
 #endif
 #if defined(HAS_HALFBOXROW_LASX)
@@ -5411,6 +5933,11 @@ int RAWToRGB24(const uint8_t* src_raw,
     RAWToRGB24Row = RAWToRGB24Row_RVV;
   }
 #endif
+#if defined(HAS_RAWTORGB24ROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    RAWToRGB24Row = RAWToRGB24Row_HVX;
+  }
+#endif
 #if defined(HAS_RAWTORGB24ROW_WASMSIMD)
   if (TestCpuFlag(kCpuHasWASMSIMD)) {
     RAWToRGB24Row = RAWToRGB24Row_Any_WASMSIMD;
@@ -5609,6 +6136,11 @@ int ARGBRect(uint8_t* dst_argb,
     if (IS_ALIGNED(width, 8)) {
       ARGBSetRow = ARGBSetRow_AVX2;
     }
+  }
+#endif
+#if defined(HAS_ARGBSETROW_AVX512BW)
+  if (TestCpuFlag(kCpuHasAVX512BW)) {
+    ARGBSetRow = ARGBSetRow_AVX512BW;
   }
 #endif
 #if defined(HAS_ARGBSETROW_LSX)
@@ -5861,6 +6393,7 @@ int ARGBUnattenuate(const uint8_t* src_argb,
 }
 
 // Convert ARGB to Grayed ARGB.
+#ifndef LIBYUV_DISABLE_EFFECTS
 LIBYUV_API
 int ARGBGrayTo(const uint8_t* src_argb,
                int src_stride_argb,
@@ -5890,6 +6423,11 @@ int ARGBGrayTo(const uint8_t* src_argb,
 #if defined(HAS_ARGBGRAYROW_AVX2)
   if (TestCpuFlag(kCpuHasAVX2)) {
     ARGBGrayRow = ARGBGrayRow_AVX2;
+  }
+#endif
+#if defined(HAS_ARGBGRAYROW_AVXVNNI)
+  if (TestCpuFlag(kCpuHasAVXVNNI)) {
+    ARGBGrayRow = ARGBGrayRow_AVXVNNI;
   }
 #endif
 #if defined(HAS_ARGBGRAYROW_AVX512BW)
@@ -6005,6 +6543,11 @@ int ARGBGray(uint8_t* dst_argb,
     ARGBGrayRow = ARGBGrayRow_AVX2;
   }
 #endif
+#if defined(HAS_ARGBGRAYROW_AVXVNNI)
+  if (TestCpuFlag(kCpuHasAVXVNNI)) {
+    ARGBGrayRow = ARGBGrayRow_AVXVNNI;
+  }
+#endif
 #if defined(HAS_ARGBGRAYROW_AVX512BW)
   if (TestCpuFlag(kCpuHasAVX512BW)) {
     ARGBGrayRow = ARGBGrayRow_AVX512BW;
@@ -6114,6 +6657,11 @@ int ARGBSepia(uint8_t* dst_argb,
 #if defined(HAS_ARGBSEPIAROW_AVX2)
   if (TestCpuFlag(kCpuHasAVX2)) {
     ARGBSepiaRow = ARGBSepiaRow_AVX2;
+  }
+#endif
+#if defined(HAS_ARGBSEPIAROW_AVXVNNI)
+  if (TestCpuFlag(kCpuHasAVXVNNI)) {
+    ARGBSepiaRow = ARGBSepiaRow_AVXVNNI;
   }
 #endif
 #if defined(HAS_ARGBSEPIAROW_AVX512VNNI)
@@ -6232,6 +6780,11 @@ int ARGBColorMatrix(const uint8_t* src_argb,
     ARGBColorMatrixRow = ARGBColorMatrixRow_AVX2;
   }
 #endif
+#if defined(HAS_ARGBCOLORMATRIXROW_AVXVNNI)
+  if (TestCpuFlag(kCpuHasAVXVNNI)) {
+    ARGBColorMatrixRow = ARGBColorMatrixRow_AVXVNNI;
+  }
+#endif
 #if defined(HAS_ARGBCOLORMATRIXROW_AVX512VNNI)
   if (TestCpuFlag(kCpuHasAVX512VNNI)) {
     ARGBColorMatrixRow = ARGBColorMatrixRow_AVX512VNNI;
@@ -6274,6 +6827,19 @@ int ARGBColorMatrix(const uint8_t* src_argb,
     ARGBColorMatrixRow = ARGBColorMatrixRow_Any_WASMSIMD;
     if (IS_ALIGNED(width, 4)) {
       ARGBColorMatrixRow = ARGBColorMatrixRow_WASMSIMD;
+    }
+  }
+#endif
+#if defined(HAS_ARGBCOLORMATRIXROW_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    ARGBColorMatrixRow = ARGBColorMatrixRow_RVV;
+  }
+#endif
+#if defined(HAS_ARGBCOLORMATRIXROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    ARGBColorMatrixRow = ARGBColorMatrixRow_Any_HVX;
+    if (IS_ALIGNED(width, 32)) {
+      ARGBColorMatrixRow = ARGBColorMatrixRow_HVX;
     }
   }
 #endif
@@ -6356,6 +6922,31 @@ int ARGBColorTable(uint8_t* dst_argb,
     ARGBColorTableRow = ARGBColorTableRow_NEON;
   }
 #endif
+#if defined(HAS_ARGBCOLORTABLEROW_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    ARGBColorTableRow = ARGBColorTableRow_WASMSIMD;
+  }
+#endif
+#if defined(HAS_ARGBCOLORTABLEROW_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    ARGBColorTableRow = ARGBColorTableRow_LSX;
+  }
+#endif
+#if defined(HAS_ARGBCOLORTABLEROW_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    ARGBColorTableRow = ARGBColorTableRow_LASX;
+  }
+#endif
+#if defined(HAS_ARGBCOLORTABLEROW_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    ARGBColorTableRow = ARGBColorTableRow_RVV;
+  }
+#endif
+#if defined(HAS_ARGBCOLORTABLEROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    ARGBColorTableRow = ARGBColorTableRow_HVX;
+  }
+#endif
   for (y = 0; y < height; ++y) {
     ARGBColorTableRow(dst, table_argb, width);
     dst += dst_stride_argb;
@@ -6395,6 +6986,31 @@ int RGBColorTable(uint8_t* dst_argb,
 #if defined(HAS_RGBCOLORTABLEROW_NEON)
   if (TestCpuFlag(kCpuHasNEON)) {
     RGBColorTableRow = RGBColorTableRow_NEON;
+  }
+#endif
+#if defined(HAS_RGBCOLORTABLEROW_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    RGBColorTableRow = RGBColorTableRow_WASMSIMD;
+  }
+#endif
+#if defined(HAS_RGBCOLORTABLEROW_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    RGBColorTableRow = RGBColorTableRow_LSX;
+  }
+#endif
+#if defined(HAS_RGBCOLORTABLEROW_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    RGBColorTableRow = RGBColorTableRow_LASX;
+  }
+#endif
+#if defined(HAS_RGBCOLORTABLEROW_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    RGBColorTableRow = RGBColorTableRow_RVV;
+  }
+#endif
+#if defined(HAS_RGBCOLORTABLEROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    RGBColorTableRow = RGBColorTableRow_HVX;
   }
 #endif
   for (y = 0; y < height; ++y) {
@@ -6474,6 +7090,19 @@ int ARGBQuantize(uint8_t* dst_argb,
     }
   }
 #endif
+#if defined(HAS_ARGBQUANTIZEROW_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    ARGBQuantizeRow = ARGBQuantizeRow_RVV;
+  }
+#endif
+#if defined(HAS_ARGBQUANTIZEROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    ARGBQuantizeRow = ARGBQuantizeRow_Any_HVX;
+    if (IS_ALIGNED(width, 32)) {
+      ARGBQuantizeRow = ARGBQuantizeRow_HVX;
+    }
+  }
+#endif
   for (y = 0; y < height; ++y) {
     ARGBQuantizeRow(dst, scale, interval_size, interval_offset, width);
     dst += dst_stride_argb;
@@ -6511,6 +7140,26 @@ int ARGBComputeCumulativeSum(const uint8_t* src_argb,
 #if defined(HAS_COMPUTECUMULATIVESUMROW_RVV)
   if (TestCpuFlag(kCpuHasRVV)) {
     ComputeCumulativeSumRow = ComputeCumulativeSumRow_RVV;
+  }
+#endif
+#if defined(HAS_COMPUTECUMULATIVESUMROW_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    ComputeCumulativeSumRow = ComputeCumulativeSumRow_WASMSIMD;
+  }
+#endif
+#if defined(HAS_COMPUTECUMULATIVESUMROW_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    ComputeCumulativeSumRow = ComputeCumulativeSumRow_LSX;
+  }
+#endif
+#if defined(HAS_COMPUTECUMULATIVESUMROW_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    ComputeCumulativeSumRow = ComputeCumulativeSumRow_LASX;
+  }
+#endif
+#if defined(HAS_COMPUTECUMULATIVESUMROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    ComputeCumulativeSumRow = ComputeCumulativeSumRow_HVX;
   }
 #endif
 
@@ -6583,6 +7232,34 @@ int ARGBBlur(const uint8_t* src_argb,
   if (TestCpuFlag(kCpuHasRVV)) {
     ComputeCumulativeSumRow = ComputeCumulativeSumRow_RVV;
     CumulativeSumToAverageRow = CumulativeSumToAverageRow_RVV;
+  }
+#endif
+#if defined(HAS_CUMULATIVESUMTOAVERAGEROW_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    ComputeCumulativeSumRow = ComputeCumulativeSumRow_WASMSIMD;
+    CumulativeSumToAverageRow = CumulativeSumToAverageRow_WASMSIMD;
+  }
+#endif
+#if defined(HAS_CUMULATIVESUMTOAVERAGEROW_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    ComputeCumulativeSumRow = ComputeCumulativeSumRow_LSX;
+    CumulativeSumToAverageRow = CumulativeSumToAverageRow_LSX;
+  }
+#endif
+#if defined(HAS_CUMULATIVESUMTOAVERAGEROW_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    ComputeCumulativeSumRow = ComputeCumulativeSumRow_LASX;
+    CumulativeSumToAverageRow = CumulativeSumToAverageRow_LASX;
+  }
+#endif
+#if defined(HAS_COMPUTECUMULATIVESUMROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    ComputeCumulativeSumRow = ComputeCumulativeSumRow_HVX;
+  }
+#endif
+#if defined(HAS_CUMULATIVESUMTOAVERAGEROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    CumulativeSumToAverageRow = CumulativeSumToAverageRow_HVX;
   }
 #endif
   // Compute enough CumulativeSum for first row to be blurred. After this
@@ -6717,6 +7394,19 @@ int ARGBShade(const uint8_t* src_argb,
     }
   }
 #endif
+#if defined(HAS_ARGBSHADEROW_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    ARGBShadeRow = ARGBShadeRow_RVV;
+  }
+#endif
+#if defined(HAS_ARGBSHADEROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    ARGBShadeRow = ARGBShadeRow_Any_HVX;
+    if (IS_ALIGNED(width, 32)) {
+      ARGBShadeRow = ARGBShadeRow_HVX;
+    }
+  }
+#endif
 
   for (y = 0; y < height; ++y) {
     ARGBShadeRow(src_argb, dst_argb, width, value);
@@ -6725,6 +7415,8 @@ int ARGBShade(const uint8_t* src_argb,
   }
   return 0;
 }
+
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 // Interpolate 2 planes by specified amount (0 to 255).
 LIBYUV_API
@@ -7116,6 +7808,7 @@ int ARGBShuffle(const uint8_t* src_argb,
   return 0;
 }
 
+#ifndef LIBYUV_DISABLE_AR64
 // Shuffle AR64 channel order.  e.g. AR64 to AB64.
 LIBYUV_API
 int AR64Shuffle(const uint16_t* src_ar64,
@@ -7235,6 +7928,7 @@ int AR64Shuffle(const uint16_t* src_ar64,
   }
   return 0;
 }
+#endif  // LIBYUV_DISABLE_AR64
 
 // Gauss blur a float plane using Gaussian 5x5 filter with
 // coefficients of 1, 4, 6, 4, 1.
@@ -7242,6 +7936,7 @@ int AR64Shuffle(const uint16_t* src_ar64,
 // pixels from the source.
 // Source edges are clamped.
 // Edge is 2 pixels on each side, and interior is multiple of 4.
+#ifndef LIBYUV_DISABLE_EFFECTS
 LIBYUV_API
 int GaussPlane_F32(const float* src,
                    int src_stride,
@@ -7275,6 +7970,31 @@ int GaussPlane_F32(const float* src,
     GaussCol_F32 = GaussCol_F32_NEON;
   }
 #endif
+#if defined(HAS_GAUSSCOL_F32_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    GaussCol_F32 = GaussCol_F32_WASMSIMD;
+  }
+#endif
+#if defined(HAS_GAUSSCOL_F32_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    GaussCol_F32 = GaussCol_F32_LSX;
+  }
+#endif
+#if defined(HAS_GAUSSCOL_F32_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    GaussCol_F32 = GaussCol_F32_LASX;
+  }
+#endif
+#if defined(HAS_GAUSSCOL_F32_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    GaussCol_F32 = GaussCol_F32_RVV;
+  }
+#endif
+#if defined(HAS_GAUSSCOL_F32_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    GaussCol_F32 = GaussCol_F32_HVX;
+  }
+#endif
 #if defined(HAS_GAUSSROW_F32_AVX2)
   if (TestCpuFlag(kCpuHasAVX2)) {
     GaussRow_F32 = GaussRow_F32_AVX2;
@@ -7283,6 +8003,31 @@ int GaussPlane_F32(const float* src,
 #if defined(HAS_GAUSSROW_F32_NEON)
   if (TestCpuFlag(kCpuHasNEON) && IS_ALIGNED(width, 8)) {
     GaussRow_F32 = GaussRow_F32_NEON;
+  }
+#endif
+#if defined(HAS_GAUSSROW_F32_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    GaussRow_F32 = GaussRow_F32_WASMSIMD;
+  }
+#endif
+#if defined(HAS_GAUSSROW_F32_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    GaussRow_F32 = GaussRow_F32_LSX;
+  }
+#endif
+#if defined(HAS_GAUSSROW_F32_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    GaussRow_F32 = GaussRow_F32_LASX;
+  }
+#endif
+#if defined(HAS_GAUSSROW_F32_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    GaussRow_F32 = GaussRow_F32_RVV;
+  }
+#endif
+#if defined(HAS_GAUSSROW_F32_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    GaussRow_F32 = GaussRow_F32_HVX;
   }
 #endif
   {
@@ -7366,6 +8111,14 @@ static int ARGBSobelize(const uint8_t* src_argb,
     ARGBToYMatrixRow = ARGBToYMatrixRow_Any_AVX2;
     if (IS_ALIGNED(width, 32)) {
       ARGBToYMatrixRow = ARGBToYMatrixRow_AVX2;
+    }
+  }
+#endif
+#if defined(HAS_ARGBTOYMATRIXROW_AVXVNNI)
+  if (TestCpuFlag(kCpuHasAVXVNNI)) {
+    ARGBToYMatrixRow = ARGBToYMatrixRow_Any_AVXVNNI;
+    if (IS_ALIGNED(width, 32)) {
+      ARGBToYMatrixRow = ARGBToYMatrixRow_AVXVNNI;
     }
   }
 #endif
@@ -7460,6 +8213,26 @@ static int ARGBSobelize(const uint8_t* src_argb,
     SobelYRow = SobelYRow_WASMSIMD;
   }
 #endif
+#if defined(HAS_SOBELYROW_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    SobelYRow = SobelYRow_LSX;
+  }
+#endif
+#if defined(HAS_SOBELYROW_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    SobelYRow = SobelYRow_LASX;
+  }
+#endif
+#if defined(HAS_SOBELYROW_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    SobelYRow = SobelYRow_RVV;
+  }
+#endif
+#if defined(HAS_SOBELYROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    SobelYRow = SobelYRow_HVX;
+  }
+#endif
 #if defined(HAS_SOBELXROW_AVX2)
   if (TestCpuFlag(kCpuHasAVX2)) {
     SobelXRow = SobelXRow_AVX2;
@@ -7473,6 +8246,26 @@ static int ARGBSobelize(const uint8_t* src_argb,
 #if defined(HAS_SOBELXROW_WASMSIMD)
   if (TestCpuFlag(kCpuHasWASMSIMD)) {
     SobelXRow = SobelXRow_WASMSIMD;
+  }
+#endif
+#if defined(HAS_SOBELXROW_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    SobelXRow = SobelXRow_LSX;
+  }
+#endif
+#if defined(HAS_SOBELXROW_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    SobelXRow = SobelXRow_LASX;
+  }
+#endif
+#if defined(HAS_SOBELXROW_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    SobelXRow = SobelXRow_RVV;
+  }
+#endif
+#if defined(HAS_SOBELXROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    SobelXRow = SobelXRow_HVX;
   }
 #endif
   {
@@ -7583,6 +8376,16 @@ int ARGBSobel(const uint8_t* src_argb,
     }
   }
 #endif
+#if defined(HAS_SOBELROW_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    SobelRow = SobelRow_RVV;
+  }
+#endif
+#if defined(HAS_SOBELROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    SobelRow = SobelRow_HVX;
+  }
+#endif
   return ARGBSobelize(src_argb, src_stride_argb, dst_argb, dst_stride_argb,
                       width, height, SobelRow);
 }
@@ -7634,6 +8437,19 @@ int ARGBSobelToPlane(const uint8_t* src_argb,
     SobelToPlaneRow = SobelToPlaneRow_Any_WASMSIMD;
     if (IS_ALIGNED(width, 16)) {
       SobelToPlaneRow = SobelToPlaneRow_WASMSIMD;
+    }
+  }
+#endif
+#if defined(HAS_SOBELTOPLANEROW_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    SobelToPlaneRow = SobelToPlaneRow_RVV;
+  }
+#endif
+#if defined(HAS_SOBELTOPLANEROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    SobelToPlaneRow = SobelToPlaneRow_Any_HVX;
+    if (IS_ALIGNED(width, 128)) {
+      SobelToPlaneRow = SobelToPlaneRow_HVX;
     }
   }
 #endif
@@ -7690,6 +8506,16 @@ int ARGBSobelXY(const uint8_t* src_argb,
     if (IS_ALIGNED(width, 16)) {
       SobelXYRow = SobelXYRow_WASMSIMD;
     }
+  }
+#endif
+#if defined(HAS_SOBELXYROW_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    SobelXYRow = SobelXYRow_RVV;
+  }
+#endif
+#if defined(HAS_SOBELXYROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    SobelXYRow = SobelXYRow_HVX;
   }
 #endif
   return ARGBSobelize(src_argb, src_stride_argb, dst_argb, dst_stride_argb,
@@ -7757,6 +8583,29 @@ int ARGBPolynomial(const uint8_t* src_argb,
     }
   }
 #endif
+#if defined(HAS_ARGBPOLYNOMIALROW_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    ARGBPolynomialRow = ARGBPolynomialRow_LSX;
+  }
+#endif
+#if defined(HAS_ARGBPOLYNOMIALROW_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    ARGBPolynomialRow = ARGBPolynomialRow_LASX;
+  }
+#endif
+#if defined(HAS_ARGBPOLYNOMIALROW_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    ARGBPolynomialRow = ARGBPolynomialRow_RVV;
+  }
+#endif
+#if defined(HAS_ARGBPOLYNOMIALROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    ARGBPolynomialRow = ARGBPolynomialRow_Any_HVX;
+    if (IS_ALIGNED(width, 32)) {
+      ARGBPolynomialRow = ARGBPolynomialRow_HVX;
+    }
+  }
+#endif
 
   for (y = 0; y < height; ++y) {
     ARGBPolynomialRow(src_argb, dst_argb, poly, width);
@@ -7765,6 +8614,8 @@ int ARGBPolynomial(const uint8_t* src_argb,
   }
   return 0;
 }
+
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 // Convert plane of 16 bit shorts to half floats.
 // Source values are multiplied by scale before storing as half float.
@@ -7957,6 +8808,7 @@ int ByteToFloat(const uint8_t* src_y, float* dst_y, float scale, int width) {
 }
 
 // Apply a lumacolortable to each ARGB pixel.
+#ifndef LIBYUV_DISABLE_EFFECTS
 LIBYUV_API
 int ARGBLumaColorTable(const uint8_t* src_argb,
                        int src_stride_argb,
@@ -8007,6 +8859,29 @@ int ARGBLumaColorTable(const uint8_t* src_argb,
     }
   }
 #endif
+#if defined(HAS_ARGBLUMACOLORTABLEROW_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    ARGBLumaColorTableRow = ARGBLumaColorTableRow_LSX;
+  }
+#endif
+#if defined(HAS_ARGBLUMACOLORTABLEROW_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    ARGBLumaColorTableRow = ARGBLumaColorTableRow_LASX;
+  }
+#endif
+#if defined(HAS_ARGBLUMACOLORTABLEROW_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    ARGBLumaColorTableRow = ARGBLumaColorTableRow_RVV;
+  }
+#endif
+#if defined(HAS_ARGBLUMACOLORTABLEROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    ARGBLumaColorTableRow = ARGBLumaColorTableRow_Any_HVX;
+    if (IS_ALIGNED(width, 32)) {
+      ARGBLumaColorTableRow = ARGBLumaColorTableRow_HVX;
+    }
+  }
+#endif
 
   for (y = 0; y < height; ++y) {
     ARGBLumaColorTableRow(src_argb, dst_argb, width, luma, 0x00264b0f);
@@ -8015,6 +8890,8 @@ int ARGBLumaColorTable(const uint8_t* src_argb,
   }
   return 0;
 }
+
+#endif  // LIBYUV_DISABLE_EFFECTS
 
 // Copy Alpha from one ARGB image to another.
 LIBYUV_API
@@ -8808,3 +9685,5 @@ void HalfMergeUVPlane(const uint8_t* src_u,
 }  // extern "C"
 }  // namespace libyuv
 #endif
+
+LIBYUV_OPTIMIZE_SIZE_END

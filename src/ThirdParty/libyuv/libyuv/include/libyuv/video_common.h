@@ -70,8 +70,10 @@ enum FourCC {
   FOURCC_I010 = FOURCC('I', '0', '1', '0'),  // bt.601 10 bit 420
   FOURCC_I210 = FOURCC('I', '2', '1', '0'),  // bt.601 10 bit 422
 
+#ifndef LIBYUV_DISABLE_LEGACY_API
   // 1 Secondary YUV format: row biplanar.  deprecated.
   FOURCC_M420 = FOURCC('M', '4', '2', '0'),
+#endif
 
   // 13 Primary RGB formats: 4 32 bpp, 2 24 bpp, 3 16 bpp, 1 10 bpc 2 64 bpp
   FOURCC_ARGB = FOURCC('A', 'R', 'G', 'B'),
@@ -165,7 +167,9 @@ enum FourCCBpp {
   FOURCC_BPP_NV24 = 24,
   FOURCC_BPP_YUY2 = 16,
   FOURCC_BPP_UYVY = 16,
+#ifndef LIBYUV_DISABLE_LEGACY_API
   FOURCC_BPP_M420 = 12,  // deprecated
+#endif
   FOURCC_BPP_Q420 = 12,
   FOURCC_BPP_ARGB = 32,
   FOURCC_BPP_BGRA = 32,
@@ -177,7 +181,7 @@ enum FourCCBpp {
   FOURCC_BPP_AB64 = 64,
   FOURCC_BPP_24BG = 24,
   FOURCC_BPP_RAW = 24,
-  FOURCC_BPP_RGBP = 16,  // deprecated
+  FOURCC_BPP_RGBP = 16,
   FOURCC_BPP_RGBO = 16,  // deprecated
   FOURCC_BPP_R444 = 16,  // deprecated
   FOURCC_BPP_RGGB = 8,

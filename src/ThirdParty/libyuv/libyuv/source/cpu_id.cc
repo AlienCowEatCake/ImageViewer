@@ -85,6 +85,8 @@ static int HasXTilePermission(void) {
 #include <sys/sysctl.h>  // For sysctlbyname()
 #endif
 
+LIBYUV_OPTIMIZE_SIZE_BEGIN
+
 #ifdef __cplusplus
 namespace libyuv {
 extern "C" {
@@ -687,3 +689,5 @@ int InitCpuFlags(void) {
 }  // extern "C"
 }  // namespace libyuv
 #endif
+
+LIBYUV_OPTIMIZE_SIZE_END

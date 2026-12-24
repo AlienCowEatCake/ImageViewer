@@ -13,6 +13,8 @@
 #include "libyuv/rotate.h"
 #include "libyuv/rotate_row.h"
 
+LIBYUV_OPTIMIZE_SIZE_BEGIN
+
 #ifdef __cplusplus
 namespace libyuv {
 extern "C" {
@@ -359,3 +361,5 @@ TANYRGB_WXH(TransposeRGBWxH_Any_WASMSIMD, TransposeRGBWx8_WASMSIMD, 4, 2, 8)
 }  // extern "C"
 }  // namespace libyuv
 #endif
+
+LIBYUV_OPTIMIZE_SIZE_END
